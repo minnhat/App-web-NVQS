@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block sub %}Đăng ký bổ sung, chuyển đi, chuyển đến, tạm vắng (Điều 17){% endblock %}
+{% block content %}
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid3">
+    <label>Công dân <select name="ma_cd">{% for r in ds %}<option value="{{ r.ma_cd }}">{{ r.ma_cd }} – {{ r.ho_ten }} ({{ r.tinh_trang|tt }})</option>{% endfor %}</select></label>
+    <label>Loại biến động <select name="loai_bd">{% for l in loai %}<option value="{{ l }}">{{ l|nhan }}</option>{% endfor %}</select></label>
+    <label>Ngày <input type="date" name="ngay_bd" value="{{ hom_nay.isoformat() }}" required></label>
+    <label>Nơi đi, đến <input name="noi_di_den" maxlength="150"></label>
+    <label>Thôn mới (bổ sung, chuyển đến) <select name="ma_thon"><option value="">Giữ nguyên</option>
+      {% for t in thon %}<option value="{{ t.ma_thon }}">{{ t.ten_thon }}</option>{% endfor %}</select></label>
+    <label>Nơi thường trú mới <input name="noi_thuong_tru" maxlength="150"></label>
+  </div>
+  <label class="full">Nội dung <input name="noi_dung" maxlength="300"></label>
+  <p><button class="btn">Ghi biến động</button></p>
+  <span class="note">Chỉ ghi biến động cho công dân đã có giấy chứng nhận đăng ký NVQS; chuyển đi → ra khỏi danh sách của xã</span>
+</form>
+<h3>Biến động gần đây</h3>
+<table>
+  <tr><th>Mã</th><th>Công dân</th><th>Loại</th><th>Ngày</th><th>Nơi đi, đến</th><th>Nội dung</th><th>Người ghi</th></tr>
+  {% for b in bd %}
+  <tr><td>{{ b.ma_bd }}</td><td>{{ b.ma_cd }} – {{ b.ho_ten }}</td><td>{{ b.loai_bd|nhan }}</td><td>{{ b.ngay_bd|ngay }}</td>
+    <td>{{ b.noi_di_den or '' }}</td><td>{{ b.noi_dung or '' }}</td><td>{{ b.ten_nd }}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Chưa có biến động.</td></tr>{% endfor %}
+</table>
+{% endblock %}

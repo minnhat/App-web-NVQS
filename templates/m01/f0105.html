@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block sub %}Rà soát nguồn: độ tuổi gọi nhập ngũ tính tại ngày giao quân {{ d.ngay_giao_quan if d else '' }} (Điều 30); đưa ra khỏi danh sách (Điều 19){% endblock %}
+{% block content %}
+<form method="get" class="inline card">
+  <label>Đợt tuyển quân <select name="dot" class="autosubmit">{% for x in dots %}
+    <option value="{{ x.ma_dot }}"{% if d and x.ma_dot == d.ma_dot %} selected{% endif %}>{{ x.ma_dot }} – giao quân {{ x.ngay_giao_quan|ngay }}</option>{% endfor %}</select></label>
+  <noscript><button class="btn small">Xem</button></noscript>
+  {% if d %}<span>Nguồn trong độ tuổi gọi: <b>{{ tong.nguon }}</b></span>
+  <span>Ngoài độ tuổi: <b>{{ tong.ngoai }}</b></span>{% endif %}
+</form>
+{% if d %}
+<table>
+  <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th class="num">Tuổi</th><th>Trình độ</th><th>Tình trạng</th><th>Biến động</th><th>Trong độ tuổi gọi</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.ma_cd }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td class="num">{{ r.tuoi }}</td>
+    <td>{{ r.trinh_do_vh or '' }}</td><td>{{ r.tinh_trang|tt }}</td><td>{{ r.bd|nhan if r.bd else '' }}</td>
+    <td class="center">{% if r.trong_tuoi %}<span class="badge ok">Có</span>{% else %}<span class="badge err">Không</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+<form method="post" class="confirm" data-confirm="Đưa công dân quá tuổi hoặc đã chuyển đi ra khỏi danh sách?">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <button class="btn">Phúc tra, đưa ra khỏi danh sách</button>
+  <span class="note">Điều 19: quá tuổi gọi nhập ngũ tại ngày giao quân hoặc đã chuyển đi → RA_KHOI_DS</span>
+</form>
+{% endif %}
+{% endblock %}

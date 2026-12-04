@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block sub %}Công dân nam đủ 17 tuổi trong năm {{ nam }} chưa đăng ký NVQS (Điều 12, khoản 1 Điều 16){% endblock %}
+{% block content %}
+<table>
+  <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th><th>Đã có giấy triệu tập ĐK</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.ma_cd }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td>
+    <td class="center">{% if r.co_giay %}<span class="badge ok">Có</span>{% else %}<span class="badge warn">Chưa</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Không có công dân trong diện chưa đăng ký.</td></tr>{% endfor %}
+</table>
+
+<div class="card">
+  <b>Bổ sung công dân vào danh sách</b>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="grid3">
+      <label>Họ tên <input name="ho_ten" required maxlength="60"></label>
+      <label>Ngày sinh <input type="date" name="ngay_sinh" required></label>
+      <label>Số CCCD <input name="so_cccd" required maxlength="12" inputmode="numeric"></label>
+      <label>Thôn <select name="ma_thon">{% for t in thon %}<option value="{{ t.ma_thon }}">{{ t.ten_thon }}</option>{% endfor %}</select></label>
+      <label>Nơi thường trú <input name="noi_thuong_tru" required maxlength="150"></label>
+      <label>Quê quán <input name="que_quan" maxlength="150"></label>
+      <label>Trình độ văn hóa <input name="trinh_do_vh" maxlength="30" placeholder="12/12, Cao đẳng, Đại học"></label>
+      <label>Nghề nghiệp <input name="nghe_nghiep" maxlength="60"></label>
+      <label>Đối chiếu Điều 13, 14 <select name="ma_th"><option value="">Không thuộc trường hợp nào</option>
+        {% for t in th %}<option value="{{ t.ma_th }}">{{ t.can_cu }} – {{ t.noi_dung }}</option>{% endfor %}</select></label>
+    </div>
+    <p><button class="btn">Thêm</button></p>
+  </form>
+  <span class="note">KS03: CCCD 12 chữ số, không trùng; đủ 17 tuổi trong năm</span>
+</div>
+
+<h3>Danh sách riêng: không được đăng ký (Điều 13), miễn đăng ký (Điều 14)</h3>
+<table>
+  <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th><th>Tình trạng</th></tr>
+  {% for r in rieng %}
+  <tr><td>{{ r.ma_cd }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td><td>{{ r.tinh_trang|tt }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Không có.</td></tr>{% endfor %}
+</table>
+{% endblock %}

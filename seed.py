@@ -317,8 +317,12 @@ class Seeder:
             ns = self.ngay(2009, 1, 11)
             ma = self.cong_dan(ns, "DA_DK", trinh_do="11/12", nghe="Học sinh")
             self.dang_ky(ma, ns)
-        for _ in range(so_chua_dk):
-            self.cong_dan(self.ngay(2009, 1, 12), "TRONG_DIEN", trinh_do="11/12", nghe="Học sinh")
+        for _ in range(so_chua_dk):  # đã có giấy triệu tập đăng ký (01.02), chưa đến đăng ký (01.03)
+            ma = self.cong_dan(self.ngay(2009, 1, 12), "TRONG_DIEN", trinh_do="11/12", nghe="Học sinh")
+            self.n_gtt += 1
+            self.ex("INSERT INTO GIAYTRIEUTAP VALUES (?, 'DANG_KY', ?, NULL, '2026-03-20', ?, "
+                    "'2026-04-10 07:30:00', 'Hội trường UBND xã', NULL, 'ND01', 'Nguyễn Văn An')",
+                    (f"GTT-DK-{self.n_gtt:04d}", ma, CHU_TICH))
 
     # ------------------------------------------------------------ tệp dân cư giả lập
     def tep_dan_cu(self, path: Path):
