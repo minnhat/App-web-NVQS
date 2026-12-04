@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block sub %}Chốt quân số theo danh sách gọi nhập ngũ do Chủ tịch UBND cấp tỉnh quyết định (khoản 3 Điều 34): chính thức, dự phòng{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <div class="card inline">
+    <span>Chỉ tiêu: <b>{{ d.chi_tieu }}</b> · Số QĐ danh sách của tỉnh</span>
+    {% set qd = rows|map(attribute='so_qd_ds_tinh')|select|first %}
+    <input name="so_qd_ds_tinh" maxlength="20" value="{{ qd or '' }}">
+    <button class="btn"{% if co_lenh or not hien_tai %} disabled{% endif %}>Chốt quân số</button>
+    <span class="note">KS09: số chính thức không vượt chỉ tiêu</span>
+    {% if co_lenh %}<span class="muted">Đã lập lệnh gọi, không chốt lại.</span>{% endif %}
+  </div>
+  <table>
+    <tr><th>Công dân</th><th>Ngày sinh</th><th>Loại SK</th><th>Trạng thái</th><th>Diện gọi</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td>{{ r.ngay_sinh }}</td><td>{{ r.phan_loai_sk or '' }}</td>
+      <td>{{ r.tt_xet_duyet }}{% if r.so_qd_ds_tinh %} {{ r.so_qd_ds_tinh }}{% endif %}</td>
+      <td><select name="dien_{{ r.ma_cd }}"><option value="">–</option>{% for k in dien %}<option value="{{ k }}"{% if r.dien_goi == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Chưa có công dân đủ điều kiện được Hội đồng thông qua (03.05).</td></tr>{% endfor %}
+  </table>
+</form>
+{% endblock %}

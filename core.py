@@ -322,6 +322,13 @@ def dot_hien_tai(conn):
     return conn.execute("SELECT * FROM DOTTUYENQUAN ORDER BY nam_tuyen_quan DESC LIMIT 1").fetchone()
 
 
+def dot_buoc_9(conn) -> str | None:
+    """Đợt đang ở bước 9 (phúc tra, bù đổi): đợt gần nhất đã đến ngày giao quân."""
+    r = conn.execute("SELECT ma_dot FROM DOTTUYENQUAN WHERE ngay_giao_quan IS NOT NULL AND ngay_giao_quan <= ? "
+                     "ORDER BY ngay_giao_quan DESC LIMIT 1", (today().isoformat(),)).fetchone()
+    return r["ma_dot"] if r else None
+
+
 def nguon_so_tuyen(conn, ma_dot: str):
     """Nguồn sơ tuyển (Bảng 4.6 bước 2): đã đăng ký, trong độ tuổi gọi tại ngày giao quân,
     không tạm hoãn, miễn."""

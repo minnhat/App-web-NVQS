@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block sub %}Bù đổi: lập lệnh gọi bổ sung cho công dân dự phòng thay công dân bị trả về{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<form method="post" class="card inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <label>Thay cho lệnh <select name="so_lenh_thay">{% for l in tra_ve %}<option value="{{ l.so_lenh }}">{{ l.so_lenh }} – {{ l.ma_cd }} {{ l.ho_ten }}</option>{% endfor %}</select></label>
+  <label>Công dân dự phòng <select name="ma_cd">{% for c in du_phong %}<option value="{{ c.ma_cd }}">{{ c.ma_cd }} {{ c.ho_ten }}</option>{% endfor %}</select></label>
+  <label>Ngày ký <input type="date" name="ngay_ky" value="{{ hom_nay.isoformat() }}" required></label>
+  <label>Có mặt lúc <input type="datetime-local" name="thoi_gian_co_mat" required></label>
+  <label>Địa điểm <input name="dia_diem" maxlength="150" value="{{ dia_diem }}"></label>
+  <button class="btn"{% if not tra_ve or not du_phong %} disabled{% endif %}>Lập lệnh bổ sung</button>
+  <span class="note">KS10: chỉ bù bằng dự phòng, cho lệnh bị trả về</span>
+</form>
+<h3>Lệnh bổ sung đã lập</h3>
+<table>
+  <tr><th>Số lệnh</th><th>Thay cho</th><th>Công dân</th><th>Kết quả</th></tr>
+  {% for l in bo_sung %}<tr><td>{{ l.so_lenh }}</td><td>{{ l.so_lenh_thay }}</td><td>{{ l.ma_cd }} {{ l.ho_ten }}</td>
+    <td>{{ l.kq_giao_nhan or '' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Chưa có lệnh bổ sung.</td></tr>{% endfor %}
+</table>
+{% endblock %}

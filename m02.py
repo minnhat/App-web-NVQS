@@ -400,7 +400,7 @@ def f0205():
     if d is None:
         return _khong_co_dot()
     if request.method == "POST":
-        if d["ma_dot"] != _dot_phuc_tra(db):
+        if d["ma_dot"] != core.dot_buoc_9(db):
             flash("Chỉ ghi phúc tra cho đợt vừa giao quân (bước 9).", "loi")
         else:
             _phuc_tra(db, d)
@@ -415,13 +415,6 @@ def f0205():
         "AND l.kq_giao_nhan='TRA_VE' AND NOT EXISTS (SELECT 1 FROM LENHGOI t WHERE t.so_lenh_thay=l.so_lenh)",
         (d["ma_dot"],)).fetchall()
     return page("m02/f0205.html", dots=_dots(db), d=d, rows=rows, cho_bu=cho_bu)
-
-
-def _dot_phuc_tra(db) -> str | None:
-    """Đợt đang ở bước 9: đợt gần nhất đã đến ngày giao quân."""
-    r = db.execute("SELECT ma_dot FROM DOTTUYENQUAN WHERE ngay_giao_quan IS NOT NULL AND ngay_giao_quan <= ? "
-                   "ORDER BY ngay_giao_quan DESC LIMIT 1", (core.today().isoformat(),)).fetchone()
-    return r["ma_dot"] if r else None
 
 
 def _phuc_tra(db, d):
