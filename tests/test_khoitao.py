@@ -1,0 +1,19 @@
+"""Giai đoạn 1: kiểm tra môi trường và khung thư mục theo Bảng 5.2."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_python_toi_thieu_3_10():
+    assert sys.version_info >= (3, 10)
+
+
+def test_thu_vien_bat_buoc_co_san():
+    import flask  # noqa: F401
+    import flask_wtf  # noqa: F401
+
+
+def test_khung_thu_muc():
+    for ten in ("templates", "static", "tests"):
+        assert (ROOT / ten).is_dir(), ten

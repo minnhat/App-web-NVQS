@@ -1,0 +1,39 @@
+# PROGRESS – HTTT quản lý công dân thực hiện NVQS cấp xã
+
+Kế hoạch lập theo /ecc:plan (04/12/2026). Đặc tả duy nhất: `docs/BTL_NVQS.md`.
+Mỗi giai đoạn: pytest đạt hết → /code-review, sửa lỗi → tích [x] → git commit (tiếng Việt).
+
+## Yêu cầu tóm tắt
+- Flask + Flask-WTF (CSRF) + Jinja2 + SQLite; 25 bảng (B01–B23 gồm B07.1, B12.1) đúng từ điển dữ liệu.
+- 21 chức năng nghiệp vụ (Bảng 2.2) + 7 quản trị (00.01–00.07) + 4 ISR (07.01–07.04) = 32.
+- Phân quyền A/nA theo Bảng 4.8 (PHANQUYEN), kiểm tra phía server; menu chỉ hiện chức năng có quyền.
+- Điều kiện Bảng 4.6 kiểm tra phía server; KS01–KS13 (Bảng 4.5).
+- Dữ liệu giả lập: 6 thôn, 138 công dân, 3 đợt 2025–2027 (2027 đang ở bước 3–4), ngày hệ thống 04/12/2026.
+
+## Quyết định kỹ thuật
+- Máy chạy macOS (không phải Windows như CLAUDE.md): dùng `.venv/bin/python`; Python 3.12 (Homebrew) vì Python hệ thống là 3.9.
+- Để giữ mỗi tệp < 800 dòng: `app.py` (khởi tạo, đăng nhập, M06) + các tệp phân hệ `m01.py`…`m07.py`, `printing.py` đăng ký Blueprint; `views.py` chứa tiện ích giao diện/menu, báo cáo MB08, MB10.
+- Ngày "hôm nay" của nghiệp vụ lấy từ cấu hình `NVQS_TODAY` (mặc định ngày thật) để dữ liệu giả lập và test ổn định.
+- Quyền Q0703 (07.03) cấp N1, N2 (báo cáo không ghi rõ; M07 dùng cho N1, N2).
+
+## Rủi ro
+- Phạm vi lớn (32 chức năng) → làm theo phân hệ, test từng phân hệ.
+- Trigger SQL Server (KS08, KS10) → hiện thực bằng trigger SQLite + kiểm tra ở tầng ứng dụng.
+
+## Các giai đoạn
+- [x] 1. Khởi tạo: git init, .gitignore, .venv, requirements.txt, cài thư viện, khung thư mục (Bảng 5.2)
+- [ ] 2. CSDL: gen_schema.py → schema.sql (25 bảng), core.py, seed.py (Bảng 5.1)
+- [ ] 3. M06 Quản trị + lớp kiểm soát (00.01–00.07), đăng nhập/khóa/đổi MK, rights.py, nhật ký, menu theo quyền
+- [ ] 4. M01 Quản lý nguồn nhập ngũ (01.01–01.05)
+- [ ] 5. M02 Quản lý tuyển chọn sức khỏe (02.01–02.05)
+- [ ] 6. M03 Xét duyệt tiêu chuẩn nhập ngũ (03.01–03.05)
+- [ ] 7. M04 Gọi nhập ngũ, giao nhận quân (04.01–04.04)
+- [ ] 8. M05 Báo cáo MB08, MB10 (05.01, 05.02)
+- [ ] 9. M07 ISR (07.01–07.04) + tệp nguồn dân cư giả lập
+- [ ] 10. Trang in MB02, MB04, MB09 (Hình 1.2, 1.7, 1.13)
+- [ ] 11. Kiểm thử tổng: tests/test_smoke.py (4 nhóm × mọi route), tests/test_flow.py (10 bước + KS01–KS13)
+- [ ] 12. Rà soát cuối: /security-scan, sửa lỗi cao/trung bình; xóa CSDL, seed lại, đăng nhập 4 tài khoản không lỗi 500
+- [ ] 13. Bàn giao: README.md, BAO_CAO_HOAN_THANH.md, commit "Hoàn thành chương trình"
+
+## Nhật ký
+- 04/12/2026 – GĐ1: git, .venv (Python 3.12), Flask 3.1.3, Flask-WTF 1.3.0, pytest 8.4.2; 3/3 test đạt. Chưa có mã nghiệp vụ nên không chạy /code-review.
