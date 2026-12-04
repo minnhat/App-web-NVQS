@@ -2,7 +2,7 @@
 
 HTTT quản lý, điều hành công dân thực hiện NVQS cấp xã/phường, bản minh họa web theo `docs/BTL_NVQS.md`.
 
-Ngày hoàn thành: 05/12/2026. Kiểm thử: **303/303 test đạt** (`.venv/bin/python -m pytest -q`).
+Ngày hoàn thành: 05/12/2026. Kiểm thử: **303/303 test đạt** (`.venv/bin/pytest -q`).
 
 ## 1. Đối chiếu chức năng – mô đun – trạng thái (theo khuôn Bảng 5.4)
 
@@ -61,7 +61,7 @@ Mọi chức năng đều được đánh giá trên chương trình đã chạy
 
 ## 2. Kết quả kiểm thử
 
-Lệnh chạy: `.venv/bin/python -m pytest -q`. Kết quả: **303 passed**.
+Lệnh chạy: `.venv/bin/pytest -q`. Kết quả: **303 passed**.
 
 | Tệp | Số test | Nội dung |
 |---|---|---|
