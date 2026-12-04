@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_mau.html" import quoc_hieu, nut_in %}
+{% block sub %}Báo cáo công dân đang phục vụ tại ngũ (MB10) theo quý, năm; thời hạn phục vụ tại ngũ 24 tháng (Điều 21){% endblock %}
+{% block content %}
+<div class="no-print">
+<form method="get" class="card inline">
+  <label>Kỳ báo cáo <select name="loai"><option value="nam"{% if ky.loai == 'nam' %} selected{% endif %}>Năm</option>
+    <option value="quy"{% if ky.loai == 'quy' %} selected{% endif %}>Quý</option></select></label>
+  <label>Quý <select name="quy">{% for q in [1, 2, 3, 4] %}<option value="{{ q }}"{% if ky.quy == q %} selected{% endif %}>{{ q }}</option>{% endfor %}</select></label>
+  <label>Năm <input type="number" name="nam" min="2000" max="2100" value="{{ ky.nam }}"></label>
+  <button class="btn small">Xem</button>
+</form>
+<form method="post" class="card inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="loai" value="{{ ky.loai }}"><input type="hidden" name="quy" value="{{ ky.quy }}"><input type="hidden" name="nam" value="{{ ky.nam }}">
+  <label>Số báo cáo <input name="so_bc" maxlength="20" value="{{ so_bc }}" size="10"></label>
+  <button class="btn"{% if not ky_hop_le %} disabled{% endif %}>Xuất báo cáo</button>
+  <span class="note">Tại ngũ: ngày nhập ngũ ≤ cuối kỳ &lt; ngày nhập ngũ + 24 tháng; ghi nhật ký khi xuất</span>
+</form>
+{% if bc.thieu_ngay %}<div class="msg loi">Lệnh gọi đã giao nhận nhưng thiếu ngày giao nhận, không tính được thời hạn tại ngũ: {{ bc.thieu_ngay|join(', ') }}.</div>{% endif %}
+{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo MB10. Bấm In để in.</div>{{ nut_in() }}{% endif %}
+</div>
+<div class="print-page">
+  {{ quoc_hieu("ỦY BAN NHÂN DÂN " ~ ten_xa|upper, "BAN CHỈ HUY QUÂN SỰ", (so_bc or "……") ~ "/BC-BCHQS", hom_nay, ten_xa) }}
+  <div class="title">BÁO CÁO<br>Công dân đang phục vụ tại ngũ</div>
+  <p class="center"><i>Kỳ báo cáo: {% if ky.loai == 'quy' %}Quý {{ ky.quy }} năm {{ ky.nam }}{% else %}Năm {{ ky.nam }}{% endif %} (tính đến ngày {{ ky.cuoi_ky|ngay }})</i></p>
+  <p>Kính gửi: Chỉ huy trưởng Ban Chỉ huy quân sự {{ ten_xa }}.</p>
+  <p><b>I. TỔNG HỢP THEO NĂM NHẬP NGŨ</b></p>
+  <table>
+    <tr><th>TT</th><th>Năm nhập ngũ</th><th class="num">Số công dân đang tại ngũ</th><th>Dự kiến xuất ngũ</th><th>Ghi chú</th></tr>
+    {% for t in bc.tong_hop %}
+    <tr><td>{{ loop.index }}</td><td>{{ t.nam }}</td><td class="num">{{ t.so }}</td>
+      <td>{% for x in t.xuat_ngu %}{{ x|ngay }}{% if not loop.last %}, {% endif %}{% endfor %}</td><td></td></tr>
+    {% endfor %}
+    <tr><td></td><td><b>Tổng cộng</b></td><td class="num"><b>{{ bc.ds|length }}</b></td><td></td><td></td></tr>
+  </table>
+  <p><b>II. DANH SÁCH CÔNG DÂN ĐANG PHỤC VỤ TẠI NGŨ</b></p>
+  <table>
+    <tr><th>TT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Thôn, tổ dân phố</th><th>Năm nhập ngũ</th><th>Đơn vị</th><th>Ghi chú</th></tr>
+    {% for r in bc.ds %}
+    <tr><td>{{ loop.index }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td>
+      <td class="center">{{ r.nam_nhap_ngu }}</td><td>{{ r.don_vi_nhap_ngu or '' }}</td>
+      <td>Nhập ngũ {{ r.ngay_nhap_ngu|ngay }}; xuất ngũ dự kiến {{ r.xuat_ngu|ngay }}</td></tr>
+    {% else %}<tr><td colspan="7" class="center">Không có công dân đang tại ngũ trong kỳ.</td></tr>{% endfor %}
+  </table>
+  <div class="sign">
+    <div><i><b>Nơi nhận:</b></i><br>- Như trên;<br>- Lưu: BCHQS.</div>
+    <div><b>NGƯỜI LẬP<br>TRỢ LÝ QUÂN LỰC</b><br><i>(Ký, ghi rõ họ tên)</i></div>
+  </div>
+</div>
+{% endblock %}

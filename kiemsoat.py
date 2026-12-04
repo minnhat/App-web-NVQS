@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from functools import wraps
 
-from flask import current_app, g, redirect, render_template, request, url_for
+from flask import abort, current_app, g, make_response, redirect, render_template, request, url_for
 
 import core
 import rights
@@ -108,9 +108,16 @@ def form_float(name: str) -> float | None:
 
 
 def chon_dot(db):
-    """Đợt tuyển quân đang chọn (?dot= hoặc trường dot của form); mặc định đợt hiện tại."""
+    """Đợt tuyển quân đang chọn (?dot= hoặc trường dot của form); mặc định đợt hiện tại.
+    Mã đợt gửi lên mà không tồn tại thì báo lỗi 404, không lặng lẽ chuyển sang đợt khác."""
     ma = request.values.get("dot", "")
-    return (core.dot(db, ma) if ma else None) or core.dot_hien_tai(db)
+    if not ma:
+        return core.dot_hien_tai(db)
+    d = core.dot(db, ma)
+    if d is None:
+        abort(make_response(render_template("loi.html", ma=404, cn=None,
+                                            thong_bao="Không có đợt tuyển quân này."), 404))
+    return d
 
 
 def la_dot_hien_tai(db, d) -> bool:
