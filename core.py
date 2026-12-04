@@ -270,6 +270,11 @@ def kiem_15(ngay_ky, thoi_gian_co_mat) -> str | None:
 CCCD_RE = re.compile(r"[0-9]{12}")
 
 
+def cccd_la_nam(so_cccd: str) -> bool:
+    """Chữ số thứ 4 của số CCCD là mã thế kỷ và giới tính: chẵn là nam (0: 1900–1999, 2: 2000–2099…)."""
+    return len(so_cccd) == 12 and so_cccd[3].isdigit() and int(so_cccd[3]) % 2 == 0
+
+
 def check_cd(conn, data: dict, ma_cd: str | None = None) -> list[str]:
     """Kiểm soát dữ liệu nhập hồ sơ công dân (KS03)."""
     loi = []

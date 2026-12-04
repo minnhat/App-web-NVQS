@@ -385,6 +385,8 @@ CREATE INDEX ix_xd_dot ON XETDUYET(ma_dot);
 CREATE INDEX ix_lenh_dot ON LENHGOI(ma_dot);
 CREATE INDEX ix_hd_tg ON NHATKY_HOATDONG(tg_thuchien);
 CREATE INDEX ix_cb_tt ON CANHBAO(trang_thai, loai_cb);
+-- S: không sinh trùng cảnh báo cùng loại, cùng công dân khi cảnh báo cũ còn mở (mục 6.3.1)
+CREATE UNIQUE INDEX ux_cb_mo ON CANHBAO(loai_cb, COALESCE(ma_cd, '')) WHERE trang_thai = 'MO';
 """
 
 

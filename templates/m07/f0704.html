@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block sub %}R – Giao nhiệm vụ xác minh cho thôn/tổ dân phố từ cảnh báo và nhận kết quả (XACMINH){% endblock %}
+{% block content %}
+<form method="post" class="card inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hanh_dong" value="giao">
+  <label>Cảnh báo <select name="nguon" required>
+    {% if canh_bao %}<optgroup label="Cảnh báo đang mở (07.03)">{% for b in canh_bao %}
+      <option value="cb:{{ b.ma_cb }}">{{ b.loai_cb }} – {{ b.ho_ten }}</option>{% endfor %}</optgroup>{% endif %}
+    {% if lech %}<optgroup label="Thông tin lệch (07.01)">{% for x in lech %}
+      <option value="dc:{{ x.ma_dc }}">LECH – {{ x.ho_ten }}</option>{% endfor %}</optgroup>{% endif %}
+  </select></label>
+  <label>Nội dung <input name="noi_dung_xm" maxlength="300" size="30" value="Xác minh tình hình công dân" required></label>
+  <label>Người thực hiện <input name="nguoi_thuc_hien" maxlength="60" value="Thôn đội trưởng" required></label>
+  <label>Hạn <input type="date" name="han_xm" min="{{ hom_nay_iso }}" required></label>
+  <button class="btn">Giao</button>
+</form>
+<table>
+  <tr><th>Mã</th><th>Công dân</th><th>Thôn</th><th>Cảnh báo</th><th>Nội dung</th><th>Người thực hiện</th><th>Hạn</th><th>Trạng thái</th><th>Kết quả</th></tr>
+  {% for x in rows %}
+  <tr><td>{{ x.ma_xm }}</td><td>{{ x.ma_cd }} {{ x.ho_ten }}</td><td>{{ x.ten_thon }}</td><td>{{ x.loai_cb or 'LECH' }}</td>
+    <td>{{ x.noi_dung_xm }}</td><td>{{ x.nguoi_thuc_hien }}</td>
+    <td class="nowrap">{{ x.han_xm }}{% if x.trang_thai == 'GIAO' and x.han_xm < hom_nay_iso %} <span class="badge err">quá hạn</span>{% endif %}</td>
+    <td>{{ x.trang_thai }}</td>
+    <td>{% if x.trang_thai == 'DA_BC' %}{{ x.ket_qua_xm }}{% else %}
+      <form method="post" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hanh_dong" value="ket_qua">
+        <input type="hidden" name="ma_xm" value="{{ x.ma_xm }}">
+        <input name="ket_qua_xm" maxlength="300" placeholder="Kết quả xác minh" required>
+        <input type="date" name="ngay_bc" value="{{ hom_nay_iso }}" max="{{ hom_nay_iso }}" required>
+        <button class="btn small">Ghi kết quả</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="9" class="muted">Chưa có nhiệm vụ xác minh.</td></tr>{% endfor %}
+</table>
+<span class="note">Ghi kết quả thì cảnh báo gốc được đóng; thay đổi hồ sơ (chuyển đi, sai ngày sinh) cập nhật qua 01.03, 01.04 để có nhật ký</span>
+{% endblock %}

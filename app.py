@@ -9,17 +9,19 @@ from __future__ import annotations
 
 import importlib
 import os
+import sqlite3
 from datetime import timedelta
 
-from flask import Flask, flash, g, redirect, render_template, request, session, url_for
+from flask import Flask, current_app, flash, g, redirect, render_template, request, session, url_for
 from flask_wtf.csrf import CSRFProtect
 
 import core
 import kiemsoat
+import m07
 import views
 from kiemsoat import get_db, need
 
-MODULES = ["m06", "m01", "m02", "m03", "m04", "m05"]
+MODULES = ["m06", "m01", "m02", "m03", "m04", "m05", "m07"]
 csrf = CSRFProtect()
 
 
@@ -124,6 +126,11 @@ def xu_ly_dang_nhap(tendangnhap: str, matkhau: str) -> tuple[bool, str]:
     db.execute("UPDATE NGUOIDUNG SET solansai = 0, tg_khoa = NULL WHERE ma_nd = ?", (user["ma_nd"],))
     ma_dn = _ghi_dang_nhap(db, user["ma_nd"], "Thành công")
     db.commit()
+    try:  # S – giám sát: quét khi đăng nhập (Bảng 6.1); lỗi quét không chặn đăng nhập
+        m07.quet_khi_dang_nhap(db, user["ma_nd"], user["ma_nhom"])
+    except sqlite3.Error:
+        db.rollback()
+        current_app.logger.exception("Quét cảnh báo khi đăng nhập thất bại (ma_nd=%s)", user["ma_nd"])
     session.clear()
     session.permanent = True
     session["ma_nd"] = user["ma_nd"]
