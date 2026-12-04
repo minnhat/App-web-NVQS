@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block sub %}Xác minh tiêu chuẩn chính trị: ghi nhận xét mục IV Lý lịch NVQS (MB03); Trưởng Công an cấp xã ký (Phó Chủ tịch Hội đồng, Điều 36) – điểm a, b khoản 1 Điều 31{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<table>
+  <tr><th>Công dân</th><th>Ngày sinh</th><th>Loại SK</th><th>Lý lịch</th><th>KL chính trị</th><th>Nhận xét mục IV</th><th>Ghi kết quả xác minh</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td class="nowrap">{{ r.ngay_sinh }}</td><td>{{ r.phan_loai_sk or '' }}</td><td>{{ r.ma_ll }}</td>
+    <td>{% if r.kl_dot %}<span class="badge {{ 'ok' if r.kl_dot == 'DAT' else 'err' }}">{{ r.kl_dot }}</span>{% else %}<span class="badge warn">chưa xác minh</span>{% if r.kl_chinh_tri %} <span class="muted">(đợt trước: {{ r.kl_chinh_tri }})</span>{% endif %}{% endif %}</td>
+    <td>{{ r.nhan_xet_xa or '' }}{% if r.nguoi_nhan_xet %} <span class="muted">({{ r.nguoi_nhan_xet }}, {{ r.ngay_nhan_xet|ngay }})</span>{% endif %}</td>
+    <td><form method="post" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+      <input type="hidden" name="ma_cd" value="{{ r.ma_cd }}">
+      <input name="nhan_xet_xa" maxlength="500" placeholder="Nhận xét mục IV" value="{{ r.nhan_xet_xa or '' }}">
+      <input name="nguoi_nhan_xet" maxlength="50" size="14" value="{{ r.nguoi_nhan_xet or nguoi_nx }}">
+      <input type="date" name="ngay_nhan_xet" value="{{ r.ngay_nhan_xet or hom_nay.isoformat() }}">
+      <select name="kl_chinh_tri">{% for k in ['DAT', 'KHONG_DAT'] %}<option value="{{ k }}"{% if r.kl_chinh_tri == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+      <button class="btn small">Lưu</button></form></td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Không có công dân đạt sơ tuyển đã có lý lịch.</td></tr>{% endfor %}
+</table>
+<span class="note">KS07: bắt buộc nhận xét mục IV và người ký; hệ thống không tự đánh giá tiêu chuẩn chính trị</span>
+{% endblock %}

@@ -121,7 +121,7 @@ class Seeder:
              "Cục Cảnh sát QLHC về TTXH", nghe or self.r.choice(NGHE), trinh_do, thon[0], tinh_trang))
         return ma
 
-    def dang_ky(self, ma_cd: str, ns: date, kl_chinh_tri: str | None = None):
+    def dang_ky(self, ma_cd: str, ns: date, kl_chinh_tri: str | None = None, ngay_nhan_xet: str = "2026-11-28"):
         """Bước 1 đã xong: giấy triệu tập đăng ký, lý lịch, thân nhân, giấy chứng nhận."""
         nam = ns.year + core.TUOI_DANG_KY
         ngay_ky, co_mat = date(nam, 3, 20), date(nam, 4, 10)
@@ -137,7 +137,7 @@ class Seeder:
             "INSERT INTO LYLICH VALUES (?,?,?,'Kinh','Không',?,'Nông dân',NULL,NULL,NULL,NULL,NULL,"
             "'Tại địa phương','Học tập, lao động tại địa phương',?,?,?,?,?,'ND01','Nguyễn Văn An')",
             (ma_ll, ma_cd, co_mat.isoformat(), "Xã giả lập", nx,
-             "2026-11-28" if kl_chinh_tri else None, kl_chinh_tri,
+             ngay_nhan_xet if kl_chinh_tri else None, kl_chinh_tri,
              TRUONG_CA if kl_chinh_tri else None, "ND02" if kl_chinh_tri else None))
         for stt, qh, lech in ((1, "Cha", 25), (2, "Mẹ", 23)):
             self.ex("INSERT INTO CT_LYLICH VALUES (?,?,?,?,?,?,?)",
@@ -207,7 +207,7 @@ class Seeder:
         for _ in range(so_nguoi + so_du_phong):
             ns = self.ngay(self.r.randint(nam - 23, nam - 19))
             ma = self.cong_dan(ns, "DA_DK")
-            self.dang_ky(ma, ns, kl_chinh_tri="DAT")
+            self.dang_ky(ma, ns, kl_chinh_tri="DAT", ngay_nhan_xet=f"{nam - 1}-11-28")
             ds.append(ma)
         for i, ma in enumerate(ds):
             self.giay("SO_TUYEN", ma, ma_dot, date(nam - 1, 9, 25), date(nam - 1, 10, 15))
@@ -270,7 +270,9 @@ class Seeder:
             else:
                 self.phieu(ma, ma_dot, so_tuyen_co_mat)
         # Bước 4: kết luận chính trị cho 14 người đã chốt khám (12 đạt, 2 không đạt)
-        da_co_kl = {r["ma_cd"] for r in self.ex("SELECT ma_cd FROM LYLICH WHERE kl_chinh_tri IS NOT NULL")}
+        # Kết luận chính trị chỉ có giá trị cho đợt khi xác minh trong năm khám (2026)
+        da_co_kl = {r["ma_cd"] for r in self.ex("SELECT ma_cd FROM LYLICH WHERE kl_chinh_tri IS NOT NULL "
+                                                "AND ngay_nhan_xet >= '2026-01-01'")}
         can = [m for m in dat[:50] if m not in da_co_kl]
         can_kl = 14 - len(da_co_kl & set(dat[:50]))
         for i, ma in enumerate(can[:max(can_kl, 0)]):

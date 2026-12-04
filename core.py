@@ -295,6 +295,23 @@ def check_cd(conn, data: dict, ma_cd: str | None = None) -> list[str]:
     return loi
 
 
+# ---------------------------------------------------------------- KS07, KS08
+def dau_dot(d) -> date:
+    """Ngày bắt đầu năm thực hiện các bước 1 – 5 của đợt (năm trước năm tuyển quân)."""
+    return date(d["nam_tuyen_quan"] - 1, 1, 1)
+
+
+def kl_chinh_tri_dot(ll, d) -> str | None:
+    """Kết luận chính trị có giá trị cho đợt: xác minh trong năm thực hiện của đợt (Bảng 4.6 bước 4)."""
+    if ll is None or not ll["kl_chinh_tri"]:
+        return None
+    ngay = parse_date(ll["ngay_nhan_xet"])
+    return ll["kl_chinh_tri"] if ngay and ngay >= dau_dot(d) else None
+
+
+SQL_KL_DOT = "l.kl_chinh_tri IS NOT NULL AND l.ngay_nhan_xet >= ?"
+
+
 # ---------------------------------------------------------------- nguồn
 def dot(conn, ma_dot: str):
     return conn.execute("SELECT * FROM DOTTUYENQUAN WHERE ma_dot = ?", (ma_dot,)).fetchone()

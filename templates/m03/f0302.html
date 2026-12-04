@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block sub %}Hội đồng NVQS xã xét, lập danh sách đề nghị tạm hoãn, miễn gọi nhập ngũ trình Chủ tịch UBND cấp tỉnh (khoản 3, 4 Điều 41, Điều 42){% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<table>
+  <tr><th>Nguồn</th><th>Công dân</th><th>Căn cứ</th><th>Lý do</th><th>Trạng thái</th><th>Đề nghị của Hội đồng</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.nguon }}</td><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td>{{ r.can_cu or '' }}</td><td>{{ r.ly_do or '' }}</td>
+    <td>{% if r.tt_tam_hoan %}{{ r.tt_tam_hoan }}{% if r.so_qd_th_mien %} {{ r.so_qd_th_mien }}{% endif %}{% else %}chưa xét{% endif %}</td>
+    <td>{% if r.tt_tam_hoan == 'TINH_QD' %}{{ r.de_nghi_hd }}{% else %}
+      <form method="post" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+        <input type="hidden" name="ma_cd" value="{{ r.ma_cd }}">
+        <select name="de_nghi_hd">{% for k in ['TAM_HOAN', 'MIEN'] %}<option value="{{ k }}"{% if (r.de_nghi_hd or r.goi_y) == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+        <select name="ma_th">{% for t in th %}<option value="{{ t.ma_th }}"{% if r.ma_th == t.ma_th %} selected{% endif %}>{{ t.ma_th }} – {{ t.can_cu }}</option>{% endfor %}</select>
+        <button class="btn small">Đề nghị</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Không có đơn tạm hoãn, người sơ tuyển diện miễn trong đợt.</td></tr>{% endfor %}
+</table>
+<span class="note">KS05: Hội đồng đề nghị trước, cấp tỉnh quyết định sau (03.03); người có đơn tình nguyện giữ trong diện tuyển chọn</span>
+{% endblock %}

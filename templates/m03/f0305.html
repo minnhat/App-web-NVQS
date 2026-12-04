@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block sub %}Xét đủ điều kiện gọi nhập ngũ: độ tuổi (Điều 30), không tạm hoãn/miễn (Điều 41, 42), sức khỏe đã chốt (điểm c), chính trị (điểm a, b), văn hóa (điểm d khoản 1 Điều 31){% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<div class="stats">
+  <div class="stat">Kết quả khám chưa chốt<b>{{ tk.chua_chot }}</b></div>
+  <div class="stat">Chưa có KL chính trị<b>{{ tk.chua_ct }}</b></div>
+  <div class="stat">Chỉ tiêu<b>{{ d.chi_tieu }}</b></div>
+  <div class="stat">Đủ điều kiện<b>{{ tk.du }}</b></div>
+</div>
+<div class="card inline">
+  <form method="post" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+    <button class="btn" name="hanh_dong" value="xet">Xét (dự thảo)</button></form>
+  <form method="post" class="inline-form confirm" data-confirm="Hội đồng thông qua {{ tk.du_thao }} kết quả dự thảo?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+    <button class="btn sec" name="hanh_dong" value="thong_qua"{% if not tk.du_thao %} disabled{% endif %}>Hội đồng thông qua</button></form>
+  <span class="note">KS08: dự thảo → Hội đồng thông qua → tỉnh phê duyệt; mã kiểm tra trên từng kết quả</span>
+</div>
+<table>
+  <tr><th>Mã XD</th><th>Công dân</th><th>Loại SK</th><th>KL chính trị</th><th>Đủ điều kiện</th><th>Lý do không đủ</th><th>Trạng thái</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.ma_xd }}</td><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td>{{ r.phan_loai_sk or '' }}</td><td>{{ r.kl_chinh_tri or '–' }}</td>
+    <td>{% if r.du_dieu_kien %}<span class="badge ok">Đủ</span>{% else %}<span class="badge err">Không</span>{% endif %}</td>
+    <td>{{ r.ly_do_khong_du or '' }}</td><td>{{ r.tt_xet_duyet or '' }}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Chưa xét. Bấm "Xét (dự thảo)".</td></tr>{% endfor %}
+</table>
+{% endblock %}
