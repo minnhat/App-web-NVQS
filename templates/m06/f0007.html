@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block heading %}<h1>00.07. Kiểm tra toàn vẹn dữ liệu</h1>
+<p class="sub">N4 – Kiểm tra toàn vẹn mã kiểm tra của Phiếu sức khỏe và Kết quả xét duyệt (KS06, KS08)</p>{% endblock %}
+{% block content %}
+<form method="post" class="card inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <span>Tính lại mã SHA-256 (HMAC) của phiếu sức khỏe đã chốt và kết quả xét duyệt, so với mã đã lưu.</span>
+  <button class="btn">Kiểm tra</button></form>
+{% if tong is not none %}
+<div class="card">Đã kiểm tra <b>{{ tong }}</b> bản ghi.
+  {% if sai %}<span class="badge err">{{ sai|length }} bản ghi sai mã kiểm tra</span>{% else %}<span class="badge ok">không có bản ghi sai mã</span>{% endif %}</div>
+{% if sai %}
+<table><tr><th>Bảng</th><th>Mã</th><th>Công dân</th></tr>
+{% for s in sai %}<tr><td>{{ s.bang }}</td><td>{{ s.ma }}</td><td>{{ s.ma_cd }}</td></tr>{% endfor %}</table>
+{% endif %}
+{% endif %}
+{% endblock %}

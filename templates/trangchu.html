@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block heading %}<h1>Trang chủ</h1>
+<p class="sub">Tổng hợp tình trạng công dân, tiến độ đợt tuyển quân và cảnh báo đang mở</p>{% endblock %}
+{% block content %}
+<form method="get" class="card inline">
+  <label>Đợt tuyển quân (K01):
+    <select name="dot" class="autosubmit">
+      {% for x in dots %}<option value="{{ x.ma_dot }}" {% if d and x.ma_dot == d.ma_dot %}selected{% endif %}>{{ x.ma_dot }} – năm {{ x.nam_tuyen_quan }} (chỉ tiêu {{ x.chi_tieu }})</option>{% endfor %}
+    </select>
+  </label>
+  <button class="btn small">Xem</button>
+</form>
+{% if xem_so_lieu %}
+<div class="stats">
+  {% for k, ten in TINH_TRANG.items() %}
+  <div class="stat"><div>{{ ten }}</div><b>{{ dem.get(k, 0) }}</b></div>
+  {% endfor %}
+</div>
+{% if d %}
+<div class="card">
+  <p><b>Đợt {{ d.ma_dot }}</b>: chỉ tiêu {{ d.chi_tieu }} (QĐ {{ d.so_qd_chi_tieu or '–' }}) · khám từ {{ d.ngay_kham_tu or '–' }} đến {{ d.ngay_kham_den or '–' }} · giao quân {{ d.ngay_giao_quan or '–' }}</p>
+  <table><tr>{% for k in buoc %}<th>{{ k }}</th>{% endfor %}</tr>
+  <tr>{% for v in buoc.values() %}<td>{{ v }}</td>{% endfor %}</tr></table>
+</div>
+{% endif %}
+{% else %}<div class="card">Chọn chức năng ở menu bên trái theo nhóm quyền của bạn.</div>{% endif %}
+{% if xem_canh_bao %}
+<div class="card">
+  <b>Cảnh báo đang mở</b>
+  {% if canh_bao %}
+    {% for c in canh_bao %}<span class="badge warn">{{ c.loai_cb }}: {{ c.n }}</span>{% endfor %}
+    {% if has('07.03') and co_trang('m07.f0703') %}<a href="{{ url_for('m07.f0703') }}">Xem chi tiết (07.03)</a>{% endif %}
+  {% else %}<span class="badge ok">không có</span>{% endif %}
+</div>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

@@ -63,10 +63,10 @@ def csrf_token(client, url="/dang-nhap"):
     return m.group(1) if m else ""
 
 
-def post(client, url, data, follow=True):
-    """Gửi form kèm CSRF token lấy từ chính trang đó."""
+def post(client, url, data, follow=True, token_url=None):
+    """Gửi form kèm CSRF token lấy từ chính trang đó (hoặc token_url)."""
     payload = dict(data)
-    payload["csrf_token"] = csrf_token(client, url)
+    payload["csrf_token"] = csrf_token(client, token_url or url)
     return client.post(url, data=payload, follow_redirects=follow)
 
 
@@ -75,10 +75,14 @@ def login(client, nhom_or_user, password=MAT_KHAU):
     return post(client, "/dang-nhap", {"tendangnhap": user, "matkhau": password})
 
 
+def logout(client):
+    return post(client, "/dang-xuat", {}, token_url="/dang-nhap")
+
+
 @pytest.fixture
 def as_user(client):
     def _login(nhom):
-        client.get("/dang-xuat")
+        logout(client)
         r = login(client, nhom)
         assert r.status_code == 200
         return client

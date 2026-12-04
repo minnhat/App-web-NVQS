@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block heading %}<h1>Hồ sơ {{ cd.ma_cd }} – {{ cd.ho_ten }}</h1><p class="sub">Quyền QHS – tra cứu, không sửa</p>{% endblock %}
+{% block content %}
+<div class="card grid2">
+  <div><b>Ngày sinh:</b> {{ cd.ngay_sinh|ngay }}</div><div><b>Số CCCD:</b> {{ cd.so_cccd }}</div>
+  <div><b>Thôn:</b> {{ cd.ten_thon }}</div><div><b>Thường trú:</b> {{ cd.noi_thuong_tru }}</div>
+  <div><b>Trình độ VH:</b> {{ cd.trinh_do_vh or '' }}</div><div><b>Nghề nghiệp:</b> {{ cd.nghe_nghiep or '' }}</div>
+  <div><b>Tình trạng:</b> {{ cd.tinh_trang|tt }}</div>
+  <div><b>Nhập ngũ:</b> {{ cd.nam_nhap_ngu or '' }} {{ cd.don_vi_nhap_ngu or '' }}</div>
+</div>
+{% if ll %}<div class="card"><b>Lý lịch (MB03)</b> – khai {{ ll.ngay_khai|ngay }} · KL chính trị: {{ ll.kl_chinh_tri|nhan or 'chưa có' }}
+  {% if ll.nhan_xet_xa %}<br>Mục IV: {{ ll.nhan_xet_xa }} ({{ ll.nguoi_nhan_xet }}, {{ ll.ngay_nhan_xet|ngay }}){% endif %}</div>{% endif %}
+<h3>Giấy triệu tập</h3>
+<table><tr><th>Số</th><th>Loại</th><th>Đợt</th><th>Ngày ký</th><th>Có mặt</th></tr>
+{% for x in giay %}<tr><td>{{ x.so_giay }}</td><td>{{ x.loai_giay|nhan }}</td><td>{{ x.ma_dot or '' }}</td><td>{{ x.ngay_ky|ngay }}</td><td>{{ x.thoi_gian_co_mat }}</td></tr>{% endfor %}</table>
+<h3>Phiếu sức khỏe</h3>
+<table><tr><th>Mã</th><th>Đợt</th><th>Sơ tuyển</th><th>Phân loại</th><th>Đã chốt</th><th>Phúc tra</th></tr>
+{% for x in psk %}<tr><td>{{ x.ma_phieu }}</td><td>{{ x.ma_dot }}</td><td>{{ x.kl_so_tuyen|nhan }}</td><td>{{ x.phan_loai_sk or '' }}</td><td>{{ 'Có' if x.da_chot else '' }}</td><td>{{ x.kq_phuc_tra|nhan }}</td></tr>{% endfor %}</table>
+<h3>Xét duyệt</h3>
+<table><tr><th>Mã</th><th>Đợt</th><th>Tạm hoãn/miễn</th><th>Đủ ĐK</th><th>Lý do không đủ</th><th>Diện gọi</th></tr>
+{% for x in xd %}<tr><td>{{ x.ma_xd }}</td><td>{{ x.ma_dot }}</td><td>{{ x.de_nghi_hd|nhan }} {{ x.tt_tam_hoan|nhan }}</td><td>{{ {1: 'Đủ', 0: 'Không'}.get(x.du_dieu_kien, '') }}</td><td>{{ x.ly_do_khong_du or '' }}</td><td>{{ x.dien_goi|nhan }}</td></tr>{% endfor %}</table>
+<h3>Lệnh gọi nhập ngũ</h3>
+<table><tr><th>Số lệnh</th><th>Đợt</th><th>Thay lệnh</th><th>Kết quả giao nhận</th></tr>
+{% for x in lenh %}<tr><td>{{ x.so_lenh }}</td><td>{{ x.ma_dot }}</td><td>{{ x.so_lenh_thay or '' }}</td><td>{{ x.kq_giao_nhan|nhan }}</td></tr>{% endfor %}</table>
+<h3>Biến động</h3>
+<table><tr><th>Loại</th><th>Ngày</th><th>Nơi đi/đến</th><th>Nội dung</th></tr>
+{% for x in bd %}<tr><td>{{ x.loai_bd|nhan }}</td><td>{{ x.ngay_bd|ngay }}</td><td>{{ x.noi_di_den or '' }}</td><td>{{ x.noi_dung or '' }}</td></tr>{% endfor %}</table>
+{% endblock %}

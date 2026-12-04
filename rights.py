@@ -57,13 +57,13 @@ CHUC_NANG: list[ChucNang] = [
     ChucNang("07.02", "I – Phân tích nguồn theo thôn", "07", "2", "m07.f0702"),
     ChucNang("07.03", "S – Giám sát, cảnh báo", "07", "", "m07.f0703"),
     ChucNang("07.04", "R – Xác minh tại địa bàn", "07", "", "m07.f0704"),
-    ChucNang("00.01", "Quản lý tài khoản người dùng", "00", "", "qt.f0001"),
-    ChucNang("00.02", "Phân quyền cho nhóm", "00", "", "qt.f0002"),
-    ChucNang("00.03", "Theo dõi nhật ký đăng nhập", "00", "", "qt.f0003"),
-    ChucNang("00.04", "Theo dõi nhật ký hoạt động", "00", "", "qt.f0004"),
-    ChucNang("00.05", "Quản lý danh mục", "00", "", "qt.f0005"),
-    ChucNang("00.06", "Sao lưu dữ liệu", "00", "", "qt.f0006"),
-    ChucNang("00.07", "Kiểm tra toàn vẹn dữ liệu", "00", "", "qt.f0007"),
+    ChucNang("00.01", "Quản lý tài khoản người dùng", "00", "", "m06.f0001"),
+    ChucNang("00.02", "Phân quyền cho nhóm", "00", "", "m06.f0002"),
+    ChucNang("00.03", "Theo dõi nhật ký đăng nhập", "00", "", "m06.f0003"),
+    ChucNang("00.04", "Theo dõi nhật ký hoạt động", "00", "", "m06.f0004"),
+    ChucNang("00.05", "Quản lý danh mục", "00", "", "m06.f0005"),
+    ChucNang("00.06", "Sao lưu dữ liệu", "00", "", "m06.f0006"),
+    ChucNang("00.07", "Kiểm tra toàn vẹn dữ liệu", "00", "", "m06.f0007"),
 ]
 
 BY_MA = {c.ma: c for c in CHUC_NANG}
@@ -80,7 +80,7 @@ NHOM = [
 _A = {
     "N1": ["01.01", "01.02", "01.03", "01.04", "01.05", "02.01", "02.03", "03.01", "03.03",
            "04.01", "04.02", "04.03", "04.04", "05.02", "07.01", "07.02", "07.03", "07.04"],
-    "N2": ["03.02", "03.04", "03.05", "05.01", "07.02", "07.03"],
+    "N2": ["03.02", "03.04", "03.05", "05.01", "07.02"],
     "N3": ["02.02", "02.04", "02.05"],
     "N4": ["00.01", "00.02", "00.03", "00.04", "00.05", "00.06", "00.07"],
 }

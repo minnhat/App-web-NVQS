@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đăng nhập – HTTT NVQS cấp xã</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+<form class="login-box" method="post" autocomplete="off">
+  <h1>Đăng nhập hệ thống</h1>
+  <p class="sub">HTTT quản lý, điều hành công dân thực hiện NVQS cấp xã/phường</p>
+  {% if loi %}<div class="msg loi">{{ loi }}</div>{% endif %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Tên đăng nhập<input name="tendangnhap" required maxlength="30" autofocus></label>
+  <label>Mật khẩu<input type="password" name="matkhau" required maxlength="128"></label>
+  <button type="submit" class="btn wide">Đăng nhập</button>
+  <div class="note">KS01: mật khẩu lưu dạng băm; khóa tạm sau 5 lần sai; mọi lần đăng nhập ghi NHATKY_DANGNHAP</div>
+  <p class="muted">Dữ liệu trong chương trình là dữ liệu giả lập.</p>
+</form>
+</body>
+</html>

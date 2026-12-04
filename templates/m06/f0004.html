@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block heading %}<h1>00.04. Theo dõi nhật ký hoạt động</h1>
+<p class="sub">N4 – Nhật ký hoạt động (NHATKY_HOATDONG) – KS04</p>{% endblock %}
+{% block content %}
+<form method="get" class="card inline">
+  <label>Hành động <select name="hanhdong"><option value="">Tất cả</option>
+  {% for k in ds_hanh_dong %}<option {% if k == hd %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+  <label>Bảng tác động <input name="bang" value="{{ bang }}" size="16" maxlength="50"></label>
+  <button class="btn small">Lọc</button></form>
+<table>
+  <tr><th>Mã</th><th>Người dùng</th><th>Thời điểm</th><th>Hành động</th><th>Bảng tác động</th><th>Nội dung</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.ma_hoatdong }}</td><td>{{ r.ma_nd }} {{ r.ten_nd }}</td><td>{{ r.tg_thuchien }}</td><td>{{ r.hanhdong }}</td>
+  <td>{{ r.bang_tacdong }}</td><td class="mono">{{ r.noidung }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

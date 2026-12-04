@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block heading %}<h1>Đổi mật khẩu</h1>
+<p class="sub">KS01 – {% if bat_buoc %}Lần đăng nhập đầu hoặc mật khẩu vừa được đặt lại: bắt buộc đổi mật khẩu trước khi làm việc.{% else %}Đổi mật khẩu tài khoản.{% endif %}</p>{% endblock %}
+{% block content %}
+{% if loi %}<div class="msg loi">{{ loi }}</div>{% endif %}
+<form method="post" class="card form-narrow">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Mật khẩu hiện tại<input type="password" name="matkhau_cu" required></label>
+  <label>Mật khẩu mới<input type="password" name="matkhau_moi" required minlength="8"></label>
+  <label>Nhập lại mật khẩu mới<input type="password" name="nhap_lai" required minlength="8"></label>
+  <button class="btn">Đổi mật khẩu</button>
+  <div class="note">Ít nhất 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.</div>
+</form>
+{% endblock %}

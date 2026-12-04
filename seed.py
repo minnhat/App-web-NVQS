@@ -48,9 +48,9 @@ DOT = [  # ma_dot, nam, chi_tieu, so_qd, khám từ, khám đến, giao quân
 
 NGUOIDUNG = [  # ma_nd, ten, tendangnhap, sdt, chucvu, nhom
     ("ND01", "Nguyễn Văn An", "troly", "0900000001", "Trợ lý Quân lực", "N1"),
-    ("ND02", "Lê Văn Cường", "hoidong", "0900000002", "Ủy viên Hội đồng NVQS cấp xã", "N2"),
-    ("ND03", "Phạm Thị Dung", "yte", "0900000003", "Y sĩ trạm y tế xã", "N3"),
-    ("ND04", "Hoàng Văn Em", "quantri", "0900000004", "Cán bộ quản trị hệ thống", "N4"),
+    ("ND02", "Trần Thị Bình", "hoidong", "0900000002", "Ủy viên Hội đồng NVQS", "N2"),
+    ("ND03", "Phạm Thu Hà", "yte", "0900000003", "Y sĩ Trạm y tế", "N3"),
+    ("ND04", "Lê Minh Cường", "quantri", "0900000004", "Quản trị hệ thống", "N4"),
 ]
 
 HO = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Vũ", "Đặng", "Bùi", "Đỗ", "Ngô", "Dương", "Lý"]
@@ -157,7 +157,7 @@ class Seeder:
         self.n_psk += 1
         ma = f"PSK{self.n_psk:05d}"
         self.ex("INSERT INTO PHIEUSUCKHOE (ma_phieu, ma_cd, ma_dot, ngay_khai, tien_su_gd, tien_su_bt, "
-                "kl_so_tuyen, ma_nd, ten_nd) VALUES (?,?,?,?, 'Không', ?, ?, 'ND03', 'Phạm Thị Dung')",
+                "kl_so_tuyen, ma_nd, ten_nd) VALUES (?,?,?,?, 'Không', ?, ?, 'ND03', 'Phạm Thu Hà')",
                 (ma, ma_cd, ma_dot, ngay_khai.isoformat(),
                  "Mắc bệnh thuộc diện miễn (giả lập)" if kl == "MIEN" else "Không", kl))
         if ket_luan is None:
@@ -184,7 +184,7 @@ class Seeder:
                     "so_qd_ds_tinh", "tt_tam_hoan", "tt_xet_duyet"}
         if not set(kw) <= cho_phep:
             raise ValueError(f"Cột không hợp lệ: {set(kw) - cho_phep}")
-        cols = {"ma_xd": ma, "ma_cd": ma_cd, "ma_dot": ma_dot, "ma_nd": "ND02", "ten_nd": "Lê Văn Cường", **kw}
+        cols = {"ma_xd": ma, "ma_cd": ma_cd, "ma_dot": ma_dot, "ma_nd": "ND02", "ten_nd": "Trần Thị Bình", **kw}
         self.ex(f"INSERT INTO XETDUYET ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
                 tuple(cols.values()))
         if kw.get("tt_xet_duyet"):

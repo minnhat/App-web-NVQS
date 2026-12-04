@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block heading %}<h1>00.02. Phân quyền cho nhóm</h1>
+<p class="sub">N4 – Phân quyền nhóm người dùng (PHANQUYEN): bấm vào ô để cấp/thu hồi – KS02</p>{% endblock %}
+{% block content %}
+<table class="matrix">
+  <tr><th>Quyền</th>{% for n in nhom %}<th>{{ n.ma_nhom }}<br><small>{{ n.ten_nhom }}</small></th>{% endfor %}</tr>
+  {% for q in quyen %}
+  <tr><td>{{ q.ma_quyen }} {{ q.ten_quyen }}</td>
+    {% for n in nhom %}{% set a = (n.ma_nhom, q.ma_quyen) in cap %}
+    <td class="center"><form method="post" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="ma_nhom" value="{{ n.ma_nhom }}"><input type="hidden" name="ma_quyen" value="{{ q.ma_quyen }}">
+      <button class="btn small {{ 'on' if a else 'sec' }}" title="{{ 'Thu hồi' if a else 'Cấp' }}">{{ 'A' if a else 'nA' }}</button>
+    </form></td>{% endfor %}
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block heading %}<h1>00.05. Quản lý danh mục</h1>
+<p class="sub">N4 – Danh mục thôn (B01), chỉ tiêu sức khỏe (B04), trường hợp miễn, tạm hoãn (B03)</p>{% endblock %}
+{% block content %}
+<div class="grid2">
+<div class="card"><b>Thôn, tổ dân phố (B01)</b>
+  <table><tr><th>Mã</th><th>Tên</th><th>Số công dân</th></tr>
+  {% for t in thon %}<tr><td>{{ t.ma_thon }}</td><td>{{ t.ten_thon }}</td><td>{{ t.so_cd }}</td></tr>{% endfor %}</table>
+  <form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="loai" value="thon"><label>Tên <input name="ten_thon" required maxlength="100"></label>
+    <button class="btn small">Thêm thôn</button></form>
+</div>
+<div class="card"><b>Chỉ tiêu sức khỏe (B04)</b>
+  <table><tr><th>Mã</th><th>Tên</th></tr>
+  {% for t in ctsk %}<tr><td>{{ t.ma_ctsk }}</td><td>{{ t.ten_ctsk }}</td></tr>{% endfor %}</table>
+  <form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="loai" value="ctsk"><label>Tên <input name="ten_ctsk" required maxlength="60"></label>
+    <button class="btn small">Thêm chỉ tiêu</button></form>
+</div>
+</div>
+<div class="card"><b>Trường hợp không được đăng ký, miễn đăng ký, tạm hoãn, miễn gọi (B03)</b>
+  <table><tr><th>Mã</th><th>Loại</th><th>Căn cứ</th><th>Nội dung</th></tr>
+  {% for t in th %}<tr><td>{{ t.ma_th }}</td><td>{{ t.loai_th|nhan }}</td><td>{{ t.can_cu }}</td><td>{{ t.noi_dung }}</td></tr>{% endfor %}</table>
+  <form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="loai" value="th">
+    <label>Mã <input name="ma_th" required maxlength="10" size="8"></label>
+    <label>Loại <select name="loai_th">{% for k in ['KHONG_DK','MIEN_DK','TAM_HOAN','MIEN_GOI'] %}<option value="{{ k }}">{{ k|nhan }}</option>{% endfor %}</select></label>
+    <label>Căn cứ <input name="can_cu" required maxlength="60"></label>
+    <label>Nội dung <input name="noi_dung" required maxlength="300" size="40"></label>
+    <button class="btn small">Thêm trường hợp</button></form>
+</div>
+{% endblock %}

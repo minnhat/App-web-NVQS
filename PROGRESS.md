@@ -14,7 +14,7 @@ Mỗi giai đoạn: pytest đạt hết → /code-review, sửa lỗi → tích 
 - Máy chạy macOS (không phải Windows như CLAUDE.md): dùng `.venv/bin/python`; Python 3.12 (Homebrew) vì Python hệ thống là 3.9.
 - Để giữ mỗi tệp < 800 dòng: `app.py` (khởi tạo, đăng nhập, M06) + các tệp phân hệ `m01.py`…`m07.py`, `printing.py` đăng ký Blueprint; `views.py` chứa tiện ích giao diện/menu, báo cáo MB08, MB10.
 - Ngày "hôm nay" của nghiệp vụ lấy từ cấu hình `NVQS_TODAY` (mặc định ngày thật) để dữ liệu giả lập và test ổn định.
-- Quyền Q0703 (07.03) cấp N1, N2 (báo cáo không ghi rõ; M07 dùng cho N1, N2).
+- Quyền Q0703 (07.03) chỉ cấp N1 theo Hình 5.19 (mục 6.3 không ghi rõ).
 
 ## Rủi ro
 - Phạm vi lớn (32 chức năng) → làm theo phân hệ, test từng phân hệ.
@@ -23,7 +23,7 @@ Mỗi giai đoạn: pytest đạt hết → /code-review, sửa lỗi → tích 
 ## Các giai đoạn
 - [x] 1. Khởi tạo: git init, .gitignore, .venv, requirements.txt, cài thư viện, khung thư mục (Bảng 5.2)
 - [x] 2. CSDL: gen_schema.py → schema.sql (25 bảng), core.py, seed.py (Bảng 5.1)
-- [ ] 3. M06 Quản trị + lớp kiểm soát (00.01–00.07), đăng nhập/khóa/đổi MK, rights.py, nhật ký, menu theo quyền
+- [x] 3. M06 Quản trị + lớp kiểm soát (00.01–00.07), đăng nhập/khóa/đổi MK, rights.py, nhật ký, menu theo quyền
 - [ ] 4. M01 Quản lý nguồn nhập ngũ (01.01–01.05)
 - [ ] 5. M02 Quản lý tuyển chọn sức khỏe (02.01–02.05)
 - [ ] 6. M03 Xét duyệt tiêu chuẩn nhập ngũ (03.01–03.05)
@@ -38,3 +38,4 @@ Mỗi giai đoạn: pytest đạt hết → /code-review, sửa lỗi → tích 
 ## Nhật ký
 - 04/12/2026 – GĐ1: git, .venv (Python 3.12), Flask 3.1.3, Flask-WTF 1.3.0, pytest 8.4.2; 3/3 test đạt. Chưa có mã nghiệp vụ nên không chạy /code-review.
 - 04/12/2026 – GĐ2: schema.sql 25 bảng (CHECK, FK, UNIQUE, trigger KS06/KS08/KS10), core.py, rights.py, seed.py (138 công dân: TRONG_DIEN 7, DA_DK 99, TAM_HOAN 7, DA_NHAP_NGU 19, RA_KHOI_DS 6). /code-review: 10 phát hiện (trigger KS06 bỏ chốt/xóa CT, CHECK 15 ngày với ngày sai định dạng, CCCD chữ số Unicode, KS08/KS10 qua UPDATE, tuổi đầu vào sai, NFC, khóa bí mật tạo nguyên tử, payload HMAC JSON, whitelist next_id) – đã sửa hết, thêm test hồi quy. 28/28 test đạt.
+- 04/12/2026 – GĐ3: app.py (đăng nhập KS01 khóa 5 lần/15 phút, bắt đổi MK, trang chủ, tra cứu QHS), kiemsoat.py (need/log/stamp), views.py (menu theo quyền), m06.py 00.01–00.07, giao diện theo Hình 5.1, 5.13–5.23. /code-review: 8 phát hiện (phục hồi làm mất nhật ký → tự sao lưu an toàn + giữ nhật ký + tệp phuc_hoi.log; lỗi sqlite khi sao lưu/phục hồi; mật khẩu tạm qua cookie flash → hiển thị trực tiếp; tên tệp sao lưu theo giờ thật; 00.07 chạy bằng POST; trang chủ ẩn số liệu/cảnh báo khi không có quyền; đăng xuất POST + CSRF; Q0703 bỏ khỏi N2 cần chạy lại seed.py) – đã sửa hết. 51/51 test đạt.

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block heading %}<h1>00.01. Quản lý tài khoản người dùng</h1>
+<p class="sub">N4 – Quản lý tài khoản NGUOIDUNG (khóa/mở, đặt lại mật khẩu, thêm) – KS01</p>{% endblock %}
+{% block content %}
+{% if mk_tam %}<div class="msg ok">{{ mk_tam.viec }} {{ mk_tam.tendangnhap }}. Mật khẩu tạm: <b class="mono">{{ mk_tam.mat_khau }}</b>
+ – chỉ hiển thị một lần; người dùng bắt buộc đổi khi đăng nhập (KS01).</div>{% endif %}
+<table>
+  <tr><th>Mã</th><th>Tên</th><th>Tên đăng nhập</th><th>Chức vụ</th><th>Nhóm</th><th>Tình trạng</th><th>Sai</th><th>Khóa đến</th><th>Đổi MK</th><th></th></tr>
+  {% for u in users %}
+  <tr><td>{{ u.ma_nd }}</td><td>{{ u.ten_nd }}</td><td>{{ u.tendangnhap }}</td><td>{{ u.chucvu }}</td>
+    <td>{{ u.ma_nhom }} {{ u.ten_nhom }}</td><td>{{ u.tinhtrang }}</td><td>{{ u.solansai }}</td>
+    <td>{{ u.tg_khoa or '' }}</td><td>{{ u.ngaydoimk or '' }}</td>
+    <td class="nowrap">
+      <form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="ma_nd" value="{{ u.ma_nd }}">
+        {% if u.tinhtrang == 'Hoạt động' and not u.tg_khoa %}<button class="btn small sec" name="hanh_dong" value="khoa">Khóa</button>
+        {% else %}<button class="btn small sec" name="hanh_dong" value="mo">Mở</button>{% endif %}
+        <button class="btn small sec" name="hanh_dong" value="dat_lai">Đặt lại MK</button>
+      </form>
+    </td></tr>
+  {% endfor %}
+</table>
+<form method="post" class="card inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="hanh_dong" value="them">
+  <b>Thêm tài khoản</b>
+  <label>Mã <input name="ma_nd" size="6" required maxlength="10" placeholder="ND05"></label>
+  <label>Tên <input name="ten_nd" required maxlength="50"></label>
+  <label>Tên ĐN <input name="tendangnhap" required maxlength="30"></label>
+  <label>SĐT <input name="sdt" required maxlength="15"></label>
+  <label>Chức vụ <input name="chucvu" required maxlength="50"></label>
+  <label>Nhóm <select name="ma_nhom">{% for n in nhom %}<option value="{{ n.ma_nhom }}">{{ n.ma_nhom }} {{ n.ten_nhom }}</option>{% endfor %}</select></label>
+  <button class="btn">Thêm</button>
+</form>
+{% endblock %}

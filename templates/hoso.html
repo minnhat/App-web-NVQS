@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block heading %}<h1>Tra cứu hồ sơ công dân</h1><p class="sub">Quyền QHS (Bảng 4.8) – K04 Hồ sơ công dân</p>{% endblock %}
+{% block content %}
+<form method="get" class="card inline">
+  <label>Mã, số CCCD hoặc họ tên <input name="q" value="{{ q }}" maxlength="60"></label>
+  <button class="btn small">Tìm</button>
+</form>
+<table>
+  <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>CCCD</th><th>Thôn</th><th>Tình trạng</th></tr>
+  {% for r in rows %}
+  <tr><td><a href="{{ url_for('ho_so_chi_tiet', ma_cd=r.ma_cd) }}">{{ r.ma_cd }}</a></td><td>{{ r.ho_ten }}</td>
+  <td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.so_cccd }}</td><td>{{ r.ten_thon }}</td><td>{{ r.tinh_trang|tt }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
