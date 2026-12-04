@@ -105,3 +105,14 @@ def form_float(name: str) -> float | None:
         return float(request.form.get(name, "").replace(",", "."))
     except (TypeError, ValueError):
         return None
+
+
+def chon_dot(db):
+    """Đợt tuyển quân đang chọn (?dot= hoặc trường dot của form); mặc định đợt hiện tại."""
+    ma = request.values.get("dot", "")
+    return (core.dot(db, ma) if ma else None) or core.dot_hien_tai(db)
+
+
+def la_dot_hien_tai(db, d) -> bool:
+    hien_tai = core.dot_hien_tai(db)
+    return d is not None and hien_tai is not None and d["ma_dot"] == hien_tai["ma_dot"]

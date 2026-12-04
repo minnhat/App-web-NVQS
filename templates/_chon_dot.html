@@ -1,0 +1,6 @@
+<form method="get" class="inline card">
+  <label>Đợt tuyển quân (K01): <select name="dot" class="autosubmit">{% for x in dots %}
+    <option value="{{ x.ma_dot }}"{% if d and x.ma_dot == d.ma_dot %} selected{% endif %}>{{ x.ma_dot }} – năm {{ x.nam_tuyen_quan }} (chỉ tiêu {{ x.chi_tieu }})</option>{% endfor %}</select></label>
+  <noscript><button class="btn small">Xem</button></noscript>
+  {% block extra %}{% endblock %}
+</form>

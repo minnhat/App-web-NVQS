@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block sub %}Cập nhật kết quả khám của Hội đồng khám SK khu vực vào phần II Phiếu sức khỏe (MB07): chỉ tiêu, điểm, phân loại{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<form method="post" class="card inline confirm" data-confirm="Chốt {{ cho_chot }} kết quả khám? Sau khi chốt không sửa được.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <input type="hidden" name="hanh_dong" value="chot">
+  <button class="btn sec"{% if not cho_chot %} disabled{% endif %}>Chốt kết quả khám ({{ cho_chot }})</button>
+  <span class="note">KS06: sau khi chốt không sửa; mỗi phiếu có mã kiểm tra</span>
+</form>
+<table>
+  <tr><th>Phiếu</th><th>Công dân</th><th>Chiều cao</th><th>Cân nặng</th><th>Phân loại</th><th>Chốt</th><th>Nhập kết quả</th></tr>
+  {% for r in rows %}
+  {% set dm = diem.get(r.ma_phieu, {}) %}
+  <tr><td>{{ r.ma_phieu }}</td><td>{{ r.ma_cd }} {{ r.ho_ten }}{% if r.co_mat == 0 %} <span class="badge err">Vắng</span>{% endif %}</td>
+    <td>{{ r.chieu_cao or '' }}</td><td>{{ r.can_nang or '' }}</td><td>{{ r.phan_loai_sk or '' }}</td>
+    <td>{% if r.da_chot %}<span class="badge ok">Đã chốt</span>{% endif %}</td>
+    <td>{% if r.da_chot %}<span class="mono">{{ r.ma_kiem_tra[:16] }}…</span>{% else %}
+      <form method="post" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+        <input type="hidden" name="ma_phieu" value="{{ r.ma_phieu }}">
+        <label>Cao <input name="chieu_cao" type="number" min="100" max="250" size="3" value="{{ r.chieu_cao or '' }}"></label>
+        <label>Nặng <input name="can_nang" size="4" value="{{ r.can_nang or '' }}"></label>
+        <label>Ngực <input name="vong_nguc" type="number" size="3" value="{{ r.vong_nguc or '' }}"></label>
+        <label>Mạch <input name="mach" type="number" size="3" value="{{ r.mach or '' }}"></label>
+        <label>HA <input name="huyet_ap" size="6" value="{{ r.huyet_ap or '' }}"></label>
+        {% for c in ct %}<label title="{{ c.ten_ctsk }}">{{ c.ma_ctsk }} <input name="diem_{{ c.ma_ctsk }}" type="number" min="1" max="6" size="1" value="{{ dm.get(c.ma_ctsk, '') }}"></label>{% endfor %}
+        <label>Ngày KL <input type="date" name="ngay_ket_luan" value="{{ r.ngay_ket_luan or '' }}"></label>
+        <input type="hidden" name="nguoi_ket_luan" value="{{ r.nguoi_ket_luan or nguoi_kl }}">
+        <button class="btn small" name="hanh_dong" value="luu">Lưu</button>
+        {% if not r.phan_loai_sk %}<button class="btn small sec" name="hanh_dong" value="vang">Vắng</button>{% endif %}
+      </form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Chưa có công dân được gọi khám trong đợt.</td></tr>{% endfor %}
+</table>
+<span class="note">KS03: điểm 1 – 6; phân loại = điểm lớn nhất; chiều cao 100 – 250 cm; ngày kết luận trong thời gian khám {{ d.ngay_kham_tu|ngay }} – {{ d.ngay_kham_den|ngay }}</span>
+{% endblock %}

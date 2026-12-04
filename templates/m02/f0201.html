@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block sub %}Ghi chỉ tiêu (khoản 3 Điều 34); lọc nguồn trong độ tuổi gọi (Điều 30); giấy triệu tập sơ tuyển giao trước 15 ngày (khoản 3 Điều 40){% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<div class="card">
+  <b>Chỉ tiêu, thời gian của đợt {{ d.ma_dot }}</b>
+  {% if hien_tai %}
+  <form method="post" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+    <input type="hidden" name="hanh_dong" value="chi_tieu">
+    <label>Chỉ tiêu <input type="number" name="chi_tieu" min="1" value="{{ d.chi_tieu }}" required></label>
+    <label>Số QĐ <input name="so_qd_chi_tieu" maxlength="20" value="{{ d.so_qd_chi_tieu or '' }}" required></label>
+    <label>Khám từ <input type="date" name="ngay_kham_tu" value="{{ d.ngay_kham_tu or '' }}" required></label>
+    <label>đến <input type="date" name="ngay_kham_den" value="{{ d.ngay_kham_den or '' }}" required></label>
+    <label>Giao quân <input type="date" name="ngay_giao_quan" value="{{ d.ngay_giao_quan or '' }}" required></label>
+    <button class="btn small">Ghi chỉ tiêu</button>
+  </form>
+  {% else %}
+  <p>Chỉ tiêu {{ d.chi_tieu }} (QĐ {{ d.so_qd_chi_tieu or '–' }}); khám {{ d.ngay_kham_tu|ngay }} – {{ d.ngay_kham_den|ngay }}; giao quân {{ d.ngay_giao_quan|ngay }}.</p>
+  {% endif %}
+</div>
+
+{% if hien_tai %}
+<h3>Nguồn sơ tuyển chưa có giấy triệu tập ({{ nguon|length }})</h3>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <table>
+    <tr><th></th><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Trình độ</th></tr>
+    {% for r in nguon %}
+    <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked></td><td>{{ r.ma_cd }}</td>
+      <td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.trinh_do_vh or '' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Mọi công dân trong nguồn đã có giấy triệu tập sơ tuyển.</td></tr>{% endfor %}
+  </table>
+  {% if nguon %}
+  <div class="card grid2">
+    <label>Ngày ký, giao giấy <input type="date" name="ngay_ky" value="{{ hom_nay.isoformat() }}" required></label>
+    <label>Người ký <input name="nguoi_ky" maxlength="60" value="Chủ tịch UBND xã" required></label>
+    <label>Thời gian có mặt <input type="datetime-local" name="thoi_gian_co_mat" required></label>
+    <label>Địa điểm <input name="dia_diem" maxlength="150" value="Trạm y tế xã" required></label>
+    <div><button class="btn">Lập giấy triệu tập sơ tuyển</button>
+    <span class="note">KS09: nguồn = đã đăng ký, trong độ tuổi gọi, không tạm hoãn, miễn; giao trước ít nhất 15 ngày</span></div>
+  </div>
+  {% endif %}
+</form>
+{% endif %}
+
+<h3>Giấy triệu tập sơ tuyển đã lập ({{ da|length }})</h3>
+<table>
+  <tr><th>Số giấy</th><th>Công dân</th><th>Ngày ký</th><th>Có mặt lúc</th><th>Có mặt</th><th></th></tr>
+  {% for g in da %}
+  <tr><td class="nowrap">{{ g.so_giay }}</td><td>{{ g.ma_cd }} – {{ g.ho_ten }}</td><td>{{ g.ngay_ky|ngay }}</td>
+    <td class="nowrap">{{ g.thoi_gian_co_mat }}</td>
+    <td class="center">{% if g.co_mat == 1 %}Có{% elif g.co_mat == 0 %}Vắng{% else %}–{% endif %}</td>
+    <td>{% if co_trang('printing.mb02') %}<a href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In MB02</a>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

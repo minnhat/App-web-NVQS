@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block sub %}Ghi kết quả phúc tra sức khỏe của đơn vị nhận quân; công dân bị trả về chuyển danh sách bù đổi (04.04) – Điều 34, 35{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<table>
+  <tr><th>Lệnh</th><th>Công dân</th><th>Ngày giao</th><th>Đơn vị nhận</th><th>Phân loại</th><th>Phúc tra</th><th>Ghi kết quả</th></tr>
+  {% for r in rows %}
+  <tr><td class="nowrap">{{ r.so_lenh }}</td><td>{{ r.ma_cd }} – {{ r.ho_ten }}</td><td>{{ r.ngay_giao_nhan|ngay }}</td>
+    <td>{{ r.don_vi_nhan or '' }}</td><td>{{ r.phan_loai_sk or '' }}</td>
+    <td>{% if r.kq_phuc_tra %}<span class="badge {{ 'ok' if r.kq_phuc_tra == 'DAT' else 'err' }}">{{ r.kq_phuc_tra|nhan }}</span>{% endif %}</td>
+    <td>{% if not r.kq_phuc_tra and r.kq_giao_nhan == 'DA_GIAO' %}
+      <form method="post" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+        <input type="hidden" name="so_lenh" value="{{ r.so_lenh }}">
+        <select name="kq_phuc_tra"><option value="DAT">Đạt</option><option value="TRA_VE">Trả về</option></select>
+        <input name="ly_do" maxlength="200" placeholder="Lý do trả về">
+        <button class="btn small">Lưu</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Đợt chưa giao quân.</td></tr>{% endfor %}
+</table>
+<h3>Công dân bị trả về chờ bù đổi (04.04)</h3>
+<table>
+  <tr><th>Lệnh bị trả về</th><th>Công dân</th></tr>
+  {% for r in cho_bu %}<tr><td>{{ r.so_lenh }}</td><td>{{ r.ma_cd }} – {{ r.ho_ten }}</td></tr>
+  {% else %}<tr><td colspan="2" class="muted">Không có.</td></tr>{% endfor %}
+</table>
+<span class="note">Chỉ phúc tra người đã giao; trả về → công dân về diện đã đăng ký, lệnh chờ bù đổi</span>
+{% endblock %}

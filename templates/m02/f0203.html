@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block sub %}Giấy triệu tập khám sức khỏe (MB02) cho người đạt sơ tuyển, không tạm hoãn, miễn; giao trước 15 ngày (khoản 3 Điều 40){% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+{% if hien_tai %}
+<h3>Đạt sơ tuyển, chưa có giấy triệu tập khám ({{ nguon|length }})</h3>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <table>
+    <tr><th></th><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Phiếu</th></tr>
+    {% for r in nguon %}
+    <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked></td><td>{{ r.ma_cd }}</td>
+      <td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ma_phieu }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Không còn người đạt sơ tuyển chưa có giấy triệu tập khám.</td></tr>{% endfor %}
+  </table>
+  {% if nguon %}
+  <div class="card grid2">
+    <label>Ngày ký, giao giấy <input type="date" name="ngay_ky" value="{{ hom_nay.isoformat() }}" required></label>
+    <label>Người ký <input name="nguoi_ky" maxlength="60" value="Chủ tịch UBND xã" required></label>
+    <label>Thời gian có mặt ({{ d.ngay_kham_tu|ngay }} – {{ d.ngay_kham_den|ngay }}) <input type="datetime-local" name="thoi_gian_co_mat" required></label>
+    <label>Địa điểm <input name="dia_diem" maxlength="150" value="Trung tâm y tế khu vực" required></label>
+    <div><button class="btn">Lập giấy triệu tập khám</button>
+    <span class="note">KS09: chỉ người đạt sơ tuyển, không tạm hoãn, miễn; giao trước ít nhất 15 ngày</span></div>
+  </div>
+  {% endif %}
+</form>
+{% endif %}
+<h3>Giấy triệu tập khám đã lập ({{ da|length }})</h3>
+<table>
+  <tr><th>Số giấy</th><th>Công dân</th><th>Ngày ký</th><th>Có mặt lúc</th><th>Có mặt</th><th></th></tr>
+  {% for g in da %}
+  <tr><td class="nowrap">{{ g.so_giay }}</td><td>{{ g.ma_cd }} – {{ g.ho_ten }}</td><td>{{ g.ngay_ky|ngay }}</td>
+    <td class="nowrap">{{ g.thoi_gian_co_mat }}</td>
+    <td class="center">{% if g.co_mat == 1 %}Có{% elif g.co_mat == 0 %}Vắng{% else %}–{% endif %}</td>
+    <td>{% if co_trang('printing.mb02') %}<a href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In MB02</a>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
