@@ -26,6 +26,8 @@ PHUT_KHOA = 15
 MK_TOI_THIEU = 8
 # KS09: giấy triệu tập, lệnh gọi giao trước ít nhất 15 ngày
 SO_NGAY_GIAO_TRUOC = 15
+# Tên đơn vị cấp xã in trên mẫu biểu (dữ liệu giả lập)
+TEN_XA = "xã giả lập"
 # Điều 30: tuổi gọi nhập ngũ
 TUOI_GOI_TU = 18
 TUOI_GOI_DEN = 25

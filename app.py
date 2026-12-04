@@ -21,7 +21,7 @@ import m07
 import views
 from kiemsoat import get_db, need
 
-MODULES = ["m06", "m01", "m02", "m03", "m04", "m05", "m07"]
+MODULES = ["m06", "m01", "m02", "m03", "m04", "m05", "m07", "printing"]
 csrf = CSRFProtect()
 
 

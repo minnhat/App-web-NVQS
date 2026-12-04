@@ -10,7 +10,7 @@ from kiemsoat import chon_dot, form_str, get_db, log, need, page
 
 bp = Blueprint("m05", __name__, url_prefix="/bao-cao")
 
-TEN_XA = "xã giả lập"
+TEN_XA = core.TEN_XA
 QUY_THANG_CUOI = {1: 3, 2: 6, 3: 9, 4: 12}
 NGAY_CUOI_THANG = {3: 31, 6: 30, 9: 30, 12: 31}
 

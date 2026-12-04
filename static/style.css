@@ -80,6 +80,12 @@ label.full input, label.full textarea, label.full select { width: 100%; }
 .print-page table th, .print-page table td { border: 1px solid #000; }
 .print-page th { background: #fff; }
 .print-tools { text-align: center; margin: 12px; }
+.print-page .left { text-align: left; }
+.print-page .title-sub { font-size: 15px; }
+/* MB04: thẻ khổ 11 × 8 cm, mặt trước và mặt sau */
+.the-gcn-wrap { display: flex; flex-wrap: wrap; gap: 1cm; justify-content: center; }
+.the-gcn { width: 11cm; min-height: 8cm; border: 3px solid #000; padding: 0.4cm; box-sizing: border-box; font-size: 13px; }
+.the-gcn .hd { grid-template-columns: 1fr 1.4fr; }
 @media print {
   .topbar, .sidebar, .print-tools, .no-print { display: none !important; }
   body { background: #fff; }

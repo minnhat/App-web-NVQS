@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_mau.html" import quoc_hieu, nut_in %}
+{% block heading %}<div class="no-print">{{ super() }}</div>{% endblock %}
+{% block sub %}In lệnh gọi nhập ngũ (MB09, Hình 1.13) số {{ lg.so_lenh }}{% endblock %}
+{% block content %}
+{{ nut_in() }}
+<div class="print-page">
+  {{ quoc_hieu("ỦY BAN NHÂN DÂN " ~ ten_xa|upper, "BAN CHỈ HUY QUÂN SỰ", lg.so_lenh, ngay_ky, ten_xa) }}
+  <p class="center"><b>{{ lg.nguoi_ky|upper }}</b></p>
+  <ul>
+    <li>Căn cứ Luật Nghĩa vụ quân sự được Quốc hội nước CHXHCN Việt Nam ban hành ngày 19/06/2015;</li>
+    <li>Thi hành quyết định {% if lg.so_qd_ds_tinh %}số {{ lg.so_qd_ds_tinh }} {% endif %}của Ủy ban nhân dân cấp tỉnh về danh sách công dân gọi nhập ngũ năm {{ lg.nam_tuyen_quan }}{% if lg.so_lenh_thay %}; lệnh bổ sung thay lệnh số {{ lg.so_lenh_thay }} (bù đổi quân số){% endif %}.</li>
+  </ul>
+  <div class="title">LỆNH GỌI NHẬP NGŨ</div>
+  <p>Anh: <b>{{ lg.ho_ten }}</b><br>
+     Sinh ngày: {{ lg.ngay_sinh|ngay }}<br>
+     Hiện đăng ký thường trú tại: {{ lg.noi_thuong_tru }}<br>
+     Đang làm việc (hoặc học tập) tại: {{ lg.noi_lam_viec or lg.nghe_nghiep or '……………………' }}<br>
+     Là con Ông: {{ cha or '……………………' }}<br>
+     Và Bà: {{ me or '……………………' }}</p>
+  <p><b>Đúng: {% if tg %}{{ '%02d'|format(tg.hour) }} giờ {{ '%02d'|format(tg.minute) }} ngày {{ tg.day }} tháng {{ tg.month }} năm {{ tg.year }}{% endif %}</b><br>
+     <b>Có mặt tại: {{ lg.dia_diem }}</b> để nhập ngũ năm {{ lg.nam_tuyen_quan }}.</p>
+  <div class="sign"><div></div>
+    <div><b>{{ lg.nguoi_ky|upper }}</b><br><i>(Ký, ghi rõ họ tên, đóng dấu)</i></div></div>
+</div>
+{% endblock %}

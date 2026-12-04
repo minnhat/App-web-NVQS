@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_mau.html" import quoc_hieu, nut_in %}
+{% block heading %}<div class="no-print">{{ super() }}</div>{% endblock %}
+{% block sub %}In giấy triệu tập (MB02, Hình 1.2) số {{ gt.so_giay }}{% endblock %}
+{% block content %}
+{{ nut_in() }}
+<div class="print-page">
+  {{ quoc_hieu("ỦY BAN NHÂN DÂN", ten_xa|upper, gt.so_giay ~ "/GTT-UBND", ngay_ky, ten_xa) }}
+  <div class="title">GIẤY TRIỆU TẬP<br><span class="title-sub">{{ muc_dich }}{% if gt.nam_tuyen_quan %} – tuyển quân năm {{ gt.nam_tuyen_quan }}{% endif %}</span></div>
+  <p class="center"><b>CHỦ TỊCH ỦY BAN NHÂN DÂN {{ ten_xa|upper }}</b></p>
+  <p>Căn cứ Luật Nghĩa vụ quân sự ngày 19 tháng 6 năm 2015;<br>
+     Căn cứ Nghị định số 13/2016/NĐ-CP quy định trình tự, thủ tục đăng ký và chế độ, chính sách của công dân trong thời gian đăng ký, khám, kiểm tra sức khỏe nghĩa vụ quân sự;<br>
+     Thực hiện kế hoạch của Hội đồng nghĩa vụ quân sự {{ ten_xa }}.</p>
+  <p class="center"><b>TRIỆU TẬP:</b></p>
+  <p>Công dân: <b>{{ gt.ho_ten }}</b><br>
+     Sinh ngày: {{ gt.ngay_sinh|ngay }}; Số CCCD: {{ gt.so_cccd }}<br>
+     Nơi ở hiện nay: {{ gt.noi_thuong_tru }} ({{ gt.ten_thon }})<br>
+     Họ và tên cha: {{ cha or '……………………' }}<br>
+     Họ và tên mẹ: {{ me or '……………………' }}</p>
+  <p><b>Thời gian: {% if tg %}{{ '%02d'|format(tg.hour) }} giờ {{ '%02d'|format(tg.minute) }} phút ngày {{ tg.day }} tháng {{ tg.month }} năm {{ tg.year }}{% endif %}</b><br>
+     <b>Địa điểm: {{ gt.dia_diem }}</b></p>
+  <p>Yêu cầu công dân có mặt đúng thời gian, địa điểm theo quy định (miễn lý do vắng mặt).</p>
+  <p><b><i>* Lưu ý:</i></b> Khi đến, công dân cần mang theo đầy đủ các loại giấy tờ sau:</p>
+  <ol>{% for x in giay_to %}<li>{{ x }};</li>{% endfor %}</ol>
+  <div class="sign">
+    <div class="left"><i><b>Nơi nhận:</b></i><br>- Như triệu tập;<br>- Lưu: VT, BCHQS.</div>
+    <div><b>CHỦ TỊCH</b><br><i>(Ký, ghi rõ họ tên, đóng dấu)</i><br><br><br><b>{{ gt.nguoi_ky }}</b></div>
+  </div>
+</div>
+{% endblock %}
