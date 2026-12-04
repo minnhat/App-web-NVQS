@@ -22,7 +22,7 @@ Mỗi giai đoạn: pytest đạt hết → /code-review, sửa lỗi → tích 
 
 ## Các giai đoạn
 - [x] 1. Khởi tạo: git init, .gitignore, .venv, requirements.txt, cài thư viện, khung thư mục (Bảng 5.2)
-- [ ] 2. CSDL: gen_schema.py → schema.sql (25 bảng), core.py, seed.py (Bảng 5.1)
+- [x] 2. CSDL: gen_schema.py → schema.sql (25 bảng), core.py, seed.py (Bảng 5.1)
 - [ ] 3. M06 Quản trị + lớp kiểm soát (00.01–00.07), đăng nhập/khóa/đổi MK, rights.py, nhật ký, menu theo quyền
 - [ ] 4. M01 Quản lý nguồn nhập ngũ (01.01–01.05)
 - [ ] 5. M02 Quản lý tuyển chọn sức khỏe (02.01–02.05)
@@ -37,3 +37,4 @@ Mỗi giai đoạn: pytest đạt hết → /code-review, sửa lỗi → tích 
 
 ## Nhật ký
 - 04/12/2026 – GĐ1: git, .venv (Python 3.12), Flask 3.1.3, Flask-WTF 1.3.0, pytest 8.4.2; 3/3 test đạt. Chưa có mã nghiệp vụ nên không chạy /code-review.
+- 04/12/2026 – GĐ2: schema.sql 25 bảng (CHECK, FK, UNIQUE, trigger KS06/KS08/KS10), core.py, rights.py, seed.py (138 công dân: TRONG_DIEN 7, DA_DK 99, TAM_HOAN 7, DA_NHAP_NGU 19, RA_KHOI_DS 6). /code-review: 10 phát hiện (trigger KS06 bỏ chốt/xóa CT, CHECK 15 ngày với ngày sai định dạng, CCCD chữ số Unicode, KS08/KS10 qua UPDATE, tuổi đầu vào sai, NFC, khóa bí mật tạo nguyên tử, payload HMAC JSON, whitelist next_id) – đã sửa hết, thêm test hồi quy. 28/28 test đạt.
