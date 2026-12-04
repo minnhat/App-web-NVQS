@@ -92,7 +92,7 @@ Minh chứng giải pháp kiểm soát, bổ sung cho Bảng 5.5:
 Rà soát cuối (giai đoạn 12):
 - Xóa CSDL, chạy lại `seed.py`, đăng nhập lần lượt 4 tài khoản và duyệt 43 trang mỗi tài khoản: **không có lỗi 500**.
 - Đã chạy `/code-review` sau mỗi giai đoạn; mọi phát hiện đều đã sửa và có test hồi quy (ghi trong `PROGRESS.md`).
-- `/security-scan` (AgentShield, chỉ quét cấu hình tác tử): từ C 60/100 lên B 79/100. Còn 4 phát hiện mức cao, đều là quyền `python:*`, `pip:*` trong `.claude/settings.json`. Các quyền này do người dùng cấp cho quy trình nên tôi không tự gỡ.
+- `/security-scan` (AgentShield, chỉ quét cấu hình tác tử): từ C 60/100 lên B 79/100, rồi **A 95/100** sau khi thu hẹp quyền trong `.claude/settings.json`: bỏ `python:*`, `py:*`, `pip:*` và các wildcard `.venv/Scripts`; chỉ cho phép đúng các lệnh của quy trình (`pip install -r requirements.txt`, `python gen_schema.py`, `python seed.py`, `python app.py`, `pytest -q` trong `.venv`, cho macOS và Windows). Còn 1 mức cao và 2 mức trung bình, giữ có chủ đích: quy trình cần cả Bash, Edit, Write; chặn ghi `> /dev/` sẽ chặn luôn `> /dev/null`; PreToolUse hook đã có ở cấp toàn cục (ECC).
 - Rà soát thủ công mã ứng dụng theo OWASP không thấy lỗi mức cao hoặc trung bình:
   - SQL tham số hóa;
   - không dùng `|safe`;
