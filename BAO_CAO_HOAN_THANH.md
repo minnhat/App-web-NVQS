@@ -2,7 +2,7 @@
 
 HTTT quản lý, điều hành công dân thực hiện NVQS cấp xã/phường, bản minh họa web theo `docs/BTL_NVQS.md`.
 
-Ngày hoàn thành: 05/12/2026. Kiểm thử: **290/290 test đạt** (`.venv/bin/python -m pytest -q`).
+Ngày hoàn thành: 05/12/2026. Kiểm thử: **303/303 test đạt** (`.venv/bin/python -m pytest -q`).
 
 ## 1. Đối chiếu chức năng – mô đun – trạng thái (theo khuôn Bảng 5.4)
 
@@ -23,7 +23,7 @@ Mọi chức năng đều được đánh giá trên chương trình đã chạy
 | 02.01 | Lập giấy triệu tập sơ tuyển sức khỏe | M02 | Đầy đủ | Ghi chỉ tiêu và thời gian khám 01/11 – 31/12; khóa các thông tin này khi bước sau đã dùng. Lọc nguồn sơ tuyển, lập giấy triệu tập, kiểm tra 15 ngày (KS09) |
 | 02.02 | Cập nhật kết quả sơ tuyển sức khỏe | M02 | Đầy đủ | Ghi tiền sử tự khai và kết luận sơ tuyển (phần I MB07), có mặt hoặc vắng. Người diện miễn được chuyển Hội đồng (03.02) |
 | 02.03 | Lập giấy triệu tập khám sức khỏe | M02 | Đầy đủ | Lập cho người đạt sơ tuyển, trong thời gian khám, kiểm tra 15 ngày; in MB02 |
-| 02.04 | Cập nhật kết quả khám, phân loại sức khỏe | M02 | Một phần | Ghi điểm 8 chỉ tiêu, các chỉ số trong miền giá trị (KS03); phân loại bằng điểm lớn nhất; chốt kết quả và tính mã kiểm tra HMAC (KS06); ghi vắng khám. **Chưa làm:** danh sách công khai kết quả trong 20 ngày (khoản 6 Điều 40). Hệ thống chỉ nhắc thời hạn khi chốt, chưa có trang hoặc bản in để niêm yết |
+| 02.04 | Cập nhật kết quả khám, phân loại sức khỏe | M02 | Đầy đủ | Ghi điểm 8 chỉ tiêu, các chỉ số trong miền giá trị (KS03); phân loại bằng điểm lớn nhất; chốt kết quả và tính mã kiểm tra HMAC (KS06); ghi vắng khám. Danh sách công khai kết quả trong 20 ngày (khoản 6 Điều 40, `/suc-khoe/0204/cong-khai`): chỉ kết quả đã chốt và đúng mã kiểm tra, phiếu sai mã báo riêng; chỉ họ tên, năm sinh, thôn, phân loại (không CCCD, không chỉ số khám); thời hạn niêm yết tính từ lần chốt đầu tiên, đủ 20 ngày; bản in theo khuôn văn bản hành chính, ghi nhật ký khi xuất (KS04) |
 | 02.05 | Cập nhật kết quả phúc tra sức khỏe | M02 | Đầy đủ | Ghi kết quả phúc tra cho đợt vừa giao quân. Khi trả về: lệnh chuyển sang TRA_VE, công dân về diện đã đăng ký và vào danh sách chờ bù đổi |
 | 03.01 | Tiếp nhận đơn xin tạm hoãn, đơn tình nguyện | M03 | Đầy đủ | Đơn tạm hoãn phải thuộc một trường hợp trong danh mục và bắt buộc có giấy tờ chứng minh (KS05). Có đơn tình nguyện; chặn mâu thuẫn giữa hai loại đơn |
 | 03.02 | Xét đề nghị tạm hoãn, miễn gọi nhập ngũ | M03 | Đầy đủ | Hội đồng (N2) đề nghị dựa trên đơn hoặc kết quả sơ tuyển diện miễn; loại trường hợp phải khớp loại đề nghị |
@@ -50,23 +50,24 @@ Mọi chức năng đều được đánh giá trên chương trình đã chạy
 | – | | – | Chưa làm | Đăng ký NVQS trực tuyến qua Cổng dịch vụ công: cần kết nối hệ thống của Nhà nước, ngoài phạm vi bài |
 | – | | – | Chưa làm | Ký số văn bản, gửi báo cáo điện tử lên cấp trên: cần chứng thư số, hạ tầng truyền nhận chính thức |
 
-**Tổng hợp:** 31 chức năng làm đầy đủ, 1 chức năng làm một phần (02.04), 2 nội dung chưa làm. Chương 5 ghi 23 đầy đủ và 9 một phần; 8 chức năng nay đã đầy đủ:
+**Tổng hợp:** 32 chức năng làm đầy đủ, 0 một phần, 2 nội dung chưa làm. Chương 5 ghi 23 đầy đủ và 9 một phần; 9 chức năng nay đã đầy đủ:
 - 01.01: có danh sách riêng theo Điều 13, 14.
 - 01.02, 01.03, 04.02: in đúng khuôn mẫu MB02, MB04, MB09.
 - 00.05: danh mục trường hợp sửa được.
 - 00.06: phục hồi ngay trong chương trình.
 - 07.01: theo đúng cách làm ở mục 6.2.1 (nhập tệp CSV). Việc kết nối CSDL quốc gia về dân cư nằm ngoài đặc tả.
 - 07.03: tự quét khi đăng nhập.
+- 02.04: có danh sách công khai kết quả phân loại sức khỏe trong 20 ngày (khoản 6 Điều 40).
 
 ## 2. Kết quả kiểm thử
 
-Lệnh chạy: `.venv/bin/python -m pytest -q`. Kết quả: **290 passed**.
+Lệnh chạy: `.venv/bin/python -m pytest -q`. Kết quả: **303 passed**.
 
 | Tệp | Số test | Nội dung |
 |---|---|---|
 | tests/test_smoke.py | 27 | 4 nhóm × 32 chức năng: GET đúng quyền (200 và trang ghi mã BFD, hoặc 403). POST không có quyền thì bị chặn và nội dung CSDL không đổi. POST có quyền không gây lỗi 500. Menu chỉ hiện chức năng được cấp; tra cứu hồ sơ (QHS); chưa đăng nhập → trang đăng nhập; thiếu CSRF → 400 |
 | tests/test_flow.py | 16 | Luồng 10 bước đợt 2027 qua giao diện: đăng ký → khám, chốt → chính trị → tạm hoãn, xét, thông qua → chốt quân số → lệnh gọi → giao quân → phúc tra trả về, bù đổi → MB08, MB10. KS01 – KS13 mỗi giải pháp có ít nhất một trường hợp bị chặn, kiểm tra đúng thông báo kiểm soát |
-| tests/test_m01.py … test_m07.py | 204 | Kiểm thử từng phân hệ, gồm các test hồi quy cho mọi lỗi tìm ra khi code review |
+| tests/test_m01.py … test_m07.py | 217 | Kiểm thử từng phân hệ, gồm các test hồi quy cho mọi lỗi tìm ra khi code review |
 | tests/test_in.py | 15 | Trang in MB02, MB04, MB09: quyền, nội dung, nhật ký, 404, lệnh đã trả về không in lại |
 | tests/test_csdl.py, test_khoitao.py | 28 | Lược đồ, trigger, ràng buộc, dữ liệu giả lập, khởi tạo |
 
@@ -107,7 +108,7 @@ Rà soát cuối (giai đoạn 12):
 | Nội dung chương 5 | Chương trình thực tế | Lý do |
 |---|---|---|
 | Bảng 5.2: `app.py` chứa 21 + 7 + 4 chức năng; `views.py` chứa MB08, MB10 | Mỗi phân hệ một tệp `m01.py` … `m07.py` (Blueprint). Thêm `kiemsoat.py` (need/log/stamp) và `printing.py` (MB02, MB04, MB09). `views.py` chỉ giữ menu và bộ lọc; MB08, MB10 nằm ở `m05.py` | Mỗi tệp dưới 800 dòng, dễ kiểm thử. Lớp kiểm soát dùng chung tránh lặp mã |
-| Bảng 5.2: `smoke.py`, `flow.py`, 16/16 đạt | `tests/test_smoke.py`, `tests/test_flow.py` và 12 tệp test khác, 290/290 đạt | Chạy bằng pytest theo CLAUDE.md; mở rộng phạm vi kiểm thử |
+| Bảng 5.2: `smoke.py`, `flow.py`, 16/16 đạt | `tests/test_smoke.py`, `tests/test_flow.py` và 12 tệp test khác, 303/303 đạt | Chạy bằng pytest theo CLAUDE.md; mở rộng phạm vi kiểm thử |
 | Mã kiểm tra toàn vẹn SHA-256 | HMAC-SHA256 với khóa nằm ngoài CSDL (`instance/secret.key` hoặc `NVQS_SECRET`) | Người sửa trực tiếp CSDL không tự tính lại được mã |
 | `matkhau` lưu dạng băm | PBKDF2-SHA256 với 600.000 vòng; cột rộng 200 ký tự | Đủ chỗ cho chuỗi băm có tham số |
 | Ràng buộc theo từ điển dữ liệu | Thêm chỉ mục duy nhất `ux_gtt_dangky`, `ux_lenh_chinhthuc` (SQLite coi các NULL là khác nhau), `ux_cb_mo` (không trùng cảnh báo đang mở). Thêm trigger KS06, KS08, KS10 | Kiểm tra ngay ở CSDL, kể cả khi sửa ngoài chương trình |

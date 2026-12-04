@@ -325,3 +325,101 @@ def test_02_05_khong_phuc_tra_dot_cu(as_user, conn):
     r = post(as_user("N3"), "/suc-khoe/0205", {"dot": "DOT2025", "so_lenh": so, "kq_phuc_tra": "TRA_VE",
                                                "ly_do": "x"}, token_url="/suc-khoe/0205?dot=DOT2025")
     assert "đợt vừa giao quân" in r.get_data(as_text=True)
+
+
+# ---------------------------------------------------------------- 02.04 công khai kết quả (khoản 6 Điều 40)
+CONG_KHAI = "/suc-khoe/0204/cong-khai"
+
+
+@pytest.mark.parametrize("nhom,ma", [("N1", 403), ("N2", 403), ("N3", 200), ("N4", 403)])
+def test_cong_khai_phan_quyen(as_user, nhom, ma):
+    assert as_user(nhom).get(_tok(CONG_KHAI)).status_code == ma
+
+
+def _xuat(c):
+    return post(c, CONG_KHAI, {"dot": DOT}, token_url=_tok(CONG_KHAI)).get_data(as_text=True)
+
+
+def test_cong_khai_get_chua_hien_ban_in(as_user):
+    """KS04: bản in chỉ hiện sau khi bấm Xuất (đã ghi nhật ký), không in lén từ trang xem."""
+    assert 'class="print-page"' not in as_user("N3").get(_tok(CONG_KHAI)).get_data(as_text=True)
+
+
+def test_cong_khai_chi_ket_qua_da_chot_khong_lo_cccd(as_user, conn):
+    html = _xuat(as_user("N3"))
+    rows = conn.execute("SELECT c.ho_ten, c.so_cccd, p.da_chot, p.phan_loai_sk FROM PHIEUSUCKHOE p "
+                        "JOIN CONGDAN c ON c.ma_cd=p.ma_cd WHERE p.ma_dot=?", (DOT,)).fetchall()
+    chot = [r for r in rows if r["da_chot"] == 1 and r["phan_loai_sk"] is not None]
+    assert chot
+    for r in chot:
+        assert r["ho_ten"] in html
+    for r in rows:
+        assert r["so_cccd"] not in html          # không công khai số CCCD
+    assert f"Tổng số: {len(chot)} công dân" in html
+
+
+def test_cong_khai_thoi_han_20_ngay_tu_ngay_chot(as_user, conn):
+    c = as_user("N3")
+    ma = _phieu_chua_kq(conn)
+    _ket_qua(c, ma)
+    post(c, "/suc-khoe/0204", {"dot": DOT, "hanh_dong": "chot"}, token_url=_tok("/suc-khoe/0204"))
+    html = c.get(_tok(CONG_KHAI)).get_data(as_text=True)
+    assert "từ 04/12/2026 đến 23/12/2026" in html   # 20 ngày tính cả ngày 04/12 và 23/12
+    assert "còn 20 ngày" in html and "ước tính" not in html
+
+
+def test_cong_khai_tinh_tu_lan_chot_dau_tien(as_user, conn):
+    conn.execute("INSERT INTO NHATKY_HOATDONG (ma_hoatdong, ma_nd, tg_thuchien, hanhdong, bang_tacdong, noidung) "
+                 "SELECT 'HDTEST0000001', ma_nd, '2026-11-20 08:00:00', 'Duyệt', 'PHIEUSUCKHOE', ? FROM NGUOIDUNG LIMIT 1",
+                 (f'{{"ma_dot": "{DOT}", "so_phieu": 1}}',))
+    conn.commit()
+    c = as_user("N3")
+    ma = _phieu_chua_kq(conn)
+    _ket_qua(c, ma)
+    post(c, "/suc-khoe/0204", {"dot": DOT, "hanh_dong": "chot"}, token_url=_tok("/suc-khoe/0204"))
+    html = c.get(_tok(CONG_KHAI)).get_data(as_text=True)
+    assert "từ 20/11/2026 đến 09/12/2026" in html and "còn 6 ngày" in html   # chốt bổ sung không gia hạn
+
+
+def test_cong_khai_du_lieu_cu_uoc_tinh_theo_ngay_ket_luan(as_user, conn):
+    assert conn.execute("SELECT COUNT(*) FROM NHATKY_HOATDONG WHERE hanhdong='Duyệt' "
+                        "AND bang_tacdong='PHIEUSUCKHOE'").fetchone()[0] == 0
+    assert "ước tính theo ngày kết luận khám" in as_user("N3").get(_tok(CONG_KHAI)).get_data(as_text=True)
+
+
+def test_ks06_cong_khai_loai_phieu_sai_ma(as_user, conn):
+    ma, ten = conn.execute("SELECT p.ma_phieu, c.ho_ten FROM PHIEUSUCKHOE p JOIN CONGDAN c ON c.ma_cd=p.ma_cd "
+                           "WHERE p.ma_dot=? AND p.da_chot=1 LIMIT 1", (DOT,)).fetchone()
+    conn.execute("DROP TRIGGER trg_phieusk_chot")  # giả lập người sửa trực tiếp trong CSDL
+    conn.execute("UPDATE PHIEUSUCKHOE SET phan_loai_sk=1 WHERE ma_phieu=?", (ma,))
+    conn.commit()
+    html = _xuat(as_user("N3"))
+    assert "KS06" in html and ma in html
+    bang = html.split('class="print-page"', 1)[1]
+    assert ten not in bang
+
+
+def test_cong_khai_xuat_ghi_nhat_ky(as_user, conn):
+    c = as_user("N3")
+    truoc = conn.execute("SELECT COUNT(*) FROM NHATKY_HOATDONG WHERE hanhdong='Xuất báo cáo' "
+                         "AND noidung LIKE '%CONG_KHAI_SK%'").fetchone()[0]
+    r = post(c, CONG_KHAI, {"dot": DOT}, token_url=_tok(CONG_KHAI))
+    assert r.status_code == 200 and "Đã ghi nhật ký" in r.get_data(as_text=True)
+    sau = conn.execute("SELECT COUNT(*) FROM NHATKY_HOATDONG WHERE hanhdong='Xuất báo cáo' "
+                       "AND noidung LIKE '%CONG_KHAI_SK%'").fetchone()[0]
+    assert sau == truoc + 1
+
+
+def test_cong_khai_chua_chot_khong_ghi_nhat_ky(as_user, conn):
+    conn.execute("DROP TRIGGER trg_phieusk_chot")
+    conn.execute("UPDATE PHIEUSUCKHOE SET da_chot=0 WHERE ma_dot=?", (DOT,))
+    conn.commit()
+    c = as_user("N3")
+    truoc = conn.execute("SELECT COUNT(*) FROM NHATKY_HOATDONG").fetchone()[0]
+    html = post(c, CONG_KHAI, {"dot": DOT}, token_url=_tok(CONG_KHAI)).get_data(as_text=True)
+    assert "Chưa có kết quả khám đã chốt" in html
+    assert conn.execute("SELECT COUNT(*) FROM NHATKY_HOATDONG").fetchone()[0] == truoc
+
+
+def test_cong_khai_dot_khong_ton_tai(as_user):
+    assert as_user("N3").get(CONG_KHAI + "?dot=KHONGCO").status_code == 404

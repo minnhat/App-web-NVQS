@@ -7,6 +7,7 @@
   <input type="hidden" name="hanh_dong" value="chot">
   <button class="btn sec"{% if not cho_chot %} disabled{% endif %}>Chốt kết quả khám ({{ cho_chot }})</button>
   <span class="note">KS06: sau khi chốt không sửa; mỗi phiếu có mã kiểm tra</span>
+  <a class="btn sec" href="{{ url_for('m02.f0204_cong_khai', dot=d.ma_dot) }}">Danh sách công khai 20 ngày</a>
 </form>
 <table>
   <tr><th>Phiếu</th><th>Công dân</th><th>Chiều cao</th><th>Cân nặng</th><th>Phân loại</th><th>Chốt</th><th>Nhập kết quả</th></tr>
