@@ -8,9 +8,11 @@ Bài tập lớn học phần 03AB. Đây là bản minh họa web (Flask + SQLi
 
 **Mọi dữ liệu đều là giả lập.** Họ tên và số CCCD do `seed.py` sinh ngẫu nhiên.
 
+> **Người test tìm lỗi:** đọc [HUONG_DAN_TEST.md](HUONG_DAN_TEST.md) – cài đặt từng bước, lệnh chạy, tài khoản test, kịch bản gợi ý và mẫu báo lỗi.
+
 ## Yêu cầu
 
-- Python 3.10 trở lên (đã chạy thử với 3.12).
+- Python 3.10 trở lên (đã chạy thử với 3.12). Trên macOS, `python3` có sẵn thường là 3.9: cài bản mới rồi dùng `python3.12 -m venv .venv`.
 - Không cần Internet khi chạy. CSS và JS nằm trong `static/`, không dùng CDN.
 
 ## Cài đặt và chạy
