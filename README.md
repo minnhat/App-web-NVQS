@@ -8,7 +8,7 @@ Bài tập lớn học phần 03AB. Đây là bản minh họa web (Flask + SQLi
 
 **Mọi dữ liệu đều là giả lập.** Họ tên và số CCCD do `seed.py` sinh ngẫu nhiên.
 
-> **Người test tìm lỗi:** đọc [HUONG_DAN_TEST.md](HUONG_DAN_TEST.md) – cài đặt từng bước, lệnh chạy, tài khoản test, kịch bản gợi ý và mẫu báo lỗi.
+> **Người test tìm lỗi:** đọc [HUONG_DAN_TEST.md](HUONG_DAN_TEST.md) – cài đặt, lệnh chạy web và tài khoản test trên Windows.
 
 ## Yêu cầu
 
