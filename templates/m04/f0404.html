@@ -19,7 +19,7 @@
 <div class="section-head"><h3>Lệnh bổ sung đã lập<span class="count-pill">{{ bo_sung|length }}</span></h3></div>
 <table>
   <tr><th>Số lệnh</th><th>Thay cho</th><th>Công dân</th><th>Kết quả</th></tr>
-  {% for l in bo_sung %}<tr><td>{{ l.so_lenh }}</td><td>{{ l.so_lenh_thay }}</td><td>{{ l.ma_cd }} {{ l.ho_ten }}</td>
+  {% for l in bo_sung %}<tr><td>{{ l.so_lenh }}</td><td>{{ l.so_lenh_thay }}</td><td>{{ the_cd(l.ho_ten, l.ma_cd) }}</td>
     <td>{{ l.kq_giao_nhan|nhan }}</td></tr>
   {% else %}<tr><td colspan="4" class="muted">Chưa có lệnh bổ sung.</td></tr>{% endfor %}
 </table>

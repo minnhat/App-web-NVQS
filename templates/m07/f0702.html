@@ -15,5 +15,5 @@
     <td colspan="{{ pt.nam_du_bao|length }}"><b>Chỉ tiêu đợt {{ d.nam_tuyen_quan }}: {{ d.chi_tieu or 'chưa giao' }}</b>
       {% if d.chi_tieu %}{% if pt.thieu %} <span class="badge err">thiếu nguồn {{ pt.thieu }}</span>{% else %} <span class="badge ok">đủ nguồn</span>{% endif %}{% endif %}</td></tr>
 </table>
-<p class="note">Nguồn trong tuổi: đã đăng ký, trong độ tuổi gọi tại ngày {{ pt.ngay_tinh|ngay }}; tỷ lệ đạt = KQ khám đạt (loại 1 – 3) / KQ khám đã chốt các đợt trước; dự kiến đạt = nguồn × tỷ lệ; đủ 17 tuổi tính từ hồ sơ (nam) và công dân nam chưa có hồ sơ ở lần đối chiếu 07.01 gần nhất (giới tính theo chữ số thứ 4 của số CCCD)</p>
+<p class="note">Nguồn trong tuổi: đã đăng ký, trong độ tuổi gọi tại ngày {{ pt.ngay_tinh|ngay }}; tỷ lệ đạt = KQ khám đạt (loại 1 – 3) / KQ khám đã chốt các đợt trước; dự kiến đạt = nguồn × tỷ lệ; đủ 17 tuổi tính từ hồ sơ (nam) và công dân nam chưa có hồ sơ ở lần đối chiếu {{ cn_lk('07.01') }} gần nhất (giới tính theo chữ số thứ 4 của số CCCD)</p>
 {% endblock %}

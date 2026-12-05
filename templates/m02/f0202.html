@@ -5,7 +5,7 @@
 <table>
   <tr><th>Công dân</th><th>Giấy triệu tập</th><th>Có mặt</th><th>Tiền sử bản thân</th><th>Kết luận sơ tuyển</th><th></th></tr>
   {% for r in rows %}
-  <tr><td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td class="nowrap">{{ r.so_giay }}</td>
+  <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td class="nowrap">{{ r.so_giay }}</td>
     <td>{% if r.co_mat == 1 %}<span class="badge ok">Có mặt</span>{% elif r.co_mat == 0 %}<span class="badge err">Vắng</span>{% else %}<span class="muted">–</span>{% endif %}</td>
     <td>{{ r.tien_su_bt or '' }}</td>
     <td>{% if r.kl_so_tuyen %}<span class="badge {{ 'ok' if r.kl_so_tuyen == 'DAT' else 'warn' if r.kl_so_tuyen == 'MIEN' else 'err' }}">{{ r.kl_so_tuyen|nhan }}</span>{% else %}<span class="muted">Chưa có</span>{% endif %}</td>
@@ -20,7 +20,7 @@
         <label class="wide">Tiền sử bản thân <input name="tien_su_bt" maxlength="300" value="{{ r.tien_su_bt or 'Không' }}"></label>
         <div class="form-actions"><button class="btn small">Lưu</button></div>
       </form></details></td></tr>
-  {% else %}<tr><td colspan="6" class="muted">Chưa có giấy triệu tập sơ tuyển trong đợt. Lập giấy ở 02.01.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="6" class="muted">Chưa có giấy triệu tập sơ tuyển trong đợt. Lập giấy ở {{ cn_lk('02.01') }}.</td></tr>{% endfor %}
 </table>
-<p class="note">Đạt → gọi khám (02.03); Diện miễn → chuyển Hội đồng NVQS xét miễn (03.02); Không đạt → không gọi khám. Đã có kết quả khám thì không sửa.</p>
+<p class="note">Đạt → gọi khám ({{ cn_lk('02.03') }}); Diện miễn → chuyển Hội đồng NVQS xét miễn ({{ cn_lk('03.02') }}); Không đạt → không gọi khám. Đã có kết quả khám thì không sửa.</p>
 {% endblock %}

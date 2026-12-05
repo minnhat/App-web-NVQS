@@ -77,3 +77,60 @@ def test_chot_quan_so_khong_bam_duoc_khi_danh_sach_rong(as_user):
     html = as_user("N1").get("/goi-nhap-ngu/0401?dot=DOT2027").get_data(as_text=True)
     assert "Chưa có công dân đủ điều kiện" in html
     assert "disabled>Chốt quân số" in html
+
+
+# ---- Giao diện không hiển thị mã chức năng (quyết định người dùng 05/12/2026) ----
+import re  # noqa: E402
+
+MA_HIEN_THI = re.compile(r">[^<]*\b\d{2}\.\d{2}\b[^<]*<")   # mã nằm trong chữ người dùng nhìn thấy
+
+
+def _chu_hien_thi(html: str) -> str:
+    """Bỏ <title>: tab trình duyệt vẫn ghi mã để đối chiếu báo cáo. Mã trong thuộc tính (data-ma) không bị
+    MA_HIEN_THI bắt vì mẫu chỉ xét chữ nằm giữa hai thẻ."""
+    return re.sub(r"<title>.*?</title>", "", html, flags=re.S)
+
+
+def test_menu_va_dau_trang_khong_hien_ma(as_user):
+    html = as_user("N1").get("/suc-khoe/0201?dot=DOT2027").get_data(as_text=True)
+    assert "<title>02.01." in html and 'data-ma="02.01"' in html     # vẫn đối chiếu được
+    assert not MA_HIEN_THI.search(_chu_hien_thi(html))
+    assert 'class="hero-ico"' in html and "Bước 2/10" in html
+
+
+def test_trang_chu_khong_hien_ma_chuc_nang(as_user):
+    for nhom in ("N1", "N2", "N3", "N4"):
+        html = as_user(nhom).get("/").get_data(as_text=True)
+        assert not MA_HIEN_THI.search(_chu_hien_thi(html)), nhom
+
+
+def test_ghi_chu_co_ma_doi_thanh_ten_chuc_nang_co_lien_ket(as_user):
+    html = as_user("N1").get("/goi-nhap-ngu/0401?dot=DOT2027").get_data(as_text=True)
+    # N1 không có quyền 03.05 → tên chức năng in đậm, không thành liên kết
+    assert '<b class="cn-ref">Xét duyệt công dân đủ điều kiện nhập ngũ</b>' in html
+    html = as_user("N1").get("/goi-nhap-ngu/0403?dot=DOT2026").get_data(as_text=True)
+    assert '<a class="cn-ref" href="/goi-nhap-ngu/0404">Bù đổi quân số</a>' in html
+
+
+def test_the_cong_dan_escape_va_mau_on_dinh(app):
+    import giaodien
+    with app.test_request_context():
+        html = str(giaodien.the_cd("<script>x</script> An", "CD0001"))
+        assert "<script>" not in html and "&lt;script&gt;" in html
+        assert giaodien.mau_avatar("CD0001") == giaodien.mau_avatar("CD0001")
+        assert giaodien.viet_tat("Nguyễn Văn An") == "VA"
+
+
+def test_thong_bao_may_chu_doi_ma_thanh_ten_chuc_nang(as_user, conn):
+    """Thông báo flash có "(03.02)" hiển thị tên chức năng, không còn mã."""
+    from conftest import post
+    ma = conn.execute("SELECT ma_cd FROM CONGDAN c WHERE tinh_trang='DA_DK' AND NOT EXISTS (SELECT 1 FROM "
+                      "DONTAMHOAN d WHERE d.ma_cd=c.ma_cd) ORDER BY ma_cd LIMIT 1").fetchone()[0]
+    r = post(as_user("N1"), "/xet-duyet/0301", {
+        "dot": DOT, "loai_don": "tam_hoan", "ma_cd": ma, "ma_th": "TH_A", "ngay_don": "2026-12-01",
+        "kinh_gui": "Hội đồng NVQS xã", "ly_do": "Là lao động duy nhất (giả lập)",
+        "giay_to_kem": "Xác nhận của UBND xã (giả lập)"}, token_url=f"/xet-duyet/0301?dot={DOT}")
+    html = r.get_data(as_text=True)
+    assert "Đã tiếp nhận đơn" in html and "(03.02)" not in html
+    assert "Xét đề nghị tạm hoãn, miễn gọi nhập ngũ" in html
+    assert not MA_HIEN_THI.search(_chu_hien_thi(html))

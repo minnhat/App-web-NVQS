@@ -29,7 +29,9 @@ Tiến độ ghi trong `PROGRESS.md`. **Đầu mỗi phiên, đọc `PROGRESS.md
 - Python 3.10+, Flask, Flask-WTF (CSRF), Jinja2 template, SQLite cho bản minh họa (thiết kế gốc cho SQL Server)
 - Lược đồ 23 bảng B01–B23 trong `schema.sql`, có PRIMARY KEY, FOREIGN KEY, CHECK, UNIQUE đúng từ điển dữ liệu
 - Giao diện tiếng Việt, chạy trong mạng nội bộ; CSS/JS để trong `static/`, không phụ thuộc CDN
-- Mỗi trang ghi mã chức năng BFD (ví dụ "01.03") và bước tương ứng trong 10 bước
+- Mỗi trang ghi bước tương ứng trong 10 bước. Mã chức năng BFD (ví dụ "01.03") **không hiển thị** cho người dùng
+  (người dùng quyết định 05/12/2026: "xoá đánh mã chức năng"); mã chỉ còn trong `<title>` và thuộc tính `data-ma`
+  để đối chiếu với báo cáo. Chữ nhắc đến chức năng khác dùng `cn_lk('01.02')` hoặc bộ lọc `lien_ket_ma` (`giaodien.py`)
 - Test bằng pytest trong `tests/`
 
 ## Cấu trúc tệp (theo Bảng 5.2)

@@ -13,11 +13,11 @@
   <table>
     <tr><th>Công dân</th><th>Ngày sinh</th><th>Phân loại SK</th><th>Trạng thái</th><th>Diện gọi</th></tr>
     {% for r in rows %}
-    <tr><td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td>{{ r.ngay_sinh|ngay }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td>
+    <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td>
       <td>{{ r.tt_xet_duyet|nhan }}{% if r.so_qd_ds_tinh %} <span class="muted">{{ r.so_qd_ds_tinh }}</span>{% endif %}</td>
       <td><label class="sr-only" for="dien-{{ r.ma_cd }}">Diện gọi của {{ r.ho_ten }}</label>
         <select id="dien-{{ r.ma_cd }}" name="dien_{{ r.ma_cd }}"><option value="">Không gọi</option>{% for k in dien %}<option value="{{ k }}"{% if r.dien_goi == k %} selected{% endif %}>{{ k|nhan }}</option>{% endfor %}</select></td></tr>
-    {% else %}<tr><td colspan="5" class="muted">Chưa có công dân đủ điều kiện được Hội đồng thông qua (03.05).</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="5" class="muted">Chưa có công dân đủ điều kiện được Hội đồng thông qua ({{ cn_lk('03.05') }}).</td></tr>{% endfor %}
   </table>
   <div class="bulk-bar">
     {% set qd = rows|map(attribute='so_qd_ds_tinh')|select|first %}

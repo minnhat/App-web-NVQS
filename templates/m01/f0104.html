@@ -21,7 +21,7 @@
 <table>
   <tr><th>Mã</th><th>Công dân</th><th>Loại</th><th>Ngày</th><th>Nơi đi, đến</th><th>Nội dung</th><th>Người ghi</th></tr>
   {% for b in bd %}
-  <tr><td>{{ b.ma_bd }}</td><td>{{ b.ma_cd }} – {{ b.ho_ten }}</td><td>{{ b.loai_bd|nhan }}</td><td>{{ b.ngay_bd|ngay }}</td>
+  <tr><td>{{ b.ma_bd }}</td><td>{{ the_cd(b.ho_ten, b.ma_cd) }}</td><td>{{ b.loai_bd|nhan }}</td><td>{{ b.ngay_bd|ngay }}</td>
     <td>{{ b.noi_di_den or '' }}</td><td>{{ b.noi_dung or '' }}</td><td>{{ b.ten_nd }}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa có biến động.</td></tr>{% endfor %}
 </table>

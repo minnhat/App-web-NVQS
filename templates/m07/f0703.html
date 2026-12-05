@@ -12,15 +12,15 @@
 <table>
   <tr><th>Mã</th><th>Loại</th><th>Công dân</th><th>Nội dung</th><th>Ngày</th><th>Trạng thái</th><th></th></tr>
   {% for b in rows %}
-  <tr><td class="nowrap">{{ b.ma_cb }}</td><td><span class="mi-code" title="{{ quy_tac.get(b.loai_cb, '') }}">{{ b.loai_cb }}</span></td><td>{% if b.ma_cd %}<b>{{ b.ho_ten }}</b><br><span class="muted">{{ b.ma_cd }}</span>{% endif %}</td>
-    <td>{{ b.noi_dung }}</td><td class="nowrap">{{ b.ngay_phat_sinh|ngay }}</td>
+  <tr><td class="nowrap">{{ b.ma_cb }}</td><td><span class="mi-code" title="{{ quy_tac.get(b.loai_cb, '') }}">{{ b.loai_cb }}</span></td><td>{% if b.ma_cd %}{{ the_cd(b.ho_ten, b.ma_cd) }}{% endif %}</td>
+    <td>{{ b.noi_dung|lien_ket_ma }}</td><td class="nowrap">{{ b.ngay_phat_sinh|ngay }}</td>
     <td><span class="badge {{ 'warn' if b.trang_thai == 'MO' else 'ok' }}">{{ b.trang_thai|nhan }}</span></td>
-    <td>{% if b.trang_thai == 'MO' %}{% if b.dang_xm %}<span class="muted">Đang xác minh (07.04)</span>{% else %}
+    <td>{% if b.trang_thai == 'MO' %}{% if b.dang_xm %}<span class="muted">Đang xác minh</span>{% else %}
       <form method="post" class="inline-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hanh_dong" value="dong"><input type="hidden" name="ma_cb" value="{{ b.ma_cb }}">
         <button class="btn small sec">Đánh dấu đã xử lý</button></form>{% endif %}
       {% else %}<span class="muted">{{ b.ma_nd_xl }}, {{ b.ngay_xl|ngay }}</span>{% endif %}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa có cảnh báo. Bấm "Quét quy tắc".</td></tr>{% endfor %}
 </table>
-<p class="note">Không sinh trùng khi cảnh báo cùng loại, cùng công dân còn mở; bấm "Đã xử lý" khi dữ liệu đã được xử lý – nếu điều kiện vẫn còn, lần quét sau sinh lại cảnh báo; cảnh báo cần biết thực tế thì giao xác minh ở 07.04. Hệ thống tự quét khi Trợ lý đăng nhập lần đầu trong ngày</p>
+<p class="note">Không sinh trùng khi cảnh báo cùng loại, cùng công dân còn mở; bấm "Đã xử lý" khi dữ liệu đã được xử lý – nếu điều kiện vẫn còn, lần quét sau sinh lại cảnh báo; cảnh báo cần biết thực tế thì giao xác minh ở {{ cn_lk('07.04') }}. Hệ thống tự quét khi Trợ lý đăng nhập lần đầu trong ngày</p>
 {% endblock %}

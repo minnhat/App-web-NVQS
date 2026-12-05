@@ -6,9 +6,9 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hanh_dong" value="giao">
   <div class="grid2">
   <label>Cảnh báo <select name="nguon" required>
-    {% if canh_bao %}<optgroup label="Cảnh báo đang mở (07.03)">{% for b in canh_bao %}
+    {% if canh_bao %}<optgroup label="Cảnh báo đang mở">{% for b in canh_bao %}
       <option value="cb:{{ b.ma_cb }}">{{ b.loai_cb }} – {{ b.ho_ten }}</option>{% endfor %}</optgroup>{% endif %}
-    {% if lech %}<optgroup label="Thông tin lệch (07.01)">{% for x in lech %}
+    {% if lech %}<optgroup label="Thông tin lệch khi đối chiếu dân cư">{% for x in lech %}
       <option value="dc:{{ x.ma_dc }}">LECH – {{ x.ho_ten }}</option>{% endfor %}</optgroup>{% endif %}
   </select></label>
   <label>Nội dung cần xác minh <input name="noi_dung_xm" maxlength="300" value="Xác minh tình hình công dân" required></label>
@@ -20,7 +20,7 @@
 <table>
   <tr><th>Mã</th><th>Công dân</th><th>Thôn</th><th>Cảnh báo</th><th>Nội dung</th><th>Người thực hiện</th><th>Hạn</th><th>Trạng thái</th><th>Kết quả</th></tr>
   {% for x in rows %}
-  <tr><td class="nowrap">{{ x.ma_xm }}</td><td><b>{{ x.ho_ten }}</b><br><span class="muted">{{ x.ma_cd }}</span></td><td>{{ x.ten_thon }}</td><td>{{ x.loai_cb or 'LECH' }}</td>
+  <tr><td class="nowrap">{{ x.ma_xm }}</td><td>{{ the_cd(x.ho_ten, x.ma_cd) }}</td><td>{{ x.ten_thon }}</td><td>{{ x.loai_cb or 'LECH' }}</td>
     <td>{{ x.noi_dung_xm }}</td><td>{{ x.nguoi_thuc_hien }}</td>
     <td class="nowrap">{{ x.han_xm|ngay }}{% if x.trang_thai == 'GIAO' and x.han_xm < hom_nay_iso %} <span class="badge err">quá hạn</span>{% endif %}</td>
     <td><span class="badge {{ 'ok' if x.trang_thai == 'DA_BC' else 'warn' }}">{{ x.trang_thai|nhan }}</span></td>
@@ -34,5 +34,5 @@
         <div class="form-actions"><button class="btn small">Ghi kết quả</button></div></form></details>{% endif %}</td></tr>
   {% else %}<tr><td colspan="9" class="muted">Chưa có nhiệm vụ xác minh.</td></tr>{% endfor %}
 </table>
-<p class="note">Ghi kết quả thì cảnh báo gốc được đóng; thay đổi hồ sơ (chuyển đi, sai ngày sinh) cập nhật qua 01.03, 01.04 để có nhật ký</p>
+<p class="note">Ghi kết quả thì cảnh báo gốc được đóng; thay đổi hồ sơ (chuyển đi, sai ngày sinh) cập nhật qua {{ cn_lk('01.03') }}, {{ cn_lk('01.04') }} để có nhật ký</p>
 {% endblock %}

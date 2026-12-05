@@ -8,10 +8,11 @@
 </form>
 <p class="muted">{% if q %}{{ rows|length }} kết quả cho “{{ q }}”{% else %}{{ rows|length }} công dân{% endif %}{% if rows|length >= 200 %} (hiển thị tối đa 200, hãy thu hẹp tìm kiếm){% endif %}</p>
 <table>
-  <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>CCCD</th><th>Thôn</th><th>Tình trạng</th></tr>
+  <tr><th>Công dân</th><th>Ngày sinh</th><th>CCCD</th><th>Thôn</th><th>Tình trạng</th></tr>
   {% for r in rows %}
-  <tr data-href="{{ url_for('ho_so_chi_tiet', ma_cd=r.ma_cd) }}"><td><a href="{{ url_for('ho_so_chi_tiet', ma_cd=r.ma_cd) }}">{{ r.ma_cd }}</a></td><td><b>{{ r.ho_ten }}</b></td>
-  <td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.so_cccd }}</td><td>{{ r.ten_thon }}</td><td>{{ r.tinh_trang|tt }}</td></tr>
-  {% else %}<tr><td colspan="6" class="muted">Không tìm thấy công dân phù hợp.</td></tr>{% endfor %}
+  <tr data-href="{{ url_for('ho_so_chi_tiet', ma_cd=r.ma_cd) }}"><td>{{ the_cd(r.ho_ten, r.ma_cd, url_for('ho_so_chi_tiet', ma_cd=r.ma_cd)) }}</td>
+  <td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.so_cccd }}</td><td>{{ r.ten_thon }}</td>
+  <td><span class="badge {{ 'err' if r.tinh_trang == 'RA_KHOI_DS' else 'warn' if r.tinh_trang in ('TRONG_DIEN', 'TAM_HOAN', 'MIEN') else 'ok' }}">{{ r.tinh_trang|tt }}</span></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Không tìm thấy công dân phù hợp.</td></tr>{% endfor %}
 </table>
 {% endblock %}

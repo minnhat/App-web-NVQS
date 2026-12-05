@@ -5,7 +5,7 @@
 <table>
   <tr><th>Nguồn</th><th>Công dân</th><th>Căn cứ</th><th>Lý do</th><th>Trạng thái</th><th>Đề nghị của Hội đồng</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.nguon }}</td><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td>{{ r.can_cu or '' }}</td><td>{{ r.ly_do or '' }}</td>
+  <tr><td>{{ r.nguon }}</td><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.can_cu or '' }}</td><td>{{ r.ly_do or '' }}</td>
     <td>{% if r.tt_tam_hoan %}<span class="badge {{ 'ok' if r.tt_tam_hoan == 'TINH_QD' else 'warn' }}">{{ r.tt_tam_hoan|nhan }}</span>{% if r.so_qd_th_mien %} <span class="muted">{{ r.so_qd_th_mien }}</span>{% endif %}{% else %}<span class="muted">Chưa xét</span>{% endif %}</td>
     <td class="actions">{% if r.tt_tam_hoan == 'TINH_QD' %}{{ r.de_nghi_hd|nhan }}{% else %}
       <details class="row-edit"><summary>{{ 'Sửa đề nghị' if r.de_nghi_hd else 'Đề nghị' }}</summary>
@@ -17,5 +17,5 @@
         <div class="form-actions"><button class="btn small">Lưu đề nghị</button></div></form></details>{% endif %}</td></tr>
   {% else %}<tr><td colspan="6" class="muted">Không có đơn tạm hoãn, người sơ tuyển diện miễn trong đợt.</td></tr>{% endfor %}
 </table>
-<p class="note">KS05: Hội đồng đề nghị trước, cấp tỉnh quyết định sau (03.03); người có đơn tình nguyện giữ trong diện tuyển chọn</p>
+<p class="note">KS05: Hội đồng đề nghị trước, cấp tỉnh quyết định sau ({{ cn_lk('03.03') }}); người có đơn tình nguyện giữ trong diện tuyển chọn</p>
 {% endblock %}

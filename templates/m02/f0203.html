@@ -10,7 +10,7 @@
     <tr><th class="center"><input type="checkbox" data-check-all="ma_cd" aria-label="Chọn tất cả" checked></th><th>Công dân</th><th>Ngày sinh</th><th>Phiếu sức khỏe</th></tr>
     {% for r in nguon %}
     <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked aria-label="Chọn {{ r.ho_ten }}"></td>
-      <td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ma_phieu }}</td></tr>
+      <td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ma_phieu }}</td></tr>
     {% else %}<tr><td colspan="4" class="muted">Không còn người đạt sơ tuyển chưa có giấy triệu tập khám.</td></tr>{% endfor %}
   </table>
   {% if nguon %}
@@ -32,7 +32,7 @@
 <table>
   <tr><th>Số giấy</th><th>Công dân</th><th>Ngày ký</th><th>Có mặt lúc</th><th>Có mặt</th><th></th></tr>
   {% for g in da %}
-  <tr><td class="nowrap">{{ g.so_giay }}</td><td>{{ g.ma_cd }} – {{ g.ho_ten }}</td><td>{{ g.ngay_ky|ngay }}</td>
+  <tr><td class="nowrap">{{ g.so_giay }}</td><td>{{ the_cd(g.ho_ten, g.ma_cd) }}</td><td>{{ g.ngay_ky|ngay }}</td>
     <td class="nowrap">{{ g.thoi_gian_co_mat|ngay_gio }}</td>
     <td class="center">{% if g.co_mat == 1 %}<span class="badge ok">Có mặt</span>{% elif g.co_mat == 0 %}<span class="badge err">Vắng</span>{% else %}<span class="muted">–</span>{% endif %}</td>
     <td>{% if co_trang('printing.mb02') %}<a class="btn small sec" href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In MB02</a>{% endif %}</td></tr>

@@ -40,7 +40,7 @@
       document.querySelectorAll(".menu-group").forEach(function (g) {
         var thay = 0;
         g.querySelectorAll(".menu-item").forEach(function (a) {
-          var khop = !q || chuan(a.textContent).indexOf(q) !== -1;
+          var khop = !q || chuan(a.textContent).indexOf(q) !== -1 || (a.dataset.ma || "").indexOf(q) === 0;   // tên, hoặc mã (data-ma) cho người quen mã BFD
           a.hidden = !khop;
           if (khop) { thay++; }
         });

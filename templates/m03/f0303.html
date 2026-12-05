@@ -5,7 +5,7 @@
 <table>
   <tr><th>Mã XD</th><th>Công dân</th><th>Đề nghị</th><th>Căn cứ</th><th>Trạng thái</th><th>Tình trạng</th><th>Quyết định cấp tỉnh</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_xd }}</td><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td>{{ r.de_nghi_hd|nhan }}</td><td>{{ r.can_cu or '' }}</td>
+  <tr><td>{{ r.ma_xd }}</td><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.de_nghi_hd|nhan }}</td><td>{{ r.can_cu or '' }}</td>
     <td>{{ r.tt_tam_hoan|nhan }}</td><td>{{ r.tinh_trang|tt }}</td>
     <td class="actions">{% if r.tt_tam_hoan == 'HD_DE_NGHI' %}
       <details class="row-edit"><summary>Ghi quyết định</summary>

@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import current_app, g, url_for
 
 import core
+import giaodien
 import kiemsoat
 import rights
 
@@ -31,12 +32,12 @@ def menu() -> list[dict]:
     if g.get("user") is None:
         return []
     groups = []
-    for ma_nhom, ten in rights.NHOM_CHUC_NANG.items():
+    for ma_nhom in rights.NHOM_CHUC_NANG:
         items = [c for c in rights.CHUC_NANG if c.nhom_cn == ma_nhom and kiemsoat.has(c.ma)
                  and co_trang(c.endpoint)]
         if items:
-            label = "00. Quản trị (N4)" if ma_nhom == "00" else ten
-            groups.append({"ten": label, "items": [
+            groups.append({"ten": giaodien.ten_nhom(ma_nhom),
+                           "icon": giaodien.bieu_tuong_nhom(ma_nhom), "chu_de": giaodien.chu_de_nhom(ma_nhom), "items": [
                 {"ma": c.ma, "ten": c.ten, "url": url_for(c.endpoint)} for c in items]})
     return groups
 
@@ -70,14 +71,8 @@ def f_tt(value) -> str:
     return TINH_TRANG.get(value, value or "")
 
 
-def f_viet_tat(ten) -> str:
-    """Chữ cái đầu của hai từ cuối họ tên (avatar): "Nguyễn Văn An" → "VA"."""
-    tu = str(ten or "").split()
-    return "".join(t[0] for t in tu[-2:]).upper() if tu else "?"
-
-
-def ten_nhom(ma_nhom: str) -> str:
-    return "Quản trị hệ thống" if ma_nhom == "00" else rights.NHOM_CHUC_NANG.get(ma_nhom, "")
+f_viet_tat = giaodien.viet_tat
+ten_nhom = giaodien.ten_nhom
 
 
 def init_app(app):
@@ -86,6 +81,8 @@ def init_app(app):
     app.jinja_env.filters["nhan"] = f_nhan
     app.jinja_env.filters["tt"] = f_tt
     app.jinja_env.filters["viet_tat"] = f_viet_tat
+
+    giaodien.init_app(app, co_trang)
 
     @app.context_processor
     def _ctx():

@@ -7,7 +7,7 @@
     <tr><th>Công dân</th><th>Tình trạng</th></tr>
     {% for r in ds %}
     <tr data-href="{{ url_for('m01.f0103', ma_cd=r.ma_cd) }}"{% if cd and cd.ma_cd == r.ma_cd %} class="sel" aria-current="true"{% endif %}>
-      <td><a href="{{ url_for('m01.f0103', ma_cd=r.ma_cd) }}">{{ r.ho_ten }}</a><br><span class="muted">{{ r.ma_cd }}</span></td>
+      <td>{{ the_cd(r.ho_ten, r.ma_cd, url_for('m01.f0103', ma_cd=r.ma_cd)) }}</td>
       <td><span class="badge {{ 'warn' if r.tinh_trang == 'TRONG_DIEN' else 'ok' }}">{{ r.tinh_trang|tt }}</span></td></tr>
     {% endfor %}
   </table>
@@ -30,7 +30,7 @@
     <input type="hidden" name="ma_cd" value="{{ cd.ma_cd }}">
     <span class="card-title">Đăng ký lần đầu: {{ cd.ho_ten }} <span class="muted">{{ cd.ma_cd }}</span></span>
     <p>Giấy triệu tập đăng ký:
-      {% if giay %}<span class="badge ok">{{ giay.so_giay }}</span>{% else %}<span class="badge err">Chưa có – lập ở 01.02</span>{% endif %}</p>
+      {% if giay %}<span class="badge ok">{{ giay.so_giay }}</span>{% else %}<span class="badge err">Chưa có</span> lập ở {{ cn_lk('01.02') }}{% endif %}</p>
     <fieldset><legend>I. Thông tin công dân</legend>
     <div class="grid3">
       <label>Họ tên <input name="ho_ten" required maxlength="60" value="{{ form.ho_ten or cd.ho_ten }}"></label>
@@ -66,7 +66,7 @@
     </table></fieldset>
     <label class="full">Người ký giấy chứng nhận <input name="nguoi_ky_gcn" maxlength="60" value="Chỉ huy trưởng Ban CHQS xã"></label>
     <div class="form-actions"><button class="btn">Đăng ký, cấp giấy chứng nhận</button></div>
-    <span class="note">Mục IV (nhận xét chính trị) do Công an cấp xã ghi, nhập ở 03.04; hệ thống không tự đánh giá</span>
+    <span class="note">Mục IV (nhận xét chính trị) do Công an cấp xã ghi, nhập ở {{ cn_lk('03.04') }}; hệ thống không tự đánh giá</span>
   </form>
 {% endif %}
 </div>

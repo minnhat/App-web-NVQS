@@ -5,7 +5,7 @@
 <table>
   <tr><th>Công dân</th><th>Ngày sinh</th><th>Loại SK</th><th>Lý lịch</th><th>KL chính trị</th><th>Nhận xét mục IV</th><th>Ghi kết quả xác minh</th></tr>
   {% for r in rows %}
-  <tr><td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td class="nowrap">{{ r.ngay_sinh|ngay }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td><td>{{ r.ma_ll }}</td>
+  <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td class="nowrap">{{ r.ngay_sinh|ngay }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td><td>{{ r.ma_ll }}</td>
     <td>{% if r.kl_dot %}<span class="badge {{ 'ok' if r.kl_dot == 'DAT' else 'err' }}">{{ r.kl_dot|nhan }}</span>{% else %}<span class="badge warn">Chưa xác minh</span>{% if r.kl_chinh_tri %} <span class="muted">(đợt trước: {{ r.kl_chinh_tri|nhan }})</span>{% endif %}{% endif %}</td>
     <td>{{ r.nhan_xet_xa or '' }}{% if r.nguoi_nhan_xet %} <span class="muted">({{ r.nguoi_nhan_xet }}, {{ r.ngay_nhan_xet|ngay }})</span>{% endif %}</td>
     <td class="actions"><details class="row-edit lg"><summary>{{ 'Sửa' if r.kl_dot else 'Ghi kết quả' }}</summary>

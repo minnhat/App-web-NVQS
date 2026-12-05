@@ -10,7 +10,7 @@
     <tr><th class="center"><input type="checkbox" data-check-all="ma_cd" aria-label="Chọn tất cả" checked></th><th>Công dân</th><th>Ngày sinh</th></tr>
     {% for r in chua %}
     <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked aria-label="Chọn {{ r.ho_ten }}"></td>
-      <td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td>{{ r.ngay_sinh|ngay }}</td></tr>
+      <td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_sinh|ngay }}</td></tr>
     {% else %}<tr><td colspan="3" class="muted">Không còn công dân diện chính thức chưa có lệnh.</td></tr>{% endfor %}
   </table>
   {% if chua %}
@@ -29,7 +29,7 @@
 <table>
   <tr><th>Số lệnh</th><th>Công dân</th><th>Ngày ký</th><th>Có mặt lúc</th><th>Thay cho</th><th>Kết quả</th><th></th></tr>
   {% for l in lenh %}
-  <tr><td class="nowrap">{{ l.so_lenh }}</td><td>{{ l.ma_cd }} – {{ l.ho_ten }}</td><td>{{ l.ngay_ky|ngay }}</td>
+  <tr><td class="nowrap">{{ l.so_lenh }}</td><td>{{ the_cd(l.ho_ten, l.ma_cd) }}</td><td>{{ l.ngay_ky|ngay }}</td>
     <td class="nowrap">{{ l.thoi_gian_co_mat|ngay_gio }}</td><td>{{ l.so_lenh_thay or '' }}</td><td>{% if l.kq_giao_nhan %}<span class="badge {{ 'ok' if l.kq_giao_nhan == 'DA_GIAO' else 'err' }}">{{ l.kq_giao_nhan|nhan }}</span>{% endif %}</td>
     <td>{% if co_trang('printing.mb09') %}<a class="btn small sec" href="{{ url_for('printing.mb09', so_lenh=l.so_lenh) }}">In MB09</a>{% endif %}</td></tr>
   {% endfor %}

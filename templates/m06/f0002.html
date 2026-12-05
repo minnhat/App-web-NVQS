@@ -4,7 +4,7 @@
 <table class="matrix">
   <tr><th>Quyền</th>{% for n in nhom %}<th>{{ n.ma_nhom }}<br><small>{{ n.ten_nhom }}</small></th>{% endfor %}</tr>
   {% for q in quyen %}
-  <tr><td>{{ q.ma_quyen }} {{ q.ten_quyen }}</td>
+  <tr><td data-ma-quyen="{{ q.ma_quyen }}"><b>{{ q.ten_quyen|bo_ma }}</b></td>
     {% for n in nhom %}{% set a = (n.ma_nhom, q.ma_quyen) in cap %}
     <td class="center"><form method="post" class="inline-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

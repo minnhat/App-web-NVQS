@@ -1,7 +1,7 @@
 <form method="get" class="card round-picker">
   <label for="chon-dot">Đợt tuyển quân</label>
   <select id="chon-dot" name="dot" class="autosubmit">{% for x in dots %}
-    <option value="{{ x.ma_dot }}"{% if d and x.ma_dot == d.ma_dot %} selected{% endif %}>Đợt {{ x.nam_tuyen_quan }} ({{ x.ma_dot }}) · chỉ tiêu {{ x.chi_tieu }}</option>{% endfor %}</select>
+    <option value="{{ x.ma_dot }}"{% if d and x.ma_dot == d.ma_dot %} selected{% endif %}>Đợt tuyển quân {{ x.nam_tuyen_quan }} · chỉ tiêu {{ x.chi_tieu }}</option>{% endfor %}</select>
   <noscript><button class="btn small sec">Xem</button></noscript>
   {% if hien_tai is defined and not hien_tai %}<span class="badge warn">Đợt đã qua – chỉ xem</span>{% endif %}
   {% block extra %}{% endblock %}

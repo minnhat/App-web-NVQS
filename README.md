@@ -68,7 +68,7 @@ Menu chỉ hiện những chức năng nhóm được cấp. Mỗi lần gọi m
 ## Kiểm thử
 
 ```bash
-.venv/bin/pytest -q                 # 315 test (Windows: .venv\Scripts\pytest -q)
+.venv/bin/pytest -q                 # 320 test (Windows: .venv\Scripts\pytest -q)
 ```
 
 - `tests/test_smoke.py`: quyền của 4 nhóm trên cả 32 chức năng, cả GET và POST; menu; tra cứu hồ sơ; CSRF; trường hợp chưa đăng nhập.
@@ -85,6 +85,7 @@ Menu chỉ hiện những chức năng nhóm được cấp. Mỗi lần gọi m
 | `kiemsoat.py` | Lớp kiểm soát dùng chung: `need()` (KS02), `log()` (KS04), `stamp()` (KS11), chọn đợt |
 | `app.py` | Đăng nhập (KS01), trang chủ, tra cứu hồ sơ, đăng ký các phân hệ |
 | `views.py` | Menu theo quyền, bộ lọc hiển thị (ngày, ngày giờ, nhãn mã) |
+| `giaodien.py`, `static/icons.svg` | Màu và biểu tượng theo phân hệ, thẻ công dân có ảnh chữ cái, đổi mã chức năng trong chữ thành tên chức năng (mã chỉ còn ở tiêu đề tab) |
 | `tongquan.py` | Trang chủ: tiến độ 10 bước của đợt (Bảng 1.3), việc cần làm theo quyền |
 | `static/style.css`, `static/app.js` | Giao diện co giãn máy tính – điện thoại; JS tăng cường dần (ô tìm chức năng phím `/`, lọc bảng, chọn nhiều dòng, mở lại form khi lỗi), trang vẫn dùng được khi tắt JS |
 | `m01.py` … `m07.py` | Phân hệ M01 – M07 (Blueprint); `templates/m01` … `templates/m07` |

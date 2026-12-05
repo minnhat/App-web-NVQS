@@ -13,7 +13,7 @@
   <tr><th>Công dân</th><th>Phiếu</th><th class="num">Cao (cm)</th><th class="num">Nặng (kg)</th><th>Phân loại</th><th>Trạng thái</th><th></th></tr>
   {% for r in rows %}
   {% set dm = diem.get(r.ma_phieu, {}) %}
-  <tr><td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span>{% if r.co_mat == 0 %} <span class="badge err">Vắng</span>{% endif %}</td>
+  <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}{% if r.co_mat == 0 %} <span class="badge err">Vắng</span>{% endif %}</td>
     <td class="nowrap">{{ r.ma_phieu }}</td>
     <td class="num">{{ r.chieu_cao or '' }}</td><td class="num">{{ r.can_nang or '' }}</td>
     <td>{% if r.phan_loai_sk %}<span class="badge {{ 'ok' if r.phan_loai_sk <= 3 else 'err' }}">Loại {{ r.phan_loai_sk }}</span>{% endif %}</td>
