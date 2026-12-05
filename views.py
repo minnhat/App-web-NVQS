@@ -60,12 +60,24 @@ def f_tt(value) -> str:
     return TINH_TRANG.get(value, value or "")
 
 
+def f_viet_tat(ten) -> str:
+    """Chữ cái đầu của hai từ cuối họ tên (avatar): "Nguyễn Văn An" → "VA"."""
+    tu = str(ten or "").split()
+    return "".join(t[0] for t in tu[-2:]).upper() if tu else "?"
+
+
+def ten_nhom(ma_nhom: str) -> str:
+    return "Quản trị hệ thống" if ma_nhom == "00" else rights.NHOM_CHUC_NANG.get(ma_nhom, "")
+
+
 def init_app(app):
     app.jinja_env.filters["ngay"] = f_ngay
     app.jinja_env.filters["nhan"] = f_nhan
     app.jinja_env.filters["tt"] = f_tt
+    app.jinja_env.filters["viet_tat"] = f_viet_tat
 
     @app.context_processor
     def _ctx():
         return {"menu": menu(), "user": g.get("user"), "hom_nay": core.today(), "has": kiemsoat.has,
-                "TINH_TRANG": TINH_TRANG, "co_trang": co_trang}
+                "TINH_TRANG": TINH_TRANG, "co_trang": co_trang,
+                "ten_nhom": ten_nhom, "ten_xa_app": core.TEN_XA}

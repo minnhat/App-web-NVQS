@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{% block heading %}<h1>00.01. Quản lý tài khoản người dùng</h1>
-<p class="sub">N4 – Quản lý tài khoản NGUOIDUNG (khóa/mở, đặt lại mật khẩu, thêm) – KS01</p>{% endblock %}
+{% block sub %}Quản lý tài khoản NGUOIDUNG (khóa/mở, đặt lại mật khẩu, thêm) – KS01{% endblock %}
 {% block content %}
 {% if mk_tam %}<div class="msg ok">{{ mk_tam.viec }} {{ mk_tam.tendangnhap }}. Mật khẩu tạm: <b class="mono">{{ mk_tam.mat_khau }}</b>
  – chỉ hiển thị một lần; người dùng bắt buộc đổi khi đăng nhập (KS01).</div>{% endif %}

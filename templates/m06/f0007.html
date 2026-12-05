@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{% block heading %}<h1>00.07. Kiểm tra toàn vẹn dữ liệu</h1>
-<p class="sub">N4 – Kiểm tra toàn vẹn mã kiểm tra của Phiếu sức khỏe và Kết quả xét duyệt (KS06, KS08)</p>{% endblock %}
+{% block sub %}Kiểm tra toàn vẹn mã kiểm tra của Phiếu sức khỏe và Kết quả xét duyệt (KS06, KS08){% endblock %}
 {% block content %}
 <form method="post" class="card inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <span>Tính lại mã SHA-256 (HMAC) của phiếu sức khỏe đã chốt và kết quả xét duyệt, so với mã đã lưu.</span>

@@ -1,36 +1,94 @@
 {% extends "base.html" %}
-{% block heading %}<h1>Trang chủ</h1>
-<p class="sub">Tổng hợp tình trạng công dân, tiến độ đợt tuyển quân và cảnh báo đang mở</p>{% endblock %}
+{% block title %}Trang chủ – HTTT NVQS cấp xã{% endblock %}
+{% block heading %}<div class="page-head">
+  <h1>Trang chủ</h1>
+  <p class="sub">Xin chào {{ user.ten_nd }} ({{ user.chucvu }}).
+    {% if buoc %}Tiến độ đợt tuyển quân và việc cần làm theo nhóm quyền của bạn.{% else %}Chọn chức năng ở menu theo nhóm quyền của bạn.{% endif %}</p>
+</div>{% endblock %}
 {% block content %}
-<form method="get" class="card inline">
-  <label>Đợt tuyển quân (K01):
-    <select name="dot" class="autosubmit">
-      {% for x in dots %}<option value="{{ x.ma_dot }}" {% if d and x.ma_dot == d.ma_dot %}selected{% endif %}>{{ x.ma_dot }} – năm {{ x.nam_tuyen_quan }} (chỉ tiêu {{ x.chi_tieu }})</option>{% endfor %}
+{% if xem_so_lieu and d %}
+<section class="card round-bar" aria-label="Đợt tuyển quân">
+  <form method="get">
+    <label class="sr-only" for="chon-dot">Đợt tuyển quân</label>
+    <select id="chon-dot" name="dot" class="autosubmit">
+      {% for x in dots %}<option value="{{ x.ma_dot }}"{% if x.ma_dot == d.ma_dot %} selected{% endif %}>Đợt {{ x.nam_tuyen_quan }} ({{ x.ma_dot }})</option>{% endfor %}
     </select>
-  </label>
-  <button class="btn small">Xem</button>
-</form>
-{% if xem_so_lieu %}
-<div class="stats">
-  {% for k, ten in TINH_TRANG.items() %}
-  <div class="stat"><div>{{ ten }}</div><b>{{ dem.get(k, 0) }}</b></div>
-  {% endfor %}
-</div>
-{% if d %}
-<div class="card">
-  <p><b>Đợt {{ d.ma_dot }}</b>: chỉ tiêu {{ d.chi_tieu }} (QĐ {{ d.so_qd_chi_tieu or '–' }}) · khám từ {{ d.ngay_kham_tu or '–' }} đến {{ d.ngay_kham_den or '–' }} · giao quân {{ d.ngay_giao_quan or '–' }}</p>
-  <table><tr>{% for k in buoc %}<th>{{ k }}</th>{% endfor %}</tr>
-  <tr>{% for v in buoc.values() %}<td>{{ v }}</td>{% endfor %}</tr></table>
-</div>
+    <noscript><button class="btn small sec">Xem</button></noscript>
+  </form>
+  <div class="round-facts">
+    <span>Chỉ tiêu <b>{{ d.chi_tieu or '–' }}</b>{% if d.so_qd_chi_tieu %} (QĐ {{ d.so_qd_chi_tieu }}){% endif %}</span>
+    <span>Khám sức khỏe <b>{% if d.ngay_kham_tu %}{{ d.ngay_kham_tu|ngay }} – {{ d.ngay_kham_den|ngay }}{% else %}chưa định{% endif %}</b></span>
+    <span>Giao quân <b>{{ d.ngay_giao_quan|ngay or 'chưa định' }}</b></span>
+  </div>
+</section>
 {% endif %}
-{% else %}<div class="card">Chọn chức năng ở menu bên trái theo nhóm quyền của bạn.</div>{% endif %}
-{% if xem_canh_bao %}
-<div class="card">
-  <b>Cảnh báo đang mở</b>
-  {% if canh_bao %}
-    {% for c in canh_bao %}<span class="badge warn">{{ c.loai_cb }}: {{ c.n }}</span>{% endfor %}
-    {% if has('07.03') and co_trang('m07.f0703') %}<a href="{{ url_for('m07.f0703') }}">Xem chi tiết (07.03)</a>{% endif %}
-  {% else %}<span class="badge ok">không có</span>{% endif %}
+
+<div class="home-grid">
+  <div>
+    {% if buoc %}
+    <section class="card" aria-labelledby="tieu-de-tien-do">
+      <h2 class="card-title" id="tieu-de-tien-do">Tiến độ đợt tuyển quân {{ d.nam_tuyen_quan }}</h2>
+      <ol class="steps">
+        {% for b in buoc %}
+        <li class="step {{ b.trang_thai }}"{% if b.trang_thai == 'current' %} aria-current="step"{% endif %}>
+          <span class="step-dot" aria-hidden="true">{% if b.trang_thai == 'done' %}✓{% else %}{{ b.so }}{% endif %}</span>
+          <div class="step-body">
+            <div class="step-title"><span class="sr-only">Bước {{ b.so }}{% if b.trang_thai == 'done' %} (đã qua){% elif b.trang_thai == 'current' %} (đang thực hiện){% endif %}: </span>{{ b.ten }}</div>
+            <div class="step-desc">{{ b.mo_ta }}</div>
+            {% if b.chuc_nang %}<div class="step-links">{% for cn in b.chuc_nang %}
+              <a href="{{ url_for(cn.endpoint, dot=d.ma_dot) if cn.nhom_cn in ('02', '03', '04', '05') else url_for(cn.endpoint) }}" title="{{ cn.ten }}">{{ cn.ma }}</a>{% endfor %}</div>{% endif %}
+          </div>
+          {% if b.so_lieu is not none %}<div class="step-metric"><b>{{ b.so_lieu }}</b>{{ b.don_vi }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% elif menu %}
+    <section class="card" aria-labelledby="tieu-de-cn">
+      <h2 class="card-title" id="tieu-de-cn">Chức năng của bạn</h2>
+      <ul class="todo">
+        {% for grp in menu %}{% for it in grp['items'] %}
+        <li><a href="{{ it.url }}"><span class="mi-code">{{ it.ma }}</span><span>{{ it.ten }}</span><span class="arrow" aria-hidden="true">→</span></a></li>
+        {% endfor %}{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% if xem_so_lieu %}
+    <section class="card" aria-labelledby="tieu-de-tt">
+      <h2 class="card-title" id="tieu-de-tt">Công dân theo tình trạng</h2>
+      <div class="stats compact">
+        {% for k, ten in TINH_TRANG.items() %}<div class="stat">{{ ten }}<b>{{ dem.get(k, 0) }}</b></div>{% endfor %}
+      </div>
+      {% if has('QHS') %}<a href="{{ url_for('ho_so') }}">Tra cứu hồ sơ công dân →</a>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="home-side">
+    {% if viec %}
+    <section class="card" aria-labelledby="tieu-de-viec">
+      <h2 class="card-title" id="tieu-de-viec">Việc cần làm</h2>
+      <ul class="todo">
+        {% for cn in viec %}
+        <li><a href="{{ url_for(cn.endpoint, dot=d.ma_dot) if cn.nhom_cn in ('02', '03', '04', '05') else url_for(cn.endpoint) }}">
+          <span class="mi-code">{{ cn.ma }}</span><span>{{ cn.ten }}</span><span class="arrow" aria-hidden="true">→</span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if xem_canh_bao %}
+    <section class="card" aria-labelledby="tieu-de-canh-bao">
+      <h2 class="card-title" id="tieu-de-canh-bao">Cảnh báo đang mở</h2>
+      {% if canh_bao %}
+      <ul class="alerts">
+        {% for c in canh_bao %}<li><span class="count">{{ c.n }}</span><span>{{ quy_tac.get(c.loai_cb, c.loai_cb) }}</span></li>{% endfor %}
+      </ul>
+      {% if has('07.03') and co_trang('m07.f0703') %}<p class="form-actions"><a class="btn sec small" href="{{ url_for('m07.f0703') }}">Xem và xử lý cảnh báo (07.03)</a></p>{% endif %}
+      {% else %}<p class="empty"><b>Không có cảnh báo</b>Mọi quy tắc giám sát đều đạt.</p>{% endif %}
+    </section>
+    {% endif %}
+
+  </div>
 </div>
-{% endif %}
 {% endblock %}

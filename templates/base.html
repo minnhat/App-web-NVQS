@@ -3,46 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{% if cn %}{{ cn.ma }} {{ cn.ten }} – {% endif %}HTTT NVQS cấp xã{% endblock %}</title>
+<meta name="theme-color" content="#1d5c3b">
+<title>{% block title %}{% if cn %}{{ cn.ma }}. {{ cn.ten }} – {% endif %}HTTT NVQS cấp xã{% endblock %}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 {% block head %}{% endblock %}
 </head>
 <body>
+<a class="skip-link" href="#noi-dung">Bỏ qua menu, tới nội dung</a>
 <header class="topbar">
-  <div class="brand">HTTT quản lý, điều hành công dân thực hiện NVQS cấp xã</div>
+  {% if user %}<button class="nav-toggle" type="button" data-nav-toggle aria-controls="menu-chinh" aria-expanded="false"
+    aria-label="Mở menu chức năng">☰</button>{% endif %}
+  <a class="brand" href="{{ url_for('trang_chu') }}">
+    <span class="brand-mark" aria-hidden="true">★</span>
+    <span class="brand-text"><b>Quản lý NVQS</b><small>Ban CHQS {{ ten_xa_app }} · dữ liệu giả lập</small></span>
+  </a>
+  <span class="topbar-spacer"></span>
   {% if user %}
-  <nav class="userbar">
-    {{ user.ten_nd }} ({{ user.chucvu }}) · Ngày {{ hom_nay.strftime('%d/%m/%Y') }}
-    <a href="{{ url_for('trang_chu') }}">Trang chủ</a>
-    {% if has('QHS') %}<a href="{{ url_for('ho_so') }}">Hồ sơ</a>{% endif %}
-    <a href="{{ url_for('doi_mat_khau') }}">Đổi MK</a>
-    <form method="post" action="{{ url_for('dang_xuat') }}" class="inline-form">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn">Đăng xuất</button></form>
-  </nav>
+  <span class="today-chip" title="Ngày nghiệp vụ">Hôm nay {{ hom_nay.strftime('%d/%m/%Y') }}</span>
+  <details class="usermenu">
+    <summary aria-label="Tài khoản {{ user.ten_nd }}"><span class="avatar" aria-hidden="true">{{ user.ten_nd|viet_tat }}</span>
+      <span class="usermenu-name">{{ user.ten_nd }}</span></summary>
+    <div class="usermenu-panel">
+      <div class="who"><b>{{ user.ten_nd }}</b><span>{{ user.chucvu }}</span></div>
+      {% if has('QHS') %}<a href="{{ url_for('ho_so') }}">Tra cứu hồ sơ công dân</a>{% endif %}
+      <a href="{{ url_for('doi_mat_khau') }}">Đổi mật khẩu</a>
+      <form method="post" action="{{ url_for('dang_xuat') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger">Đăng xuất</button></form>
+    </div>
+  </details>
   {% endif %}
 </header>
 <div class="layout">
-  <aside class="sidebar">
+  {% if user %}
+  <nav class="sidebar" id="menu-chinh" aria-label="Chức năng">
+    <div class="nav-search"><label class="sr-only" for="tim-chuc-nang">Tìm chức năng</label>
+      <input id="tim-chuc-nang" type="search" placeholder="Tìm chức năng…  ( / )" data-nav-filter autocomplete="off"></div>
+    <div class="nav-top">
+      <a href="{{ url_for('trang_chu') }}"{% if request.endpoint == 'trang_chu' %} class="active" aria-current="page"{% endif %}>
+        <span class="nav-ico" aria-hidden="true">⌂</span>Trang chủ</a>
+      {% if has('QHS') %}<a href="{{ url_for('ho_so') }}"{% if request.endpoint in ('ho_so', 'ho_so_chi_tiet') %} class="active" aria-current="page"{% endif %}>
+        <span class="nav-ico" aria-hidden="true">⌕</span>Tra cứu hồ sơ</a>{% endif %}
+    </div>
     {% for grp in menu %}
-      <div class="menu-group">{{ grp.ten }}</div>
-      {% for it in grp['items'] %}
-        <a class="menu-item{% if cn and cn.ma == it.ma %} active{% endif %}" href="{{ it.url }}">{{ it.ma }} {{ it.ten }}</a>
-      {% endfor %}
+      <details class="menu-group" open>
+        <summary>{{ grp.ten }}</summary>
+        {% for it in grp['items'] %}
+          <a class="menu-item{% if cn and cn.ma == it.ma %} active{% endif %}" href="{{ it.url }}" data-ma="{{ it.ma }}"
+            {% if cn and cn.ma == it.ma %}aria-current="page"{% endif %}><span class="mi-code">{{ it.ma }}</span><span>{{ it.ten }}</span></a>
+        {% endfor %}
+      </details>
     {% endfor %}
-  </aside>
-  <main class="content">
+    <p class="nav-empty" data-nav-empty>Không có chức năng phù hợp.</p>
+  </nav>
+  <div class="nav-backdrop" data-nav-close></div>
+  {% endif %}
+  <main class="content" id="noi-dung" tabindex="-1">
     {% block heading %}
       {% if cn %}
-        <h1>{{ cn.ma }}. {{ cn.ten }}</h1>
-        <p class="sub">{% if cn.buoc %}Bước {{ cn.buoc }} – {% endif %}{% block sub %}{% endblock %}</p>
+      <div class="page-head">
+        <nav class="crumbs" aria-label="Vị trí"><a href="{{ url_for('trang_chu') }}">Trang chủ</a><span aria-hidden="true">›</span>
+          <span>{{ ten_nhom(cn.nhom_cn) }}</span></nav>
+        <div class="title-row"><span class="code-chip">{{ cn.ma }}</span><h1>{{ cn.ten }}</h1>
+          {% if cn.buoc %}<span class="step-chip">Bước {{ cn.buoc }}/10</span>{% endif %}</div>
+        {% set mo_ta = self.sub()|trim %}
+        {% if mo_ta %}<p class="sub">{{ mo_ta }}</p>{% endif %}
+      </div>
       {% endif %}
     {% endblock %}
     {% with msgs = get_flashed_messages(with_categories=true) %}
-      {% for cat, m in msgs %}<div class="msg {{ cat }}">{{ m }}</div>{% endfor %}
+      {% for cat, m in msgs %}<div class="msg {{ cat }}" role="{{ 'alert' if cat == 'loi' else 'status' }}">{{ m }}</div>{% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
 </div>
+{% if false %}{% block sub %}{% endblock %}{% endif %}{# mô tả trang, hiển thị ở page-head #}
 </body>
 </html>

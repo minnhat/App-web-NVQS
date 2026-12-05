@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{% block heading %}<h1>00.02. Phân quyền cho nhóm</h1>
-<p class="sub">N4 – Phân quyền nhóm người dùng (PHANQUYEN): bấm vào ô để cấp/thu hồi – KS02</p>{% endblock %}
+{% block sub %}Phân quyền nhóm người dùng (PHANQUYEN): bấm vào ô để cấp/thu hồi – KS02{% endblock %}
 {% block content %}
 <table class="matrix">
   <tr><th>Quyền</th>{% for n in nhom %}<th>{{ n.ma_nhom }}<br><small>{{ n.ten_nhom }}</small></th>{% endfor %}</tr>

@@ -18,6 +18,7 @@ from flask_wtf.csrf import CSRFProtect
 import core
 import kiemsoat
 import m07
+import tongquan
 import views
 from kiemsoat import get_db, need
 
@@ -199,22 +200,14 @@ def register_routes(app: Flask):
         xem_so_lieu = kiemsoat.has("QHS")
         dem = {r["tinh_trang"]: r["n"] for r in db.execute(
             "SELECT tinh_trang, COUNT(*) n FROM CONGDAN GROUP BY tinh_trang")} if xem_so_lieu else {}
-        buoc = {}
-        if d and xem_so_lieu:
-            q = lambda sql: db.execute(sql, (d["ma_dot"],)).fetchone()[0]  # noqa: E731
-            buoc = {
-                "Bước 2: đạt sơ tuyển": q("SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND kl_so_tuyen='DAT'"),
-                "Bước 3: có kết quả khám": q("SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND phan_loai_sk IS NOT NULL"),
-                "Bước 4: đã có KL chính trị": q(
-                    "SELECT COUNT(*) FROM PHIEUSUCKHOE p JOIN LYLICH l ON l.ma_cd=p.ma_cd "
-                    "WHERE p.ma_dot=? AND p.phan_loai_sk IS NOT NULL AND l.kl_chinh_tri IS NOT NULL"),
-                "Bước 5: đủ điều kiện": q("SELECT COUNT(*) FROM XETDUYET WHERE ma_dot=? AND du_dieu_kien=1"),
-            }
+        buoc = tongquan.tien_do(db, d, kiemsoat.has) if d and xem_so_lieu else []
+        viec = tongquan.viec_can_lam(buoc) if buoc else []
         xem_canh_bao = kiemsoat.has("07.03")
         canh_bao = db.execute("SELECT loai_cb, COUNT(*) n FROM CANHBAO WHERE trang_thai='MO' "
-                              "GROUP BY loai_cb ORDER BY loai_cb").fetchall() if xem_canh_bao else []
-        return render_template("trangchu.html", cn=None, dots=dots, d=d, dem=dem, buoc=buoc, canh_bao=canh_bao,
-                               xem_so_lieu=xem_so_lieu, xem_canh_bao=xem_canh_bao)
+                              "GROUP BY loai_cb ORDER BY n DESC, loai_cb").fetchall() if xem_canh_bao else []
+        return render_template("trangchu.html", cn=None, dots=dots, d=d, dem=dem, buoc=buoc, viec=viec,
+                               canh_bao=canh_bao, quy_tac=m07.QUY_TAC, xem_so_lieu=xem_so_lieu,
+                               xem_canh_bao=xem_canh_bao)
 
     @app.route("/ho-so")
     @need("QHS")

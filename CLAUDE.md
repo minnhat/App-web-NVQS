@@ -21,7 +21,9 @@ Tiến độ ghi trong `PROGRESS.md`. **Đầu mỗi phiên, đọc `PROGRESS.md
 `docs/DANH_MUC_HINH.md` liệt kê tệp ảnh trong `docs/hinh/` ứng với từng hình của báo cáo. Xem ảnh bằng Read khi cần:
 - Mẫu biểu MB02, MB04, MB08, MB09, MB10 (Hình 1.2, 1.7, 1.12–1.14) → làm trang in đúng khuôn mẫu
 - ERD, mô hình quan hệ (Hình 3.1, 3.2, 4.2, 4.3, 6.5) → đối chiếu lược đồ
-- Ảnh màn hình chương 5, 6 (Hình 5.1–5.23, 6.1–6.4) → giao diện mục tiêu: bố cục, menu, thông báo lỗi phải giống
+- Ảnh màn hình chương 5, 6 (Hình 5.1–5.23, 6.1–6.4) → tham khảo nội dung từng màn hình (trường, bảng, thông báo
+  kiểm soát). Bố cục và giao diện đã được người dùng quyết định **thiết kế lại hoàn toàn** (05/12/2026), tối ưu UX
+  trước rồi đến UI, dùng được trên cả máy tính và điện thoại; không cần giống ảnh chụp.
 
 ## Công nghệ (theo Bảng 5.1, không đổi)
 - Python 3.10+, Flask, Flask-WTF (CSRF), Jinja2 template, SQLite cho bản minh họa (thiết kế gốc cho SQL Server)

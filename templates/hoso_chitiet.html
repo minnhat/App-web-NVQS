@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block heading %}<h1>Hồ sơ {{ cd.ma_cd }} – {{ cd.ho_ten }}</h1><p class="sub">Quyền QHS – tra cứu, không sửa</p>{% endblock %}
+{% block heading %}<div class="page-head"><h1>Hồ sơ {{ cd.ma_cd }} – {{ cd.ho_ten }}</h1><p class="sub">Quyền QHS – tra cứu, không sửa</p></div>{% endblock %}
 {% block content %}
 <div class="card grid2">
   <div><b>Ngày sinh:</b> {{ cd.ngay_sinh|ngay }}</div><div><b>Số CCCD:</b> {{ cd.so_cccd }}</div>

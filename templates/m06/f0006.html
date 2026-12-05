@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{% block heading %}<h1>00.06. Sao lưu dữ liệu</h1>
-<p class="sub">N4 – Sao lưu cơ sở dữ liệu trên thiết bị nội bộ (SQLite backup API) – KS13</p>{% endblock %}
+{% block sub %}Sao lưu cơ sở dữ liệu trên thiết bị nội bộ (SQLite backup API) – KS13{% endblock %}
 {% block content %}
 <form method="post" class="card inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <span>Thư mục sao lưu nội bộ: <code>{{ thu_muc }}</code></span>

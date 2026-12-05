@@ -2,20 +2,47 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d5c3b">
 <title>Đăng nhập – HTTT NVQS cấp xã</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body class="login-page">
-<form class="login-box" method="post" autocomplete="off">
-  <h1>Đăng nhập hệ thống</h1>
-  <p class="sub">HTTT quản lý, điều hành công dân thực hiện NVQS cấp xã/phường</p>
-  {% if loi %}<div class="msg loi">{{ loi }}</div>{% endif %}
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label>Tên đăng nhập<input name="tendangnhap" required maxlength="30" autofocus></label>
-  <label>Mật khẩu<input type="password" name="matkhau" required maxlength="128"></label>
-  <button type="submit" class="btn wide">Đăng nhập</button>
-  <div class="note">KS01: mật khẩu lưu dạng băm; khóa tạm sau 5 lần sai; mọi lần đăng nhập ghi NHATKY_DANGNHAP</div>
-  <p class="muted">Dữ liệu trong chương trình là dữ liệu giả lập.</p>
-</form>
+<body>
+<div class="login-page">
+  <section class="login-hero" aria-label="Giới thiệu">
+    <div>
+      <span class="brand"><span class="brand-mark" aria-hidden="true">★</span>
+        <span class="brand-text"><b>Quản lý NVQS</b><small>Cấp xã, phường</small></span></span>
+      <h2>Hệ thống quản lý, điều hành công dân thực hiện nghĩa vụ quân sự</h2>
+      <p>Theo dõi trọn 10 bước tuyển chọn, gọi công dân nhập ngũ: từ đăng ký nguồn, khám sức khỏe, xét duyệt
+        đến giao nhận quân và báo cáo.</p>
+    </div>
+    <ul>
+      <li>Mỗi nhóm người dùng chỉ thấy chức năng được cấp quyền</li>
+      <li>Mọi thao tác đều được ghi nhật ký</li>
+      <li>Kết quả đã chốt được bảo vệ bằng mã kiểm tra</li>
+    </ul>
+    <p class="hero-foot muted">Bài tập lớn học phần 03AB · dữ liệu giả lập</p>
+  </section>
+  <main class="login-main">
+    <form class="login-box" method="post" autocomplete="on">
+      <h1>Đăng nhập</h1>
+      <p class="sub">Dùng tài khoản do quản trị hệ thống cấp.</p>
+      {% if loi %}<div class="msg loi" role="alert">{{ loi }}</div>{% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="tendangnhap">Tên đăng nhập
+        <input id="tendangnhap" name="tendangnhap" required maxlength="30" autofocus autocomplete="username"
+          autocapitalize="none" spellcheck="false"></label>
+      <label for="matkhau">Mật khẩu
+        <span class="pw-wrap"><input id="matkhau" type="password" name="matkhau" required maxlength="128" autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-pw-toggle aria-controls="matkhau" aria-pressed="false" hidden>Hiện</button></span></label>
+      <p class="capslock" data-capslock="matkhau" role="status">Caps Lock đang bật.</p>
+      <button type="submit" class="btn wide">Đăng nhập</button>
+      <div class="note">KS01: mật khẩu lưu dạng băm; khóa tạm sau 5 lần sai; mọi lần đăng nhập ghi NHATKY_DANGNHAP</div>
+      <p class="login-foot">Dữ liệu trong chương trình là dữ liệu giả lập.</p>
+    </form>
+  </main>
+</div>
 </body>
 </html>
