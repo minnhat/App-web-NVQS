@@ -8,6 +8,7 @@ from datetime import timedelta
 from flask import Blueprint, flash, redirect, request, url_for
 
 import core
+import views
 from kiemsoat import chon_dot, form_float, form_int, form_str, get_db, la_dot_hien_tai, log, need, page, stamp
 from m01 import lap_giay
 
@@ -203,7 +204,7 @@ def _so_tuyen(db, d):
     db.commit()
     tiep = {"DAT": "đưa vào danh sách đạt sơ tuyển (02.03)", "MIEN": "chuyển Hội đồng NVQS xét miễn (03.02)",
             "KHONG_DAT": "không gọi khám"}[kl]
-    flash(f"Đã ghi kết luận sơ tuyển {kl} cho {ma_cd}: {tiep}.", "ok")
+    flash(f"Đã ghi kết luận sơ tuyển {views.f_nhan(kl).lower()} cho {ma_cd}: {tiep}.", "ok")
 
 
 # ---------------------------------------------------------------- 02.03
@@ -358,7 +359,7 @@ def _ket_qua_kham(db, d):
         return
     log("Sửa", "PHIEUSUCKHOE", {"ma_phieu": p["ma_phieu"], "truoc": truoc, "sau": f, "diem": diem})
     db.commit()
-    flash(f"Đã lưu kết quả khám {p['ma_phieu']}: phân loại {f['phan_loai_sk']}.", "ok")
+    flash(f"Đã lưu kết quả khám của {p['ma_cd']}: sức khỏe loại {f['phan_loai_sk']}.", "ok")
 
 
 def _vang_kham(db, d):
@@ -443,7 +444,7 @@ def cong_khai(db, d) -> dict:
     tu, uoc_tinh = _ngay_chot(db, d)
     den = tu + timedelta(days=SO_NGAY_CONG_KHAI - 1) if tu else None   # đủ 20 ngày tính cả ngày đầu và cuối
     con = (den - core.today()).days + 1 if den else None                # số ngày niêm yết còn lại, kể cả hôm nay
-    return {"ds": ds, "sai_ma": [p["ma_phieu"] for p in sai], "tu": tu, "den": den, "uoc_tinh": uoc_tinh,
+    return {"ds": ds, "sai_ma": [p["ma_phieu"] for p in sai], "sai_ten": [p["ho_ten"] for p in sai], "tu": tu, "den": den, "uoc_tinh": uoc_tinh,
             "con_ngay": con, "dat": sum(1 for p in ds if p["phan_loai_sk"] <= core.PHAN_LOAI_DAT_TOI_DA)}
 
 

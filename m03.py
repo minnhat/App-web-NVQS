@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, flash, redirect, request, url_for
 
 import core
+import views
 from kiemsoat import chon_dot, form_str, get_db, la_dot_hien_tai, log, need, page, stamp
 
 bp = Blueprint("m03", __name__, url_prefix="/xet-duyet")
@@ -85,7 +86,7 @@ def f0301():
             _don_tam_hoan(db, d)
     if request.method == "POST":
         return _ve("m03.f0301", d)
-    cds = db.execute("SELECT ma_cd, ho_ten FROM CONGDAN WHERE tinh_trang='DA_DK' ORDER BY ma_cd").fetchall()
+    cds = db.execute("SELECT ma_cd, ho_ten, ngay_sinh FROM CONGDAN WHERE tinh_trang='DA_DK' ORDER BY ho_ten").fetchall()
     th = db.execute("SELECT * FROM TRUONGHOP WHERE loai_th='TAM_HOAN' ORDER BY ma_th").fetchall()
     don_th = db.execute("SELECT d.*, c.ho_ten, t.can_cu FROM DONTAMHOAN d JOIN CONGDAN c ON c.ma_cd=d.ma_cd "
                         "JOIN TRUONGHOP t ON t.ma_th=d.ma_th WHERE d.ma_dot=? ORDER BY d.ma_don", (d["ma_dot"],)).fetchall()
@@ -136,7 +137,7 @@ def _don_tam_hoan(db, d):
                 ma_nd, ten_nd))
     log("Thêm", "DONTAMHOAN", {"ma_don": ma, "ma_cd": ma_cd, "ma_th": ma_th, "giay_to_kem": giay_to[:100]})
     db.commit()
-    flash(f"Đã tiếp nhận đơn {ma}; chuyển Hội đồng NVQS xét (03.02).", "ok")
+    flash(f"Đã tiếp nhận đơn xin tạm hoãn của {ma_cd}; chuyển Hội đồng NVQS xét (03.02).", "ok")
 
 
 def _don_tinh_nguyen(db, d):
@@ -159,7 +160,7 @@ def _don_tinh_nguyen(db, d):
                 form_str("tinh_trang_sk") or None, form_str("hoan_canh") or None, ma_nd, ten_nd))
     log("Thêm", "DONTINHNGUYEN", {"ma_don": ma, "ma_cd": ma_cd})
     db.commit()
-    flash(f"Đã tiếp nhận đơn tình nguyện {ma}; công dân giữ trong diện tuyển chọn.", "ok")
+    flash(f"Đã tiếp nhận đơn tình nguyện của {ma_cd}; công dân giữ trong diện tuyển chọn.", "ok")
 
 
 # ---------------------------------------------------------------- 03.02
@@ -176,7 +177,7 @@ def f0302():
     if request.method == "POST":
         return _ve("m03.f0302", d)
     rows = db.execute(
-        "SELECT 'Đơn ' || dt.ma_don AS nguon, dt.ma_cd, c.ho_ten, t.can_cu, dt.ly_do, dt.ma_th, 'TAM_HOAN' AS goi_y, "
+        "SELECT 'Đơn xin tạm hoãn' AS nguon, dt.ma_cd, c.ho_ten, t.can_cu, dt.ly_do, dt.ma_th, 'TAM_HOAN' AS goi_y, "
         "x.tt_tam_hoan, x.so_qd_th_mien, x.de_nghi_hd FROM DONTAMHOAN dt JOIN CONGDAN c ON c.ma_cd=dt.ma_cd "
         "JOIN TRUONGHOP t ON t.ma_th=dt.ma_th LEFT JOIN XETDUYET x ON x.ma_cd=dt.ma_cd AND x.ma_dot=dt.ma_dot "
         "WHERE dt.ma_dot=:dot UNION ALL "
@@ -231,7 +232,7 @@ def _de_nghi(db, d):
                    "WHERE ma_xd=?", (ma_th, de_nghi, ma_nd, ten_nd, ma_xd))
     log("Thêm" if truoc is None else "Sửa", "XETDUYET", {"ma_xd": ma_xd, "ma_cd": ma_cd, "truoc": truoc, "sau": sau})
     db.commit()
-    flash(f"Đã ghi đề nghị {de_nghi} cho {ma_cd}; báo cáo Chủ tịch UBND cấp tỉnh (khoản 2 Điều 39).", "ok")
+    flash(f"Đã ghi đề nghị {views.f_nhan(de_nghi).lower()} cho {ma_cd}; báo cáo Chủ tịch UBND cấp tỉnh (khoản 2 Điều 39).", "ok")
 
 
 # ---------------------------------------------------------------- 03.03
@@ -342,7 +343,7 @@ def _chinh_tri(db, d):
         _huy_ket_qua_xet(db, x)
     log("Sửa", "LYLICH", {"ma_ll": ll["ma_ll"], "ma_cd": ma_cd, "truoc": truoc, "sau": sau})
     db.commit()
-    flash(f"Đã ghi kết quả xác minh chính trị {kl} cho {ma_cd}.", "ok")
+    flash(f"Đã ghi kết quả xác minh chính trị ({views.f_nhan(kl).lower()}) cho {ma_cd}.", "ok")
 
 
 # ---------------------------------------------------------------- 03.05
@@ -456,10 +457,11 @@ def _thong_qua(db, d):
     if not ds:
         flash("Chưa có kết quả dự thảo để thông qua; bấm Xét trước.", "canh")
         return
-    sai = [r["ma_xd"] for r in db.execute("SELECT * FROM XETDUYET WHERE ma_dot=? AND tt_xet_duyet='DU_THAO'",
+    sai = [r["ma_cd"] for r in db.execute("SELECT * FROM XETDUYET WHERE ma_dot=? AND tt_xet_duyet='DU_THAO'",
                                           (d["ma_dot"],)) if not core.xd_dung_ma(db, r)]
     if sai:
-        flash(f"KS08: {len(sai)} kết quả sai mã kiểm tra ({', '.join(sai[:5])}); xét lại trước khi thông qua.", "loi")
+        flash(f"KS08: kết quả xét duyệt của {', '.join(sai[:5])}{' và người khác' if len(sai) > 5 else ''} bị sửa ngoài "
+              "quy trình (sai mã kiểm tra); xét lại trước khi thông qua.", "loi")
         return
     for ma in ds:
         db.execute("UPDATE XETDUYET SET tt_xet_duyet='HD_THONG_QUA' WHERE ma_xd=?", (ma,))

@@ -23,7 +23,7 @@
     {% set qd = rows|map(attribute='so_qd_ds_tinh')|select|first %}
     <label class="inline-label">Số QĐ danh sách của tỉnh <input name="so_qd_ds_tinh" maxlength="20" value="{{ qd or '' }}" placeholder="Bắt buộc" required></label>
     <button class="btn"{% if co_lenh or not hien_tai or not rows %} disabled{% endif %}>Chốt quân số</button>
-    <span class="muted">KS09: số chính thức không vượt chỉ tiêu</span>
+    <span class="muted" data-ks="KS09">Số người chính thức không được vượt chỉ tiêu.</span>
   </div>
 </form>
 {% endblock %}

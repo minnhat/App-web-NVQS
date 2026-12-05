@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block sub %}Đăng ký NVQS lần đầu: kê khai lý lịch (MB03), cấp giấy chứng nhận (MB04) (Điều 16){% endblock %}
+{% block sub %}Ghi lý lịch khi công dân đến đăng ký lần đầu, rồi cấp và in giấy chứng nhận đăng ký nghĩa vụ quân sự (Điều 16).{% endblock %}
 {% block content %}
 <div class="cols{% if cd %} has-detail{% endif %}">
 <div>
@@ -17,18 +17,18 @@
   <div class="card empty"><b>Chưa chọn công dân</b>Chọn một công dân trong danh sách để đăng ký hoặc xem giấy chứng nhận.</div>
 {% elif gcn %}
   <div class="card">
-    <span class="card-title">{{ cd.ho_ten }} <span class="muted">{{ cd.ma_cd }}</span> <span class="badge ok">Đã đăng ký NVQS</span></span>
+    <span class="card-title">{{ cd.ho_ten }} <span class="badge ok">Đã đăng ký NVQS</span></span>
     <p>Giấy chứng nhận: <b>{{ gcn.so_gcn }}</b>, ngày {{ gcn.ngay_cap|ngay }}, người ký {{ gcn.nguoi_ky }}.
     </p>
-    {% if co_trang('printing.mb04') %}<p><a class="btn sec" href="{{ url_for('printing.mb04', ma_cd=cd.ma_cd) }}">In giấy chứng nhận (MB04)</a></p>{% endif %}
-    {% if ll %}<p>Lý lịch {{ ll.ma_ll }} khai ngày {{ ll.ngay_khai|ngay }}; dân tộc {{ ll.dan_toc }}; {{ tn|length }} thân nhân.
+    {% if co_trang('printing.mb04') %}<p><a class="btn sec" href="{{ url_for('printing.mb04', ma_cd=cd.ma_cd) }}">In giấy chứng nhận</a></p>{% endif %}
+    {% if ll %}<p>Lý lịch khai ngày {{ ll.ngay_khai|ngay }}; dân tộc {{ ll.dan_toc }}; {{ tn|length }} thân nhân.
     Nhận xét chính trị: {{ ll.kl_chinh_tri|nhan if ll.kl_chinh_tri else 'chưa có' }}.</p>{% endif %}
   </div>
 {% else %}
   <form method="post" class="card">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="ma_cd" value="{{ cd.ma_cd }}">
-    <span class="card-title">Đăng ký lần đầu: {{ cd.ho_ten }} <span class="muted">{{ cd.ma_cd }}</span></span>
+    <span class="card-title">Đăng ký lần đầu: {{ cd.ho_ten }} <span class="muted">sinh {{ cd.ngay_sinh|ngay }}</span></span>
     <p>Giấy triệu tập đăng ký:
       {% if giay %}<span class="badge ok">{{ giay.so_giay }}</span>{% else %}<span class="badge err">Chưa có</span> lập ở {{ cn_lk('01.02') }}{% endif %}</p>
     <fieldset><legend>I. Thông tin công dân</legend>
@@ -41,7 +41,7 @@
       <label>Trình độ văn hóa <input name="trinh_do_vh" maxlength="30" value="{{ form.trinh_do_vh or cd.trinh_do_vh or '' }}"></label>
       <label>Nghề nghiệp <input name="nghe_nghiep" maxlength="60" value="{{ form.nghe_nghiep or cd.nghe_nghiep or '' }}"></label>
     </div></fieldset>
-    <fieldset><legend>II. Lý lịch (MB03)</legend>
+    <fieldset><legend>II. Lý lịch</legend>
     <div class="grid3">
       <label>Dân tộc <input name="dan_toc" maxlength="30" value="{{ form.dan_toc or 'Kinh' }}"></label>
       <label>Tôn giáo <input name="ton_giao" maxlength="30" value="{{ form.ton_giao or 'Không' }}"></label>

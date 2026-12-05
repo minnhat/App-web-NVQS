@@ -3,9 +3,9 @@
 {% block content %}
 {% include "_chon_dot.html" %}
 <table>
-  <tr><th>Mã XD</th><th>Công dân</th><th>Đề nghị</th><th>Căn cứ</th><th>Trạng thái</th><th>Tình trạng</th><th>Quyết định cấp tỉnh</th></tr>
+  <tr><th>Công dân</th><th>Đề nghị</th><th>Căn cứ</th><th>Trạng thái</th><th>Tình trạng</th><th>Quyết định cấp tỉnh</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_xd }}</td><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.de_nghi_hd|nhan }}</td><td>{{ r.can_cu or '' }}</td>
+  <tr data-ma="{{ r.ma_xd }}"><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.de_nghi_hd|nhan }}</td><td>{{ r.can_cu or '' }}</td>
     <td>{{ r.tt_tam_hoan|nhan }}</td><td>{{ r.tinh_trang|tt }}</td>
     <td class="actions">{% if r.tt_tam_hoan == 'HD_DE_NGHI' %}
       <details class="row-edit"><summary>Ghi quyết định</summary>
@@ -18,5 +18,5 @@
       {% else %}{{ r.so_qd_th_mien or '' }}{% endif %}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa có đề nghị của Hội đồng.</td></tr>{% endfor %}
 </table>
-<p class="note">KS05: bắt buộc số quyết định cấp tỉnh; chỉ ghi cho đề nghị Hội đồng đã lập</p>
+<p class="note" data-ks="KS05">Phải ghi số quyết định của cấp tỉnh; chỉ ghi được cho người Hội đồng đã đề nghị.</p>
 {% endblock %}

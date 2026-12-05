@@ -15,12 +15,12 @@
   <form method="post" class="inline-form confirm" data-confirm="Hội đồng thông qua {{ tk.du_thao }} kết quả dự thảo?">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
     <button class="btn sec" name="hanh_dong" value="thong_qua"{% if not tk.du_thao %} disabled{% endif %}>Hội đồng thông qua</button></form>
-  <p class="note">KS08: dự thảo → Hội đồng thông qua → tỉnh phê duyệt; mã kiểm tra trên từng kết quả</p>
+  <p class="note" data-ks="KS08">Quy trình: lập dự thảo → Hội đồng thông qua → cấp tỉnh phê duyệt. Kết quả đã thông qua được niêm phong, không sửa ngoài quy trình.</p>
 </div>
 <table>
-  <tr><th>Mã XD</th><th>Công dân</th><th>Loại SK</th><th>KL chính trị</th><th>Đủ điều kiện</th><th>Lý do không đủ</th><th>Trạng thái</th></tr>
+  <tr><th>Công dân</th><th>Loại SK</th><th>KL chính trị</th><th>Đủ điều kiện</th><th>Lý do không đủ</th><th>Trạng thái</th></tr>
   {% for r in rows %}
-  <tr><td class="nowrap">{{ r.ma_xd }}</td><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td><td>{{ r.kl_chinh_tri|nhan or '–' }}</td>
+  <tr data-ma="{{ r.ma_xd }}"><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td><td>{{ r.kl_chinh_tri|nhan or '–' }}</td>
     <td>{% if r.du_dieu_kien %}<span class="badge ok">Đủ</span>{% else %}<span class="badge err">Không</span>{% endif %}</td>
     <td>{{ r.ly_do_khong_du or '' }}</td><td>{{ r.tt_xet_duyet|nhan }}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa xét. Bấm "Xét (dự thảo)".</td></tr>{% endfor %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_mau.html" import quoc_hieu, nut_in %}
-{% block sub %}Báo cáo công dân đang phục vụ tại ngũ (MB10) theo quý, năm; thời hạn phục vụ tại ngũ 24 tháng (Điều 21){% endblock %}
+{% block sub %}Lập, in báo cáo công dân đang phục vụ tại ngũ theo quý, năm; thời hạn phục vụ tại ngũ là 24 tháng (Điều 21).{% endblock %}
 {% block content %}
 <div class="no-print">
 <form method="get" class="card inline">
@@ -18,7 +18,7 @@
   <span class="note">Tại ngũ: ngày nhập ngũ ≤ cuối kỳ &lt; ngày nhập ngũ + 24 tháng; ghi nhật ký khi xuất</span>
 </form>
 {% if bc.thieu_ngay %}<div class="msg loi">Lệnh gọi đã giao nhận nhưng thiếu ngày giao nhận, không tính được thời hạn tại ngũ: {{ bc.thieu_ngay|join(', ') }}.</div>{% endif %}
-{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo MB10. Bấm In để in.</div>{{ nut_in() }}{% endif %}
+{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo. Bấm In để in.</div>{{ nut_in() }}{% endif %}
 </div>
 <div class="print-page">
   {{ quoc_hieu("ỦY BAN NHÂN DÂN " ~ ten_xa|upper, "BAN CHỈ HUY QUÂN SỰ", (so_bc or "……") ~ "/BC-BCHQS", hom_nay, ten_xa) }}

@@ -64,7 +64,7 @@ def test_ks09_04_01_vuot_chi_tieu(as_user, conn, da_thong_qua):
 
 def test_ks09_04_01_bat_buoc_so_qd(as_user, da_thong_qua):
     r = _chot(as_user("N1"), {da_thong_qua[0]: "CHINH_THUC"}, so_qd="")
-    assert "bắt buộc số quyết định" in r.get_data(as_text=True)
+    assert "bắt buộc số quyết định" in r.get_data(as_text=True).lower()
 
 
 def test_ks09_04_01_chi_chon_nguoi_du_dieu_kien_da_thong_qua(as_user, conn, da_thong_qua):

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block sub %}Giấy triệu tập đăng ký NVQS (MB02) giao trước ít nhất 15 ngày (khoản 2 Điều 16){% endblock %}
+{% block sub %}Lập và in giấy triệu tập công dân đến đăng ký nghĩa vụ quân sự. Giấy phải giao trước ngày có mặt ít nhất 15 ngày (khoản 2 Điều 16).{% endblock %}
 {% block content %}
 <div class="section-head"><h3>Trong diện, chưa có giấy triệu tập<span class="count-pill">{{ chua|length }}</span></h3></div>
 <form method="post">
@@ -20,7 +20,7 @@
       <label>Thời gian có mặt <input type="datetime-local" name="thoi_gian_co_mat" required></label>
       <label>Địa điểm <input name="dia_diem" required maxlength="150" value="Trụ sở Ban CHQS xã"></label>
     </div>
-    <p class="note">KS09: thời gian có mặt phải sau ngày giao giấy ít nhất 15 ngày (kiểm tra phía máy chủ)</p>
+    <p class="note" data-ks="KS09">Ngày có mặt phải sau ngày giao giấy ít nhất 15 ngày.</p>
   </div>
   <div class="bulk-bar"><span class="table-count" data-check-count></span><button class="btn" data-check-submit>Lập giấy triệu tập</button></div>
   {% endif %}
@@ -33,7 +33,7 @@
   <tr><td class="nowrap">{{ g.so_giay }}</td><td>{{ the_cd(g.ho_ten, g.ma_cd) }}</td><td>{{ g.ngay_ky|ngay }}</td>
     <td class="nowrap">{{ g.thoi_gian_co_mat|ngay_gio }}</td><td>{{ g.dia_diem }}</td>
     <td class="center">{% if g.co_mat == 1 %}<span class="badge ok">Có mặt</span>{% elif g.co_mat == 0 %}<span class="badge err">Vắng</span>{% else %}<span class="muted">–</span>{% endif %}</td>
-    <td>{% if co_trang('printing.mb02') %}<a class="btn small sec" href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In MB02</a>{% endif %}</td></tr>
+    <td>{% if co_trang('printing.mb02') %}<a class="btn small sec" href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In giấy</a>{% endif %}</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

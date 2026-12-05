@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% from "_mau.html" import quoc_hieu, nut_in %}
-{% block sub %}Báo cáo danh sách công dân đủ điều kiện nhập ngũ (MB08) gửi Chủ tịch UBND cấp xã, cấp tỉnh (khoản 2 Điều 39){% endblock %}
+{% block sub %}Lập, in báo cáo danh sách công dân đủ điều kiện nhập ngũ gửi Chủ tịch UBND cấp xã, cấp tỉnh (khoản 2 Điều 39).{% endblock %}
 {% block content %}
 <div class="no-print">
 {% include "_chon_dot.html" %}
-{% if bc.sai_ma %}<div class="msg loi">KS08, KS12: {{ bc.sai_ma|length }} kết quả xét duyệt hoặc khám sức khỏe sai mã kiểm tra, không đưa vào báo cáo: {{ bc.sai_ma|join(', ') }}.</div>{% endif %}
+{% if bc.sai_ma %}<div class="msg loi" data-ks="KS08 KS12" data-ma="{{ bc.sai_ma|join(' ') }}">{{ bc.sai_ten|length }} kết quả xét duyệt hoặc khám sức khỏe bị sửa ngoài quy trình (sai mã kiểm tra), không đưa vào báo cáo: {{ bc.sai_ten|join(', ') }}.</div>{% endif %}
 <form method="post" class="card inline">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
   <label>Số báo cáo <input name="so_bc" maxlength="20" value="{{ so_bc }}" size="10"></label>
   <button class="btn">Xuất báo cáo</button>
-  <span class="note">KS12: chỉ kết quả Hội đồng đã thông qua, đúng mã kiểm tra; ghi nhật ký khi xuất</span>
+  <span class="note" data-ks="KS12">Chỉ gồm kết quả Hội đồng đã thông qua. Mỗi lần xuất đều được ghi lại.</span>
 </form>
-{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo MB08. Bấm In để in.</div>{{ nut_in() }}{% endif %}
+{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo. Bấm In để in.</div>{{ nut_in() }}{% endif %}
 </div>
 <div class="print-page">
   {{ quoc_hieu("ỦY BAN NHÂN DÂN " ~ ten_xa|upper, "HỘI ĐỒNG NGHĨA VỤ QUÂN SỰ", (so_bc or "……") ~ "/BC-HĐNVQS", hom_nay, ten_xa) }}

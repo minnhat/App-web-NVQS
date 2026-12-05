@@ -59,7 +59,7 @@ def test_ks05_03_01_truong_hop_ngoai_danh_muc(as_user, conn):
 def test_03_01_tiep_nhan_don_tam_hoan(as_user, conn):
     c = as_user("N1")
     ma = _cd_da_dk(conn)
-    assert "Đã tiếp nhận đơn DTH" in _don(c, ma).get_data(as_text=True)
+    assert "Đã tiếp nhận đơn xin tạm hoãn của" in _don(c, ma).get_data(as_text=True)
     don = conn.execute("SELECT * FROM DONTAMHOAN WHERE ma_cd=?", (ma,)).fetchone()
     assert don["ma_th"] == "TH_A" and don["ma_nd"] == "ND01"
     assert "đã có đơn xin tạm hoãn" in _don(c, ma).get_data(as_text=True)
@@ -93,18 +93,18 @@ def test_ks05_luong_tam_hoan_de_nghi_roi_quyet_dinh(as_user, conn):
     ma = _cd_da_dk(conn)
     _don(as_user("N1"), ma)
     # Cấp tỉnh chưa thể quyết định khi Hội đồng chưa đề nghị
-    assert "chỉ ghi quyết định cho đề nghị" in _qd(as_user("N1"), ma).get_data(as_text=True)
+    assert "chỉ ghi quyết định cho đề nghị" in _qd(as_user("N1"), ma).get_data(as_text=True).lower()
     r = _de_nghi(as_user("N2"), ma)
-    assert "Đã ghi đề nghị TAM_HOAN" in r.get_data(as_text=True)
+    assert "Đã ghi đề nghị tạm hoãn" in r.get_data(as_text=True)
     x = conn.execute("SELECT * FROM XETDUYET WHERE ma_cd=? AND ma_dot=?", (ma, DOT)).fetchone()
     assert x["tt_tam_hoan"] == "HD_DE_NGHI" and x["ma_xd"] == f"XD2027{ma[2:]}"
     c = as_user("N1")
-    assert "bắt buộc số quyết định" in _qd(c, ma, so_qd="").get_data(as_text=True)
+    assert "Bắt buộc số quyết định" in _qd(c, ma, so_qd="").get_data(as_text=True)
     _qd(c, ma)
     x = conn.execute("SELECT * FROM XETDUYET WHERE ma_cd=? AND ma_dot=?", (ma, DOT)).fetchone()
     assert x["tt_tam_hoan"] == "TINH_QD" and x["so_qd_th_mien"] == "TH-2026/QĐ-UBND"
     assert conn.execute("SELECT tinh_trang FROM CONGDAN WHERE ma_cd=?", (ma,)).fetchone()[0] == "TAM_HOAN"
-    assert "cấp tỉnh đã quyết định" in _de_nghi(as_user("N2"), ma, "MIEN", "MG_A").get_data(as_text=True)
+    assert "cấp tỉnh đã quyết định" in _de_nghi(as_user("N2"), ma, "MIEN", "MG_A").get_data(as_text=True).lower()
 
 
 def test_03_02_mien_tu_so_tuyen(as_user, conn):
@@ -157,7 +157,8 @@ def _ct(c, ma_cd, **kw):
 def test_ks07_thieu_nhan_xet_hoac_nguoi_ky(as_user, conn, kw):
     ma = _chua_ct(conn)
     r = _ct(as_user("N2"), ma, **kw)
-    assert "Phải nhập nhận xét mục IV và người ký nhận xét (Trưởng Công an cấp xã) – KS07." in r.get_data(as_text=True)
+    assert "Phải nhập nhận xét mục IV và người ký nhận xét (Trưởng Công an cấp xã)." in r.get_data(as_text=True)
+    assert 'data-ks="KS07"' in r.get_data(as_text=True)
     assert conn.execute("SELECT kl_chinh_tri FROM LYLICH WHERE ma_cd=?", (ma,)).fetchone()[0] is None
 
 

@@ -1,15 +1,19 @@
 {% extends "base.html" %}
-{% block sub %}Nhật ký đăng nhập (NHATKY_DANGNHAP), kể cả lần thất bại – KS01{% endblock %}
+{% block sub %}Ai đã vào hệ thống, lúc nào, từ máy nào – kể cả những lần nhập sai mật khẩu.{% endblock %}
 {% block content %}
-<form method="get" class="card inline"><label>Kết quả
-  <select name="ketqua"><option value="">Tất cả</option>
-  {% for k in ['Thành công', 'Thất bại'] %}<option {% if k == ketqua %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
-  <button class="btn small">Lọc</button></form>
+<nav class="seg" aria-label="Lọc theo kết quả">
+  {% for k, ten in [('', 'Tất cả'), ('Thành công', 'Đăng nhập được'), ('Thất bại', 'Không thành công')] %}
+  <a class="seg-item{% if k == ketqua %} on{% endif %}" href="{{ url_for('m06.f0003', ketqua=k) if k else url_for('m06.f0003') }}"
+     {% if k == ketqua %}aria-current="page"{% endif %}>{{ ten }}</a>{% endfor %}
+</nav>
 <table>
-  <tr><th>Mã</th><th>Người dùng</th><th>Đăng nhập</th><th>Đăng xuất</th><th>Kết quả</th><th>Địa chỉ IP</th></tr>
+  <tr><th>Người dùng</th><th>Kết quả</th><th>Vào lúc</th><th>Ra lúc</th><th>Máy truy cập</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_dangnhap }}</td><td>{{ r.ma_nd }} {{ r.ten_nd }} ({{ r.tendangnhap }})</td><td class="nowrap">{{ r.tg_dangnhap|ngay_gio(true) }}</td>
-  <td class="nowrap">{{ r.tg_dangxuat|ngay_gio(true) }}</td><td><span class="badge {{ 'ok' if r.ketqua == 'Thành công' else 'err' }}">{{ r.ketqua }}</span></td><td>{{ r.diachi_ip }}</td></tr>
-  {% endfor %}
+  <tr data-ma="{{ r.ma_dangnhap }}"><td>{{ the_cd(r.ten_nd, r.tendangnhap, phu=r.tendangnhap) }}</td>
+    <td>{% if r.ketqua == 'Thành công' %}<span class="badge ok">Đăng nhập được</span>{% else %}<span class="badge err">Sai mật khẩu hoặc bị khóa</span>{% endif %}</td>
+    <td class="nowrap">{{ r.tg_dangnhap|ngay_gio(true) }}</td>
+    <td class="nowrap">{% if r.tg_dangxuat %}{{ r.tg_dangxuat|ngay_gio(true) }}{% elif r.ketqua == 'Thành công' %}<span class="muted">Chưa đăng xuất</span>{% endif %}</td>
+    <td>{{ r.diachi_ip }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Chưa có lần đăng nhập nào.</td></tr>{% endfor %}
 </table>
 {% endblock %}

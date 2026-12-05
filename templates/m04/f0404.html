@@ -8,13 +8,13 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
   <div class="grid2">
   <label>Thay cho lệnh <select name="so_lenh_thay">{% for l in tra_ve %}<option value="{{ l.so_lenh }}">{{ l.so_lenh }} – {{ l.ma_cd }} {{ l.ho_ten }}</option>{% endfor %}</select></label>
-  <label>Công dân dự phòng <select name="ma_cd">{% for c in du_phong %}<option value="{{ c.ma_cd }}">{{ c.ma_cd }} {{ c.ho_ten }}</option>{% endfor %}</select></label>
+  <label>Công dân dự phòng <select name="ma_cd">{% for c in du_phong %}<option value="{{ c.ma_cd }}">{{ c.ho_ten }} – sinh {{ c.ngay_sinh|ngay }}</option>{% endfor %}</select></label>
   <label>Ngày ký <input type="date" name="ngay_ky" value="{{ hom_nay.isoformat() }}" required></label>
   <label>Có mặt lúc <input type="datetime-local" name="thoi_gian_co_mat" required></label>
   <label>Địa điểm <input name="dia_diem" maxlength="150" value="{{ dia_diem }}"></label>
   </div>
   <div class="form-actions"><button class="btn"{% if not tra_ve or not du_phong %} disabled{% endif %}>Lập lệnh bổ sung</button></div>
-  <p class="note">KS10: chỉ bù bằng dự phòng, cho lệnh bị trả về</p>
+  <p class="note" data-ks="KS10">Chỉ bù bằng người diện dự phòng, cho lệnh bị trả về.</p>
 </form>
 <div class="section-head"><h3>Lệnh bổ sung đã lập<span class="count-pill">{{ bo_sung|length }}</span></h3></div>
 <table>

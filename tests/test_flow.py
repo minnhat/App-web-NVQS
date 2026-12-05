@@ -186,7 +186,7 @@ def test_ks03_cccd_trung_bi_chan(as_user, conn):
     truoc = _q(conn, "SELECT COUNT(*) FROM CONGDAN")
     r = post(as_user("N1"), "/nguon/0101", {"ho_ten": "Trùng CCCD", "ngay_sinh": "2009-05-05", "so_cccd": cccd,
                                             "ma_thon": "T01", "noi_thuong_tru": "x", "ma_th": ""})
-    assert r.status_code == 200 and f"KS03: Số CCCD {cccd} đã có trong hồ sơ" in _text(r)
+    assert r.status_code == 200 and f"Số CCCD {cccd} đã có trong hồ sơ" in _text(r) and 'data-ks="KS03"' in _text(r)
     assert _q(conn, "SELECT COUNT(*) FROM CONGDAN") == truoc
 
 
@@ -196,7 +196,7 @@ def test_ks04_khong_doi_tinh_trang_tuy_tien(as_user, conn):
     truoc = _q(conn, "SELECT COUNT(*) FROM NHATKY_HOATDONG")
     r = post(c, "/nguon/0104", {"ma_cd": ma, "loai_bd": "CHUYEN_DI", "ngay_bd": "2026-12-01",
                                         "noi_di_den": "Xã khác"})
-    assert "Không ghi chuyển đi cho công dân đang ở tình trạng DA_NHAP_NGU" in _text(r)
+    assert "Không ghi chuyển đi cho công dân đang ở tình trạng đã nhập ngũ" in _text(r)
     assert _q(conn, "SELECT tinh_trang FROM CONGDAN WHERE ma_cd=?", (ma,)) == "DA_NHAP_NGU"
     assert _q(conn, "SELECT COUNT(*) FROM NHATKY_HOATDONG") == truoc     # không đổi thì không ghi nhật ký
 
@@ -216,7 +216,7 @@ def test_ks06_khong_sua_ket_qua_kham_da_chot(as_user, conn):
             "vong_nguc": "86", "mach": "76", "huyet_ap": "120/80", "ngay_ket_luan": "2026-12-04",
             **{f"diem_CT0{i}": "1" for i in range(1, 9)}}
     r = post(as_user("N3"), "/suc-khoe/0204", data, token_url=_tok("/suc-khoe/0204"))
-    assert "KS06: kết quả khám đã chốt, không được sửa" in _text(r)
+    assert "Kết quả khám đã chốt, không được sửa" in _text(r) and 'data-ks="KS06"' in _text(r)
     assert _q(conn, "SELECT chieu_cao FROM PHIEUSUCKHOE WHERE ma_phieu=?", (p["ma_phieu"],)) == p["chieu_cao"]
 
 
@@ -267,7 +267,7 @@ def test_ks10_khong_bu_cho_lenh_khong_tra_ve(as_user, conn):
                                                "ngay_ky": "2026-12-04", "thoi_gian_co_mat": "2026-12-20T07:00",
                                                "dia_diem": "Điểm giao nhận quân"},
          token_url=_tok("/goi-nhap-ngu/0404", "DOT2026"))
-    assert r.status_code == 200 and "KS10: chỉ bù đổi cho lệnh bị trả về" in _text(r)
+    assert r.status_code == 200 and "Chỉ bù đổi cho lệnh bị trả về" in _text(r) and 'data-ks="KS10"' in _text(r)
     assert _q(conn, "SELECT COUNT(*) FROM LENHGOI") == truoc
 
 
@@ -289,7 +289,7 @@ def test_ks12_bao_cao_chi_nhom_duoc_cap_va_bo_ban_ghi_sai_ma(as_user, conn):
     conn.execute("UPDATE XETDUYET SET dien_goi='DU_PHONG' WHERE ma_xd=?", (ma,))
     conn.commit()
     html = _text(as_user("N2").get("/bao-cao/0501?dot=DOT2026"))
-    assert "KS08, KS12" in html and ma in html
+    assert 'data-ks="KS08 KS12"' in html and ma in html and "bị sửa ngoài quy trình" in html
 
 
 def test_ks13_chi_quan_tri_sao_luu_va_ghi_nhat_ky(as_user, conn, app):

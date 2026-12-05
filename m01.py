@@ -162,7 +162,7 @@ def f0103():
     if request.method == "POST":
         if _dang_ky(db, ma_cd):
             return redirect(url_for("m01.f0103", ma_cd=ma_cd))
-    ds = db.execute("SELECT ma_cd, ho_ten, tinh_trang FROM CONGDAN WHERE tinh_trang IN ('TRONG_DIEN','DA_DK') "
+    ds = db.execute("SELECT ma_cd, ho_ten, ngay_sinh, tinh_trang FROM CONGDAN WHERE tinh_trang IN ('TRONG_DIEN','DA_DK') "
                     "ORDER BY CASE tinh_trang WHEN 'TRONG_DIEN' THEN 0 ELSE 1 END, ma_cd DESC").fetchall()
     cd = db.execute("SELECT * FROM CONGDAN WHERE ma_cd=?", (ma_cd,)).fetchone() if ma_cd else None
     ctx = {}
@@ -237,7 +237,7 @@ def _dang_ky(db, ma_cd: str) -> bool:
                            "sau": {**{k: data[k] or None for k in truoc if k in data}, "tinh_trang": "DA_DK"}})
     log("Thêm", "LYLICH,GIAYCHUNGNHAN", {"ma_ll": ma_ll, "so_than_nhan": len(than_nhan), "so_gcn": so_gcn})
     db.commit()
-    flash(f"Đã đăng ký NVQS lần đầu cho {ma_cd}, cấp giấy chứng nhận {so_gcn} (MB04).", "ok")
+    flash(f"Đã đăng ký NVQS lần đầu cho {ma_cd}, cấp giấy chứng nhận số {so_gcn}.", "ok")
     return True
 
 
@@ -253,7 +253,7 @@ def f0104():
     if request.method == "POST":
         _bien_dong(db)
         return redirect(url_for("m01.f0104"))
-    ds = db.execute("SELECT c.ma_cd, c.ho_ten, c.tinh_trang FROM CONGDAN c WHERE EXISTS "
+    ds = db.execute("SELECT c.ma_cd, c.ho_ten, c.ngay_sinh, c.tinh_trang FROM CONGDAN c WHERE EXISTS "
                     "(SELECT 1 FROM GIAYCHUNGNHAN g WHERE g.ma_cd=c.ma_cd) ORDER BY c.ma_cd").fetchall()
     bd = db.execute("SELECT b.*, c.ho_ten FROM BIENDONG b JOIN CONGDAN c ON c.ma_cd=b.ma_cd "
                     "ORDER BY b.ma_bd DESC LIMIT 50").fetchall()

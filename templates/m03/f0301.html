@@ -8,20 +8,20 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
   <input type="hidden" name="loai_don" value="tam_hoan">
   <span class="card-title">Đơn xin tạm hoãn gọi nhập ngũ</span>
-  <label class="full">Công dân <select name="ma_cd">{% for c in cds %}<option value="{{ c.ma_cd }}">{{ c.ma_cd }} – {{ c.ho_ten }}</option>{% endfor %}</select></label>
-  <label class="full">Trường hợp (K02) <select name="ma_th">{% for t in th %}<option value="{{ t.ma_th }}">{{ t.can_cu }} – {{ t.noi_dung }}</option>{% endfor %}</select></label>
+  <label class="full">Công dân <select name="ma_cd">{% for c in cds %}<option value="{{ c.ma_cd }}">{{ c.ho_ten }} – sinh {{ c.ngay_sinh|ngay }}</option>{% endfor %}</select></label>
+  <label class="full">Trường hợp theo luật <select name="ma_th">{% for t in th %}<option value="{{ t.ma_th }}">{{ t.can_cu }} – {{ t.noi_dung }}</option>{% endfor %}</select></label>
   <label class="full">Ngày đơn <input type="date" name="ngay_don" value="{{ hom_nay.isoformat() }}" required></label>
   <label class="full">Kính gửi <input name="kinh_gui" maxlength="100" value="{{ kinh_gui }}"></label>
   <label class="full">Lý do <textarea name="ly_do" rows="2" maxlength="500" required></textarea></label>
   <label class="full">Giấy tờ chứng minh kèm theo <input name="giay_to_kem" maxlength="300" required></label>
   <div class="form-actions"><button class="btn">Tiếp nhận đơn</button></div>
-  <p class="note">KS05: thuộc trường hợp trong danh mục, có giấy tờ chứng minh</p>
+  <p class="note" data-ks="KS05">Lý do phải thuộc một trường hợp trong luật và có giấy tờ chứng minh kèm theo.</p>
 </form>
 <form method="post" class="card">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
   <input type="hidden" name="loai_don" value="tinh_nguyen">
   <span class="card-title">Đơn tình nguyện nhập ngũ</span>
-  <label class="full">Công dân <select name="ma_cd">{% for c in cds %}<option value="{{ c.ma_cd }}">{{ c.ma_cd }} – {{ c.ho_ten }}</option>{% endfor %}</select></label>
+  <label class="full">Công dân <select name="ma_cd">{% for c in cds %}<option value="{{ c.ma_cd }}">{{ c.ho_ten }} – sinh {{ c.ngay_sinh|ngay }}</option>{% endfor %}</select></label>
   <label class="full">Ngày đơn <input type="date" name="ngay_don" value="{{ hom_nay.isoformat() }}" required></label>
   <label class="full">Kính gửi <input name="kinh_gui" maxlength="100" value="{{ kinh_gui }}"></label>
   <label class="full">Tình trạng sức khỏe <input name="tinh_trang_sk" maxlength="100"></label>
@@ -32,15 +32,15 @@
 {% endif %}
 <div class="section-head"><h3>Đơn xin tạm hoãn<span class="count-pill">{{ don_th|length }}</span></h3></div>
 <table>
-  <tr><th>Mã đơn</th><th>Công dân</th><th>Căn cứ</th><th>Ngày</th><th>Lý do</th><th>Giấy tờ kèm</th><th>Người nhận</th></tr>
-  {% for r in don_th %}<tr><td>{{ r.ma_don }}</td><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.can_cu }}</td>
+  <tr><th>Công dân</th><th>Căn cứ</th><th>Ngày</th><th>Lý do</th><th>Giấy tờ kèm</th><th>Người nhận</th></tr>
+  {% for r in don_th %}<tr data-ma="{{ r.ma_don }}"><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.can_cu }}</td>
     <td>{{ r.ngay_don|ngay }}</td><td>{{ r.ly_do }}</td><td>{{ r.giay_to_kem or '' }}</td><td>{{ r.ten_nd }}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa có đơn.</td></tr>{% endfor %}
 </table>
 <div class="section-head"><h3>Đơn tình nguyện<span class="count-pill">{{ don_tn|length }}</span></h3></div>
 <table>
-  <tr><th>Mã đơn</th><th>Công dân</th><th>Ngày</th><th>Sức khỏe</th><th>Hoàn cảnh</th></tr>
-  {% for r in don_tn %}<tr><td>{{ r.ma_don }}</td><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_don|ngay }}</td>
+  <tr><th>Công dân</th><th>Ngày</th><th>Sức khỏe</th><th>Hoàn cảnh</th></tr>
+  {% for r in don_tn %}<tr data-ma="{{ r.ma_don }}"><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_don|ngay }}</td>
     <td>{{ r.tinh_trang_sk or '' }}</td><td>{{ r.hoan_canh or '' }}</td></tr>
   {% else %}<tr><td colspan="5" class="muted">Chưa có đơn.</td></tr>{% endfor %}
 </table>

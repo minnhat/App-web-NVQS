@@ -68,7 +68,7 @@ Menu chỉ hiện những chức năng nhóm được cấp. Mỗi lần gọi m
 ## Kiểm thử
 
 ```bash
-.venv/bin/pytest -q                 # 320 test (Windows: .venv\Scripts\pytest -q)
+.venv/bin/pytest -q                 # 326 test (Windows: .venv\Scripts\pytest -q)
 ```
 
 - `tests/test_smoke.py`: quyền của 4 nhóm trên cả 32 chức năng, cả GET và POST; menu; tra cứu hồ sơ; CSRF; trường hợp chưa đăng nhập.

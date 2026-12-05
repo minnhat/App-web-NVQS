@@ -19,5 +19,5 @@
         <div class="form-actions"><button class="btn small">Lưu</button></div></form></details>{% endif %}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa có lệnh gọi trong đợt.</td></tr>{% endfor %}
 </table>
-<p class="note">Chỉ cập nhật lệnh đã lập, khi đã đến ngày giao quân; đã giao → Đã nhập ngũ; trả về ghi ở {{ cn_lk('02.05') }}. Vắng: báo Hội đồng xử lý; bù đổi ({{ cn_lk('04.04') }}) chỉ cho lệnh bị trả về (KS10)</p>
+<p class="note" data-ks="KS10">Chỉ cập nhật lệnh đã lập, khi đã đến ngày giao quân; đã giao → Đã nhập ngũ; trả về ghi ở {{ cn_lk('02.05') }}. Vắng: báo Hội đồng xử lý; bù đổi ({{ cn_lk('04.04') }}) chỉ cho lệnh bị trả về</p>
 {% endblock %}

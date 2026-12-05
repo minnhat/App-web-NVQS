@@ -6,7 +6,7 @@
 <div class="no-print">
 {% include "_chon_dot.html" %}
 <p><a href="{{ url_for('m02.f0204', dot=d.ma_dot) }}">← Về cập nhật kết quả khám</a></p>
-{% if ck.sai_ma %}<div class="msg loi">KS06: {{ ck.sai_ma|length }} phiếu sức khỏe sai mã kiểm tra, không đưa vào danh sách công khai: {{ ck.sai_ma|join(', ') }}.</div>{% endif %}
+{% if ck.sai_ma %}<div class="msg loi" data-ks="KS06" data-ma="{{ ck.sai_ma|join(' ') }}">{{ ck.sai_ten|length }} kết quả khám bị sửa ngoài quy trình (sai mã kiểm tra), không đưa vào danh sách công khai: {{ ck.sai_ten|join(', ') }}.</div>{% endif %}
 {% if ck.den %}
   {% if ck.con_ngay > 0 %}<div class="msg ok">Đang trong thời hạn công khai: từ {{ ck.tu|ngay }} đến {{ ck.den|ngay }} (còn {{ ck.con_ngay }} ngày, kể cả hôm nay){% if ck.uoc_tinh %} – ngày bắt đầu ước tính theo ngày kết luận khám, đợt không có nhật ký chốt{% endif %}.</div>
   {% else %}<div class="msg canh">Đã hết thời hạn công khai ({{ ck.tu|ngay }} – {{ ck.den|ngay }}){% if ck.uoc_tinh %} – ngày bắt đầu ước tính theo ngày kết luận khám{% endif %}.</div>{% endif %}
@@ -14,10 +14,10 @@
 <form method="post" class="card inline">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
   <button class="btn"{% if not ck.ds %} disabled{% endif %}>Xuất danh sách công khai</button>
-  <span class="note">KS06: chỉ kết quả đã chốt, đúng mã kiểm tra; chỉ họ tên, năm sinh, thôn, phân loại – không công khai chỉ số khám chi tiết; ghi nhật ký khi xuất</span>
+  <span class="note" data-ks="KS06 KS04">Chỉ công khai kết quả đã chốt: họ tên, năm sinh, thôn, loại sức khỏe. Không công khai chỉ số khám chi tiết. Mỗi lần xuất đều được ghi lại.</span>
 </form>
 {% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất danh sách công khai.</div>{{ nut_in() }}
-{% else %}<p class="muted">{{ ck.ds|length }} kết quả đã chốt sẵn sàng công khai. Bấm "Xuất danh sách công khai" để hiện bản in (KS04: mỗi lần xuất đều ghi nhật ký).</p>{% endif %}
+{% else %}<p class="muted">{{ ck.ds|length }} kết quả đã chốt sẵn sàng công khai. Bấm "Xuất danh sách công khai" để hiện bản in.</p>{% endif %}
 </div>
 {% if da_xuat %}
 <div class="print-page">

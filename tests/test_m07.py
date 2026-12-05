@@ -123,7 +123,7 @@ def test_07_03_dong_canh_bao(as_user, conn):
     c = as_user("N1")
     ma = _dem(conn, "SELECT MIN(ma_cb) FROM CANHBAO")
     html = post(c, "/isr/0703", {"dot": "DOT2027", "hanh_dong": "dong", "ma_cb": ma}).get_data(as_text=True)
-    assert f"Đã đóng cảnh báo {ma}" in html
+    assert "Đã đóng cảnh báo." in html
     b = conn.execute("SELECT * FROM CANHBAO WHERE ma_cb=?", (ma,)).fetchone()
     assert b["trang_thai"] == "DA_XL" and b["ma_nd_xl"] and b["ngay_xl"] == "2026-12-04"
     html = post(c, "/isr/0703", {"dot": "DOT2027", "hanh_dong": "dong", "ma_cb": ma}).get_data(as_text=True)

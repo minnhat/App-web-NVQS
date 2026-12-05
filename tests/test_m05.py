@@ -45,7 +45,7 @@ def test_ks04_05_01_xuat_bao_cao_ghi_nhat_ky(as_user, conn):
     c = as_user("N2")
     r = post(c, "/bao-cao/0501", {"dot": "DOT2026", "so_bc": "15"}, token_url="/bao-cao/0501?dot=DOT2026")
     html = r.get_data(as_text=True)
-    assert "Đã ghi nhật ký xuất báo cáo MB08" in html and "15/BC-HĐNVQS" in html and "data-print" in html
+    assert "Đã ghi nhật ký xuất báo cáo" in html and "15/BC-HĐNVQS" in html and "data-print" in html
     log = conn.execute("SELECT noidung FROM NHATKY_HOATDONG WHERE hanhdong='Xuất báo cáo'").fetchone()[0]
     assert '"MB08"' in log and "DOT2026" in log
 

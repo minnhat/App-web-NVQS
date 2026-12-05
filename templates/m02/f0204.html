@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block sub %}Cập nhật kết quả khám của Hội đồng khám SK khu vực vào phần II Phiếu sức khỏe (MB07): chỉ tiêu, điểm, phân loại{% endblock %}
+{% block sub %}Nhập kết quả khám của Hội đồng khám sức khỏe: chiều cao, cân nặng, điểm từng chỉ tiêu. Hệ thống tự tính loại sức khỏe; chốt xong thì không sửa được.{% endblock %}
 {% block content %}
 {% include "_chon_dot.html" %}
 <form method="post" class="card inline confirm" data-confirm="Chốt {{ cho_chot }} kết quả khám? Sau khi chốt không sửa được.">
@@ -7,18 +7,17 @@
   <input type="hidden" name="hanh_dong" value="chot">
   <button class="btn"{% if not cho_chot %} disabled{% endif %}>Chốt kết quả khám ({{ cho_chot }})</button>
   <a class="btn sec" href="{{ url_for('m02.f0204_cong_khai', dot=d.ma_dot) }}">Danh sách công khai 20 ngày</a>
-  <span class="note">KS06: sau khi chốt không sửa; mỗi phiếu có mã kiểm tra</span>
+  <span class="note" data-ks="KS06">Sau khi chốt, kết quả được niêm phong và không sửa được nữa.</span>
 </form>
 <table>
-  <tr><th>Công dân</th><th>Phiếu</th><th class="num">Cao (cm)</th><th class="num">Nặng (kg)</th><th>Phân loại</th><th>Trạng thái</th><th></th></tr>
+  <tr><th>Công dân</th><th class="num">Cao (cm)</th><th class="num">Nặng (kg)</th><th>Phân loại</th><th>Trạng thái</th><th></th></tr>
   {% for r in rows %}
   {% set dm = diem.get(r.ma_phieu, {}) %}
   <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}{% if r.co_mat == 0 %} <span class="badge err">Vắng</span>{% endif %}</td>
-    <td class="nowrap">{{ r.ma_phieu }}</td>
     <td class="num">{{ r.chieu_cao or '' }}</td><td class="num">{{ r.can_nang or '' }}</td>
     <td>{% if r.phan_loai_sk %}<span class="badge {{ 'ok' if r.phan_loai_sk <= 3 else 'err' }}">Loại {{ r.phan_loai_sk }}</span>{% endif %}</td>
     <td>{% if r.da_chot %}<span class="badge ok">Đã chốt</span>{% elif r.phan_loai_sk %}<span class="badge warn">Chờ chốt</span>{% else %}<span class="muted">Chưa nhập</span>{% endif %}</td>
-    <td class="actions">{% if r.da_chot %}<span class="mono" title="Mã kiểm tra (KS06)">{{ r.ma_kiem_tra[:16] }}…</span>{% else %}
+    <td class="actions">{% if r.da_chot %}<span class="badge ok" data-ks="KS06" title="Đã chốt và niêm phong">{{ ic('check') }} Đã chốt</span>{% else %}
       <details class="row-edit lg">
       <summary>{{ 'Sửa kết quả' if r.phan_loai_sk else 'Nhập kết quả' }}</summary>
       <form method="post" class="edit-form">
@@ -39,5 +38,5 @@
       </form></details>{% endif %}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa có công dân được gọi khám trong đợt.</td></tr>{% endfor %}
 </table>
-<p class="note">KS03: điểm 1 – 6; phân loại = điểm lớn nhất; chiều cao 100 – 250 cm; ngày kết luận trong thời gian khám {{ d.ngay_kham_tu|ngay }} – {{ d.ngay_kham_den|ngay }}</p>
+<p class="note" data-ks="KS03">Điểm mỗi chỉ tiêu từ 1 đến 6; loại sức khỏe là điểm cao nhất; chiều cao 100 – 250 cm; ngày kết luận trong thời gian khám {{ d.ngay_kham_tu|ngay }} – {{ d.ngay_kham_den|ngay }}</p>
 {% endblock %}

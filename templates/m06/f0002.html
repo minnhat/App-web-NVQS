@@ -1,17 +1,41 @@
 {% extends "base.html" %}
-{% block sub %}Phân quyền nhóm người dùng (PHANQUYEN): bấm vào ô để cấp/thu hồi – KS02{% endblock %}
+{% block sub %}Chọn một vai trò, bật những chức năng người thuộc vai trò đó được dùng, rồi bấm “Lưu thay đổi”.{% endblock %}
 {% block content %}
-<table class="matrix">
-  <tr><th>Quyền</th>{% for n in nhom %}<th>{{ n.ma_nhom }}<br><small>{{ n.ten_nhom }}</small></th>{% endfor %}</tr>
-  {% for q in quyen %}
-  <tr><td data-ma-quyen="{{ q.ma_quyen }}"><b>{{ q.ten_quyen|bo_ma }}</b></td>
-    {% for n in nhom %}{% set a = (n.ma_nhom, q.ma_quyen) in cap %}
-    <td class="center"><form method="post" class="inline-form">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input type="hidden" name="ma_nhom" value="{{ n.ma_nhom }}"><input type="hidden" name="ma_quyen" value="{{ q.ma_quyen }}">
-      <button class="btn small {{ 'on' if a else 'sec' }}" title="{{ 'Thu hồi' if a else 'Cấp' }}">{{ 'A' if a else 'nA' }}</button>
-    </form></td>{% endfor %}
-  </tr>
+<nav class="role-tabs" aria-label="Chọn vai trò">
+  {% for n in nhom %}
+  <a class="role-tab{% if chon and n.ma_nhom == chon.ma_nhom %} on{% endif %}" href="{{ url_for('m06.f0002', nhom=n.ma_nhom) }}"
+     {% if chon and n.ma_nhom == chon.ma_nhom %}aria-current="page"{% endif %}>
+    <span class="pav {{ mau_avatar(n.ma_nhom) }}" aria-hidden="true">{{ n.ten_nhom|viet_tat }}</span>
+    <span><b>{{ n.ten_nhom }}</b><small>Dùng {{ so_cap[n.ma_nhom] }} / {{ tong }} chức năng</small></span>
+  </a>
   {% endfor %}
-</table>
+</nav>
+
+{% if chon %}
+<form method="post" class="perm-form" data-canh-bao-roi>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="hanh_dong" value="luu"><input type="hidden" name="ma_nhom" value="{{ chon.ma_nhom }}">
+  <p class="role-intro">{{ ic('quantri') }}<span><b>{{ chon.ten_nhom }}</b> – {{ mo_ta.get(chon.ma_nhom, '') }}</span></p>
+  <div class="perm-grid">
+    {% for g in nhom_quyen %}
+    <section class="card perm-group {{ chu_de_nhom(g.ma_nhom_cn) if g.ma_nhom_cn else 'g05' }}">
+      <h3 class="card-title"><span class="mg-ico">{{ ic(bieu_tuong_nhom(g.ma_nhom_cn) if g.ma_nhom_cn else 'search') }}</span>{{ g.ten }}</h3>
+      {% for q in g.ds %}{% set bat = (chon.ma_nhom, q.ma_quyen) in cap %}
+      <label class="switch-row" data-ma-quyen="{{ q.ma_quyen }}">
+        <span>{{ q.ten }}{% if q.ma_quyen == khoa_qp %}<small>Luôn bật với vai trò bạn đang dùng</small>{% endif %}</span>
+        <input type="checkbox" class="switch" name="quyen" value="{{ q.ma_quyen }}"{% if bat %} checked{% endif %}
+          {% if q.ma_quyen == khoa_qp %} disabled{% endif %} aria-label="{{ chon.ten_nhom }} được dùng: {{ q.ten }}">
+      </label>
+      {% if q.ma_quyen == khoa_qp and bat %}<input type="hidden" name="quyen" value="{{ q.ma_quyen }}">{% endif %}
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  <div class="bulk-bar">
+    <span class="muted" data-trang-thai-luu>Bật hoặc tắt công tắc, rồi lưu.</span>
+    <button class="btn">Lưu thay đổi</button>
+    <a class="btn sec" href="{{ url_for('m06.f0002', nhom=chon.ma_nhom) }}">Hủy</a>
+  </div>
+</form>
+{% endif %}
 {% endblock %}

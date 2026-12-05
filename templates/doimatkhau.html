@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block heading %}<div class="page-head"><h1>Đổi mật khẩu</h1>
-<p class="sub">KS01 – {% if bat_buoc %}Lần đăng nhập đầu hoặc mật khẩu vừa được đặt lại: bắt buộc đổi mật khẩu trước khi làm việc.{% else %}Đổi mật khẩu tài khoản.{% endif %}</p></div>{% endblock %}
+<p class="sub" data-ks="KS01">{% if bat_buoc %}Bạn đang dùng mật khẩu tạm. Hãy đặt mật khẩu riêng trước khi bắt đầu làm việc.{% else %}Đặt mật khẩu mới cho tài khoản của bạn.{% endif %}</p></div>{% endblock %}
 {% block content %}
 {% if loi %}<div class="msg loi">{{ loi }}</div>{% endif %}
 <form method="post" class="card form-narrow">

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block sub %}Xác minh tiêu chuẩn chính trị: ghi nhận xét mục IV Lý lịch NVQS (MB03); Trưởng Công an cấp xã ký (Phó Chủ tịch Hội đồng, Điều 36) – điểm a, b khoản 1 Điều 31{% endblock %}
+{% block sub %}Ghi nhận xét về tiêu chuẩn chính trị (mục IV lý lịch) do Trưởng Công an cấp xã ký (điểm a, b khoản 1 Điều 31).{% endblock %}
 {% block content %}
 {% include "_chon_dot.html" %}
 <table>
   <tr><th>Công dân</th><th>Ngày sinh</th><th>Loại SK</th><th>Lý lịch</th><th>KL chính trị</th><th>Nhận xét mục IV</th><th>Ghi kết quả xác minh</th></tr>
   {% for r in rows %}
-  <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td class="nowrap">{{ r.ngay_sinh|ngay }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td><td>{{ r.ma_ll }}</td>
+  <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td class="nowrap">{{ r.ngay_sinh|ngay }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td><td>{% if r.ma_ll %}<span class="badge ok">Đã khai</span>{% else %}<span class="badge warn">Chưa khai</span>{% endif %}</td>
     <td>{% if r.kl_dot %}<span class="badge {{ 'ok' if r.kl_dot == 'DAT' else 'err' }}">{{ r.kl_dot|nhan }}</span>{% else %}<span class="badge warn">Chưa xác minh</span>{% if r.kl_chinh_tri %} <span class="muted">(đợt trước: {{ r.kl_chinh_tri|nhan }})</span>{% endif %}{% endif %}</td>
     <td>{{ r.nhan_xet_xa or '' }}{% if r.nguoi_nhan_xet %} <span class="muted">({{ r.nguoi_nhan_xet }}, {{ r.ngay_nhan_xet|ngay }})</span>{% endif %}</td>
     <td class="actions"><details class="row-edit lg"><summary>{{ 'Sửa' if r.kl_dot else 'Ghi kết quả' }}</summary>
@@ -19,5 +19,5 @@
       <div class="form-actions"><button class="btn small">Lưu</button></div></form></details></td></tr>
   {% else %}<tr><td colspan="7" class="muted">Không có công dân đạt sơ tuyển đã có lý lịch.</td></tr>{% endfor %}
 </table>
-<p class="note">KS07: bắt buộc nhận xét mục IV và người ký; hệ thống không tự đánh giá tiêu chuẩn chính trị</p>
+<p class="note" data-ks="KS07">Phải có nhận xét và người ký. Hệ thống chỉ ghi lại nhận xét của Công an, không tự đánh giá tiêu chuẩn chính trị.</p>
 {% endblock %}

@@ -32,6 +32,8 @@ Tiến độ ghi trong `PROGRESS.md`. **Đầu mỗi phiên, đọc `PROGRESS.md
 - Mỗi trang ghi bước tương ứng trong 10 bước. Mã chức năng BFD (ví dụ "01.03") **không hiển thị** cho người dùng
   (người dùng quyết định 05/12/2026: "xoá đánh mã chức năng"); mã chỉ còn trong `<title>` và thuộc tính `data-ma`
   để đối chiếu với báo cáo. Chữ nhắc đến chức năng khác dùng `cn_lk('01.02')` hoặc bộ lọc `lien_ket_ma` (`giaodien.py`)
+- Giao diện viết cho người không chuyên (người dùng yêu cầu 05/12/2026): không hiển thị mã KS (để ở `data-ks`), mã công dân,
+  phiếu, đơn (thay bằng họ tên, để ở `data-ma`), mã trạng thái, tên bảng, số hiệu mẫu MB, JSON; phân quyền bằng công tắc
 - Test bằng pytest trong `tests/`
 
 ## Cấu trúc tệp (theo Bảng 5.2)

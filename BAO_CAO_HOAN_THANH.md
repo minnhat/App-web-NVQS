@@ -2,7 +2,7 @@
 
 HTTT quản lý, điều hành công dân thực hiện NVQS cấp xã/phường, bản minh họa web theo `docs/BTL_NVQS.md`.
 
-Ngày hoàn thành: 05/12/2026. Kiểm thử: **320/320 test đạt** (`.venv/bin/pytest -q`).
+Ngày hoàn thành: 05/12/2026. Kiểm thử: **326/326 test đạt** (`.venv/bin/pytest -q`).
 
 ## 1. Đối chiếu chức năng – mô đun – trạng thái (theo khuôn Bảng 5.4)
 
@@ -61,16 +61,16 @@ Mọi chức năng đều được đánh giá trên chương trình đã chạy
 
 ## 2. Kết quả kiểm thử
 
-Lệnh chạy: `.venv/bin/pytest -q`. Kết quả: **320 passed**.
+Lệnh chạy: `.venv/bin/pytest -q`. Kết quả: **326 passed**.
 
 | Tệp | Số test | Nội dung |
 |---|---|---|
 | tests/test_smoke.py | 27 | 4 nhóm × 32 chức năng: GET đúng quyền (200 và trang ghi mã BFD, hoặc 403). POST không có quyền thì bị chặn và nội dung CSDL không đổi. POST có quyền không gây lỗi 500. Menu chỉ hiện chức năng được cấp; tra cứu hồ sơ (QHS); chưa đăng nhập → trang đăng nhập; thiếu CSRF → 400 |
 | tests/test_flow.py | 16 | Luồng 10 bước đợt 2027 qua giao diện: đăng ký → khám, chốt → chính trị → tạm hoãn, xét, thông qua → chốt quân số → lệnh gọi → giao quân → phúc tra trả về, bù đổi → MB08, MB10. KS01 – KS13 mỗi giải pháp có ít nhất một trường hợp bị chặn, kiểm tra đúng thông báo kiểm soát |
-| tests/test_m01.py … test_m07.py | 217 | Kiểm thử từng phân hệ, gồm các test hồi quy cho mọi lỗi tìm ra khi code review |
+| tests/test_m01.py … test_m07.py | 219 | Kiểm thử từng phân hệ, gồm các test hồi quy cho mọi lỗi tìm ra khi code review |
 | tests/test_in.py | 15 | Trang in MB02, MB04, MB09: quyền, nội dung, nhật ký, 404, lệnh đã trả về không in lại |
 | tests/test_csdl.py, test_khoitao.py | 28 | Lược đồ, trigger, ràng buộc, dữ liệu giả lập, khởi tạo |
-| tests/test_tongquan.py | 17 | Trang chủ: tiến độ 10 bước theo dữ liệu, việc cần làm và liên kết theo quyền, cảnh báo ghi bằng lời, ngày dd/mm/yyyy; trang không có quyền; nút chốt quân số khi danh sách rỗng; giao diện không hiển thị mã chức năng (menu, đầu trang, trang chủ, thông báo), mã đổi thành tên chức năng có liên kết theo quyền |
+| tests/test_tongquan.py | 21 | Trang chủ: tiến độ 10 bước theo dữ liệu, việc cần làm và liên kết theo quyền, cảnh báo ghi bằng lời, ngày dd/mm/yyyy; trang không có quyền; nút chốt quân số khi danh sách rỗng; giao diện không hiển thị mã chức năng (menu, đầu trang, trang chủ, thông báo), mã đổi thành tên chức năng có liên kết theo quyền; thông báo không lộ mã KS, mã công dân, mã trạng thái; nhật ký hoạt động hiện bằng lời |
 
 Minh chứng giải pháp kiểm soát, bổ sung cho Bảng 5.5:
 
@@ -115,7 +115,7 @@ Rà soát cuối (giai đoạn 12):
 | Ràng buộc theo từ điển dữ liệu | Thêm chỉ mục duy nhất `ux_gtt_dangky`, `ux_lenh_chinhthuc` (SQLite coi các NULL là khác nhau), `ux_cb_mo` (không trùng cảnh báo đang mở). Thêm trigger KS06, KS08, KS10 | Kiểm tra ngay ở CSDL, kể cả khi sửa ngoài chương trình |
 | Nhật ký hoạt động | Chốt kết quả khám ghi "Duyệt"; kiểm tra toàn vẹn và quét cảnh báo ghi "Kiểm tra"; in mẫu biểu ghi "Xuất báo cáo"; phục hồi ghi "Phục hồi" | Giữ đúng danh mục `hanhdong` đã thiết kế |
 | Quyền 07.03 | Chỉ N1 được cấp (Q0703) | Theo mục 6.3.2 và 6.4.4: N1 giao xác minh từ cảnh báo |
-| Giao diện (Hình 5.1 – 5.23, 6.1 – 6.4) | Thiết kế lại toàn bộ bố cục, dùng được trên máy tính và điện thoại: menu theo nhóm có ô tìm chức năng (ngăn kéo trên điện thoại); trang chủ hiện tiến độ 10 bước của đợt, việc cần làm theo quyền, cảnh báo ghi bằng lời; bảng dài có ô lọc; sửa theo từng dòng bằng khung mở rộng, lỗi kiểm tra thì mở lại đúng dòng với giá trị vừa nhập; chọn nhiều dòng có thanh thao tác; ngày dạng dd/mm/yyyy; mỗi phân hệ một màu và biểu tượng, đầu trang có thanh tiến độ bước, công dân có ảnh chữ cái, danh sách trống có minh họa; **không hiển thị mã chức năng** (Bảng 5.4 vẫn đối chiếu được qua tiêu đề tab). Trường, bảng và thông báo kiểm soát giữ đúng nội dung các hình. **Ảnh chụp màn hình chương 5, 6 cần chụp lại** | Người dùng quyết định ngày 05/12/2026: tối ưu trải nghiệm trước rồi đến giao diện, không cần giống ảnh chụp |
+| Giao diện (Hình 5.1 – 5.23, 6.1 – 6.4) | Thiết kế lại toàn bộ bố cục, dùng được trên máy tính và điện thoại: menu theo nhóm có ô tìm chức năng (ngăn kéo trên điện thoại); trang chủ hiện tiến độ 10 bước của đợt, việc cần làm theo quyền, cảnh báo ghi bằng lời; bảng dài có ô lọc; sửa theo từng dòng bằng khung mở rộng, lỗi kiểm tra thì mở lại đúng dòng với giá trị vừa nhập; chọn nhiều dòng có thanh thao tác; ngày dạng dd/mm/yyyy; mỗi phân hệ một màu và biểu tượng, đầu trang có thanh tiến độ bước, công dân có ảnh chữ cái, danh sách trống có minh họa; **không hiển thị mã chức năng** (Bảng 5.4 vẫn đối chiếu được qua tiêu đề tab); không hiển thị mã nội bộ: mã KS trong thông báo (giữ ở thuộc tính data-ks), mã công dân, phiếu, đơn, xét duyệt (thay bằng họ tên), mã trạng thái, tên bảng, số hiệu mẫu biểu. Trang quản trị viết cho người không chuyên: tài khoản dạng thẻ, mật khẩu tạm hiện một lần; phân quyền bằng công tắc theo vai trò (thay ma trận A/nA), có cảnh báo khi rời trang chưa lưu; nhật ký hoạt động theo ngày, mỗi thay đổi ghi "trước → sau" bằng lời (thay chuỗi JSON). Trường, bảng và thông báo kiểm soát giữ đúng nội dung các hình. **Ảnh chụp màn hình chương 5, 6 cần chụp lại** | Người dùng quyết định ngày 05/12/2026: tối ưu trải nghiệm trước rồi đến giao diện, không cần giống ảnh chụp |
 | Kết luận chính trị | Chỉ có giá trị cho đợt khi xác minh trong năm thực hiện đợt đó (từ 01/01 năm trước năm tuyển quân) | Bảng 4.6 bước 4; tránh dùng kết luận của đợt cũ |
 | 02.05, 04.03, 04.04 | Chỉ ghi được cho đợt đang ở bước 9, tức đợt gần nhất đã đến ngày giao quân | Tránh sửa dữ liệu của đợt đã xong |
 | Bù đổi (KS10) | Chỉ bù cho lệnh bị trả về (TRA_VE). Lệnh vắng (VANG) báo Hội đồng xử lý, không bù | Bảng 6.3 quy tắc TRA_VE, Điều 35 |

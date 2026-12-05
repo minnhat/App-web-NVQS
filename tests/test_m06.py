@@ -94,7 +94,7 @@ def test_00_01_them_tai_khoan_bat_doi_mk(as_user, conn):
                                         "tendangnhap": "nguoithu", "sdt": "0900000005",
                                         "chucvu": "Trợ lý", "ma_nhom": "N1"})
     html = r.get_data(as_text=True)
-    mk = re.search(r'Mật khẩu tạm: <b class="mono">([^<]+)</b>', html).group(1)
+    mk = re.search(r'<b class="pw-temp">([^<]+)</b>', html).group(1)
     assert mk not in str(c.get_cookie("session").value if c.get_cookie("session") else "")
     u = conn.execute("SELECT * FROM NGUOIDUNG WHERE ma_nd='ND05'").fetchone()
     assert u["ngaydoimk"] is None and mk not in u["matkhau"]
@@ -119,6 +119,15 @@ def test_00_02_thu_hoi_quyen_co_hieu_luc_ngay(as_user, conn):
     assert c.get("/quan-tri/nhat-ky-dang-nhap").status_code == 403
     log = conn.execute("SELECT noidung FROM NHATKY_HOATDONG WHERE bang_tacdong='PHANQUYEN'").fetchone()[0]
     assert '"truoc": "A"' in log and '"sau": "nA"' in log
+
+
+def test_00_04_nhat_ky_hien_thay_doi_truoc_sau_bang_loi(as_user):
+    c = as_user("N4")
+    post(c, "/quan-tri/phan-quyen", {"ma_nhom": "N1", "ma_quyen": "Q0003"})
+    r = c.get("/quan-tri/nhat-ky-hoat-dong")
+    html = r.get_data(as_text=True)
+    assert r.status_code == 200
+    assert "Không được dùng → Được dùng" in html and '"truoc"' not in html and "nA" not in html
 
 
 def test_00_02_khong_tu_thu_hoi_quyen_phan_quyen(as_user, conn):
@@ -152,13 +161,13 @@ def test_00_06_phuc_hoi_chan_ten_tep_la(as_user):
 
 def test_ks06_00_07_phat_hien_sua_truc_tiep(as_user, conn):
     c = as_user("N4")
-    assert "không có bản ghi sai mã" in post(c, "/quan-tri/toan-ven", {}).get_data(as_text=True)
+    assert "không phát hiện hồ sơ nào bị sửa trái phép" in post(c, "/quan-tri/toan-ven", {}).get_data(as_text=True)
     ma = conn.execute("SELECT ma_phieu FROM PHIEUSUCKHOE WHERE da_chot=1 LIMIT 1").fetchone()[0]
     conn.execute("DROP TRIGGER trg_phieusk_chot")
     conn.execute("UPDATE PHIEUSUCKHOE SET phan_loai_sk=1 WHERE ma_phieu=?", (ma,))
     conn.commit()
     html = post(c, "/quan-tri/toan-ven", {}).get_data(as_text=True)
-    assert "1 bản ghi sai mã kiểm tra" in html and ma in html
+    assert "Phát hiện 1 hồ sơ bị sửa trái phép" in html and f'data-ma="{ma}"' in html
 
 
 def test_qhs_tra_cuu_ho_so(as_user):
@@ -199,3 +208,9 @@ def test_00_06_phuc_hoi_tep_hong_khong_loi_500(as_user, app):
     (d / "nvqs_20260101_000000.db").write_bytes(b"khong phai sqlite")
     r = post(c, "/quan-tri/sao-luu", {"hanh_dong": "phuc_hoi", "tep": "nvqs_20260101_000000.db"})
     assert r.status_code == 200 and "Phục hồi thất bại" in r.get_data(as_text=True)
+
+
+def test_00_04_so_dem_khong_bi_doi_thanh_co_khong():
+    import m06
+    assert m06._gia_tri({"CHI_TIEU": 1, "TRA_VE": 0}, {}) == "Nguồn thấp hơn chỉ tiêu: 1, Trả về: 0"
+    assert m06._gia_tri(True, {}) == "Có" and m06._gia_tri("nA", {}) == "Không được dùng"

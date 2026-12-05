@@ -134,3 +134,35 @@ def test_thong_bao_may_chu_doi_ma_thanh_ten_chuc_nang(as_user, conn):
     assert "Đã tiếp nhận đơn" in html and "(03.02)" not in html
     assert "Xét đề nghị tạm hoãn, miễn gọi nhập ngũ" in html
     assert not MA_HIEN_THI.search(_chu_hien_thi(html))
+
+
+def test_bo_ks_khong_lam_hong_chu_xung_quanh():
+    import giaodien
+    assert giaodien.bo_ks("Lỗi – KS07 – Trưởng ban ký") == "Lỗi – Trưởng ban ký"
+    assert giaodien.bo_ks("Ghi nhận (Điều 34, KS09).") == "Ghi nhận (Điều 34)."
+    assert giaodien.bo_ks("KS03: số CCCD trùng") == "Số CCCD trùng"
+    assert giaodien.bo_ks("Không có mã (KS02 – PHANQUYEN).") == "Không có mã."
+    assert giaodien.bo_ks("Chỉ nhận tệp .csv.") == "Chỉ nhận tệp .csv."
+
+
+def test_doi_ma_chi_doi_ma_trang_thai_va_ma_cong_dan(app, conn):
+    import views
+    ma, ten = conn.execute("SELECT ma_cd, ho_ten FROM CONGDAN LIMIT 1").fetchone()
+    with app.test_request_context():
+        assert views.doi_ma_du_lieu(f"Tổ VANG báo {ma} DA_NHAP_NGU, CCCD UBND") == \
+            f"Tổ VANG báo {ten} đã nhập ngũ, CCCD UBND"
+
+
+def test_lien_ket_ma_khong_thoat_markup_hai_lan(app):
+    from markupsafe import Markup
+    with app.test_request_context():
+        out = app.jinja_env.from_string("{{ x|lien_ket_ma }}").render(x=Markup("Số A&amp;B"), co_trang=lambda e: False)
+    assert out == "Số A&amp;B"
+
+
+def test_nhat_ky_bi_cat_khong_hien_chuoi_tho():
+    import m06
+    assert m06._chi_tiet('{"ma_xd": "XD1", "truoc": {"tt_xet_duyet": "DU_TH', {}) == \
+        [("Chi tiết", "Nội dung quá dài, hệ thống chỉ lưu một phần")]
+    chi_tiet = dict(m06._chi_tiet('{"ma_xd": "XD1", "truoc": {"dien_goi": null}, "sau": {"dien_goi": "DU_PHONG"}}', {}))
+    assert chi_tiet == {"Thay đổi": "Diện gọi: trống → Diện gọi: Dự phòng"}

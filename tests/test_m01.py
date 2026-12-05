@@ -131,7 +131,7 @@ def test_01_03_dang_ky_lan_dau_cap_gcn(as_user, conn):
     c = as_user("N1")
     cd = conn.execute("SELECT * FROM CONGDAN WHERE ma_cd='CD0132'").fetchone()
     r = _dang_ky(c, "CD0132", cd)
-    assert "cấp giấy chứng nhận GCN-2026-0132" in r.get_data(as_text=True)
+    assert "cấp giấy chứng nhận số GCN-2026-0132" in r.get_data(as_text=True)
     assert conn.execute("SELECT tinh_trang FROM CONGDAN WHERE ma_cd='CD0132'").fetchone()[0] == "DA_DK"
     ll = conn.execute("SELECT * FROM LYLICH WHERE ma_cd='CD0132'").fetchone()
     assert ll["kl_chinh_tri"] is None and ll["dan_toc"] == "Kinh"

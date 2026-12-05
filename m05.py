@@ -52,7 +52,7 @@ def bao_cao_mb08(db, d) -> dict:
         (ds if _dung_ma(db, x) else sai).append(x)
     da_kham = db.execute("SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND phan_loai_sk IS NOT NULL",
                          (d["ma_dot"],)).fetchone()[0]
-    return {"ds": ds, "sai_ma": [x["ma_xd"] for x in sai], "da_kham": da_kham,
+    return {"ds": ds, "sai_ma": [x["ma_xd"] for x in sai], "sai_ten": [x["ho_ten"] for x in sai], "da_kham": da_kham,
             "tinh_nguyen": sum(1 for x in ds if x["tinh_nguyen"])}
 
 

@@ -3,11 +3,11 @@
 {% block content %}
 <div class="section-head"><h3>Chưa đăng ký NVQS<span class="count-pill">{{ rows|length }}</span></h3></div>
 <table>
-  <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th><th>Đã có giấy triệu tập ĐK</th></tr>
+  <tr><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th><th>Đã có giấy triệu tập ĐK</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_cd }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td>
+  <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td>
     <td class="center">{% if r.co_giay %}<span class="badge ok">Có</span>{% else %}<span class="badge warn">Chưa</span>{% endif %}</td></tr>
-  {% else %}<tr><td colspan="5" class="muted">Không có công dân trong diện chưa đăng ký.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="4" class="muted">Không có công dân trong diện chưa đăng ký.</td></tr>{% endfor %}
 </table>
 
 <details class="card add-panel">
@@ -28,14 +28,14 @@
     </div>
     <div class="form-actions"><button class="btn">Thêm công dân</button></div>
   </form>
-  <p class="note">KS03: CCCD 12 chữ số, không trùng; đủ 17 tuổi trong năm</p>
+  <p class="note" data-ks="KS03">Số CCCD gồm 12 chữ số và không được trùng với người đã có hồ sơ; công dân phải đủ 17 tuổi trong năm.</p>
 </details>
 
 <div class="section-head"><h3>Danh sách riêng: không được đăng ký (Điều 13), miễn đăng ký (Điều 14)<span class="count-pill">{{ rieng|length }}</span></h3></div>
 <table>
-  <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th><th>Tình trạng</th></tr>
+  <tr><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th><th>Tình trạng</th></tr>
   {% for r in rieng %}
-  <tr><td>{{ r.ma_cd }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td><td>{{ r.tinh_trang|tt }}</td></tr>
-  {% else %}<tr><td colspan="5" class="muted">Không có.</td></tr>{% endfor %}
+  <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td><td>{{ r.tinh_trang|tt }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Không có.</td></tr>{% endfor %}
 </table>
 {% endblock %}

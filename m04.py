@@ -81,7 +81,7 @@ def _kiem_chot(db, d, so_qd: str, chon: dict, ung_vien: dict) -> str | None:
         return f"KS09: số chính thức ({so_ct}) vượt chỉ tiêu ({d['chi_tieu']}) (khoản 3 Điều 34)."
     sai = [m for m, x in ung_vien.items() if (m in chon or x["dien_goi"]) and not core.xd_dung_ma(db, x)]
     if sai:
-        return f"KS08: kết quả xét duyệt sai mã kiểm tra ({', '.join(sai[:5])}); không chốt."
+        return f"KS08: kết quả xét duyệt của {', '.join(sai[:5])} bị sửa ngoài quy trình (sai mã kiểm tra); không chốt."
     return None
 
 
@@ -176,7 +176,7 @@ def lap_lenh(db, d, ds: list[str], so_lenh_thay: str | None = None) -> list[str]
     """Lập lệnh gọi nhập ngũ (MB09); dùng cho 04.02 và lệnh bổ sung 04.04 (so_lenh_thay, KS10)."""
     sai = _xd_sai_ma(db, d, ds)
     if sai:
-        flash(f"KS08: kết quả xét duyệt sai mã kiểm tra ({', '.join(sai[:5])}); không lập lệnh.", "loi")
+        flash(f"KS08: kết quả xét duyệt của {', '.join(sai[:5])} bị sửa ngoài quy trình (sai mã kiểm tra); không lập lệnh.", "loi")
         return []
     ngay_ky, tg = form_str("ngay_ky"), form_str("thoi_gian_co_mat")
     nguoi_ky, dia_diem = form_str("nguoi_ky") or NGUOI_KY, form_str("dia_diem") or DIA_DIEM
@@ -298,7 +298,7 @@ def _lenh_cho_bu(db, d):
 
 def _du_phong(db, d):
     return db.execute(
-        "SELECT x.ma_cd, c.ho_ten FROM XETDUYET x JOIN CONGDAN c ON c.ma_cd=x.ma_cd WHERE x.ma_dot=? "
+        "SELECT x.ma_cd, c.ho_ten, c.ngay_sinh FROM XETDUYET x JOIN CONGDAN c ON c.ma_cd=x.ma_cd WHERE x.ma_dot=? "
         "AND x.dien_goi='DU_PHONG' AND c.tinh_trang='DA_DK' AND NOT EXISTS (SELECT 1 FROM LENHGOI l "
         "WHERE l.ma_cd=x.ma_cd AND l.ma_dot=x.ma_dot) ORDER BY x.ma_cd", (d["ma_dot"],)).fetchall()
 
@@ -306,7 +306,7 @@ def _du_phong(db, d):
 def _bu_doi(db, d):
     thay, ma_cd = form_str("so_lenh_thay"), form_str("ma_cd")
     if thay not in {r["so_lenh"] for r in _lenh_cho_bu(db, d)}:
-        flash("KS10: chỉ bù đổi cho lệnh bị trả về (TRA_VE) chưa được bù.", "loi")
+        flash("KS10: chỉ bù đổi cho lệnh bị trả về và chưa được bù.", "loi")
         return
     if ma_cd not in {r["ma_cd"] for r in _du_phong(db, d)}:
         flash("KS10: chỉ bù bằng công dân diện dự phòng chưa có lệnh gọi.", "loi")

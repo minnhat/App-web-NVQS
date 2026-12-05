@@ -79,7 +79,7 @@
       {% endif %}
     {% endblock %}
     {% with msgs = get_flashed_messages(with_categories=true) %}
-      {% for cat, m in msgs %}<div class="msg {{ cat }}" role="{{ 'alert' if cat == 'loi' else 'status' }}">{{ m|lien_ket_ma }}</div>{% endfor %}
+      {% for cat, m in msgs %}<div class="msg {{ cat }}" role="{{ 'alert' if cat == 'loi' else 'status' }}"{% if m|ma_ks %} data-ks="{{ m|ma_ks }}"{% endif %}>{{ m|lien_ket_ma }}</div>{% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>

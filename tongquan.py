@@ -32,7 +32,7 @@ _BUOC = [
      "SELECT COUNT(*) FROM LENHGOI WHERE ma_dot=? AND kq_giao_nhan='DA_GIAO'", "đã giao quân"),
     (9, "Phúc tra sức khỏe, bù đổi", "Ghi kết quả phúc tra, bù đổi quân số", ("02.05", "04.04"),
      "SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND kq_phuc_tra IS NOT NULL", "đã phúc tra"),
-    (10, "Tổng kết, báo cáo", "Lập báo cáo MB08, MB10 cho hội nghị tổng kết", ("05.01", "05.02"), None, ""),
+    (10, "Tổng kết, báo cáo", "Lập báo cáo danh sách đủ điều kiện nhập ngũ và quân nhân đang tại ngũ cho hội nghị tổng kết", ("05.01", "05.02"), None, ""),
 ]
 _CN = {c.ma: c for c in rights.CHUC_NANG}
 

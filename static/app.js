@@ -141,6 +141,25 @@
     document.querySelectorAll("select.autosubmit").forEach(function (el) {
       el.addEventListener("change", function () { el.form.submit(); });
     });
+    // Nút có data-hoi: hỏi lại trước thao tác khó quay lui (khóa tài khoản, cấp lại mật khẩu…)
+    document.querySelectorAll("button[data-hoi]").forEach(function (nut) {
+      nut.addEventListener("click", function (e) {
+        if (!window.confirm(nut.getAttribute("data-hoi"))) { e.preventDefault(); }
+      });
+    });
+    // Form có data-canh-bao-roi (phân quyền): báo "có thay đổi chưa lưu" và hỏi khi rời trang
+    document.querySelectorAll("form[data-canh-bao-roi]").forEach(function (f) {
+      var trangThai = f.querySelector("[data-trang-thai-luu]");
+      var coDoi = false;
+      f.addEventListener("change", function () {
+        coDoi = true;
+        if (trangThai) { trangThai.textContent = "Có thay đổi chưa lưu"; trangThai.classList.add("co-doi"); }
+      });
+      f.addEventListener("submit", function () { coDoi = false; });
+      window.addEventListener("beforeunload", function (e) {
+        if (coDoi) { e.preventDefault(); e.returnValue = ""; }
+      });
+    });
     document.querySelectorAll("form.confirm").forEach(function (f) {
       f.addEventListener("submit", function (e) {
         if (!window.confirm(f.dataset.confirm || "Xác nhận thực hiện?")) { e.preventDefault(); e.stopImmediatePropagation(); }

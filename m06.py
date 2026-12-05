@@ -1,6 +1,7 @@
 """M06 – Quản trị (N4): 00.01 – 00.07 (KS01, KS02, KS04, KS06, KS08, KS13)."""
 from __future__ import annotations
 
+import json
 import re
 import secrets
 import sqlite3
@@ -11,7 +12,9 @@ from pathlib import Path
 from flask import Blueprint, current_app, flash, g, redirect, request, url_for
 
 import core
+import giaodien
 import rights
+import views
 from kiemsoat import form_str, get_db, log, need, page
 
 bp = Blueprint("m06", __name__, url_prefix="/quan-tri")
@@ -51,11 +54,13 @@ def _trang_tai_khoan(db, mk_tam):
     users = db.execute("SELECT n.*, h.ten_nhom FROM NGUOIDUNG n JOIN NHOMNGUOIDUNG h "
                        "ON h.ma_nhom=n.ma_nhom ORDER BY n.ma_nd").fetchall()
     nhom = db.execute("SELECT * FROM NHOMNGUOIDUNG ORDER BY ma_nhom").fetchall()
-    return page("m06/f0001.html", users=users, nhom=nhom, mk_tam=mk_tam)
+    return page("m06/f0001.html", users=users, nhom=nhom, mk_tam=mk_tam, mo_ta_vai_tro=MO_TA_VAI_TRO)
 
 
 def _them_tai_khoan(db):
     data = {k: form_str(k) for k in ("ma_nd", "ten_nd", "tendangnhap", "sdt", "chucvu", "ma_nhom")}
+    if not data["ma_nd"]:   # người dùng không cần biết mã nội bộ: tự sinh ND kế tiếp
+        data["ma_nd"] = core.next_id(db, "NGUOIDUNG", "ma_nd", "ND", 2)
     loi = []
     if not MA_ND_RE.fullmatch(data["ma_nd"]):
         loi.append("Mã người dùng dạng ND + chữ số (vd ND05).")
@@ -67,9 +72,10 @@ def _them_tai_khoan(db):
         loi.append("Thiếu tên hoặc chức vụ.")
     if not db.execute("SELECT 1 FROM NHOMNGUOIDUNG WHERE ma_nhom=?", (data["ma_nhom"],)).fetchone():
         loi.append("Nhóm người dùng không hợp lệ.")
-    if db.execute("SELECT 1 FROM NGUOIDUNG WHERE ma_nd=? OR tendangnhap=?",
-                  (data["ma_nd"], data["tendangnhap"])).fetchone():
-        loi.append("Mã người dùng hoặc tên đăng nhập đã tồn tại.")
+    if db.execute("SELECT 1 FROM NGUOIDUNG WHERE tendangnhap=?", (data["tendangnhap"],)).fetchone():
+        loi.append(f"Tên đăng nhập “{data['tendangnhap']}” đã có người dùng, hãy chọn tên khác.")
+    elif db.execute("SELECT 1 FROM NGUOIDUNG WHERE ma_nd=?", (data["ma_nd"],)).fetchone():
+        loi.append("Mã người dùng này đã có; để trống để hệ thống tự cấp.")
     if loi:
         for e in loi:
             flash(e, "loi")
@@ -81,7 +87,7 @@ def _them_tai_khoan(db):
     log("Thêm", "NGUOIDUNG", {"ma_nd": data["ma_nd"], "tendangnhap": data["tendangnhap"],
                               "ma_nhom": data["ma_nhom"]})
     db.commit()
-    return {"tendangnhap": data["tendangnhap"], "mat_khau": mk, "viec": "Đã thêm tài khoản"}
+    return {"tendangnhap": data["tendangnhap"], "ten_nd": data["ten_nd"], "mat_khau": mk, "viec": "Đã tạo tài khoản cho"}
 
 
 def _cap_nhat_tai_khoan(db, ma_nd: str, hanh_dong: str):
@@ -90,24 +96,24 @@ def _cap_nhat_tai_khoan(db, ma_nd: str, hanh_dong: str):
         flash("Không có người dùng này.", "loi")
         return None
     if hanh_dong == "khoa" and ma_nd == g.user["ma_nd"]:
-        flash("Không tự khóa tài khoản đang đăng nhập.", "loi")
+        flash("Bạn không thể tự khóa tài khoản mình đang dùng.", "loi")
         return None
     if hanh_dong == "khoa":
         db.execute("UPDATE NGUOIDUNG SET tinhtrang='Khóa' WHERE ma_nd=?", (ma_nd,))
         log("Sửa", "NGUOIDUNG", {"ma_nd": ma_nd, "tinhtrang_truoc": u["tinhtrang"], "tinhtrang_sau": "Khóa"})
-        flash(f"Đã khóa {u['tendangnhap']}.", "ok")
+        flash(f"Đã khóa tài khoản của {u['ten_nd']}. Người này không đăng nhập được cho đến khi mở lại.", "ok")
     elif hanh_dong == "mo":
         db.execute("UPDATE NGUOIDUNG SET tinhtrang='Hoạt động', solansai=0, tg_khoa=NULL WHERE ma_nd=?", (ma_nd,))
         log("Sửa", "NGUOIDUNG", {"ma_nd": ma_nd, "tinhtrang_truoc": u["tinhtrang"], "tinhtrang_sau": "Hoạt động",
                                  "solansai_truoc": u["solansai"], "solansai_sau": 0})
-        flash(f"Đã mở {u['tendangnhap']}.", "ok")
+        flash(f"Đã mở lại tài khoản của {u['ten_nd']}.", "ok")
     else:
         mk = _mat_khau_tam()
         db.execute("UPDATE NGUOIDUNG SET matkhau=?, ngaydoimk=NULL, solansai=0, tg_khoa=NULL WHERE ma_nd=?",
                    (core.hash_pw(mk), ma_nd))
         log("Sửa", "NGUOIDUNG", {"ma_nd": ma_nd, "noi_dung": "Đặt lại mật khẩu, bắt đổi ở lần đăng nhập sau"})
         db.commit()
-        return {"tendangnhap": u["tendangnhap"], "mat_khau": mk, "viec": "Đã đặt lại mật khẩu"}
+        return {"tendangnhap": u["tendangnhap"], "ten_nd": u["ten_nd"], "mat_khau": mk, "viec": "Đã đặt lại mật khẩu cho"}
     db.commit()
     return None
 
@@ -118,6 +124,8 @@ def _cap_nhat_tai_khoan(db, ma_nd: str, hanh_dong: str):
 def f0002():
     db = get_db()
     nhom = db.execute("SELECT * FROM NHOMNGUOIDUNG ORDER BY ma_nhom").fetchall()
+    if request.method == "POST" and form_str("hanh_dong") == "luu":
+        return _luu_vai_tro(db, form_str("ma_nhom"), set(request.form.getlist("quyen")))
     if request.method == "POST":
         ma_nhom, ma_quyen = form_str("ma_nhom"), form_str("ma_quyen")
         ton_tai = (db.execute("SELECT 1 FROM NHOMNGUOIDUNG WHERE ma_nhom=?", (ma_nhom,)).fetchone()
@@ -125,7 +133,7 @@ def f0002():
         if not ton_tai:
             flash("Nhóm hoặc quyền không hợp lệ.", "loi")
         elif ma_nhom == g.user["ma_nhom"] and ma_quyen == rights.ma_quyen("00.02"):
-            flash("Không thu hồi quyền phân quyền của chính nhóm đang dùng (tránh khóa hệ thống).", "loi")
+            flash(TU_KHOA_PHAN_QUYEN, "loi")
         else:
             co = db.execute("SELECT 1 FROM PHANQUYEN WHERE ma_nhom=? AND ma_quyen=?", (ma_nhom, ma_quyen)).fetchone()
             if co:
@@ -135,11 +143,66 @@ def f0002():
             log("Sửa", "PHANQUYEN", {"ma_nhom": ma_nhom, "ma_quyen": ma_quyen,
                                      "truoc": "A" if co else "nA", "sau": "nA" if co else "A"})
             db.commit()
-            flash(f"{ma_nhom} – {ma_quyen}: {'thu hồi (nA)' if co else 'cấp (A)'}.", "ok")
-        return redirect(url_for("m06.f0002"))
+            ten_nhom = db.execute("SELECT ten_nhom FROM NHOMNGUOIDUNG WHERE ma_nhom=?", (ma_nhom,)).fetchone()[0]
+            ten_cn = next((c.ten for c in rights.CHUC_NANG if c.ma_quyen == ma_quyen), "Tra cứu hồ sơ công dân")
+            flash(f"Đã {'tắt' if co else 'bật'} “{ten_cn}” cho vai trò {ten_nhom}.", "ok")
+        return redirect(url_for("m06.f0002", nhom=ma_nhom))
     quyen = db.execute("SELECT * FROM QUYEN ORDER BY CASE WHEN ma_quyen='QHS' THEN 1 ELSE 0 END, ma_quyen").fetchall()
     cap = {(r["ma_nhom"], r["ma_quyen"]) for r in db.execute("SELECT * FROM PHANQUYEN")}
-    return page("m06/f0002.html", nhom=nhom, quyen=quyen, cap=cap)
+    ma_nhom = request.args.get("nhom", "")
+    chon = next((n for n in nhom if n["ma_nhom"] == ma_nhom), nhom[0] if nhom else None)
+    return page("m06/f0002.html", nhom=nhom, chon=chon, cap=cap, nhom_quyen=_nhom_quyen(quyen),
+                so_cap={n["ma_nhom"]: sum(1 for c in cap if c[0] == n["ma_nhom"]) for n in nhom}, tong=len(quyen),
+                mo_ta=MO_TA_VAI_TRO, khoa_qp=rights.ma_quyen("00.02") if chon and chon["ma_nhom"] == g.user["ma_nhom"] else "")
+
+
+TU_KHOA_PHAN_QUYEN = "Không tắt được “Phân quyền cho nhóm” của chính vai trò bạn đang dùng – bạn sẽ tự khóa mình khỏi trang này."
+MO_TA_VAI_TRO = {
+    "N1": "Lập danh sách, giấy triệu tập, hồ sơ đăng ký, lệnh gọi nhập ngũ và báo cáo",
+    "N2": "Xét đề nghị tạm hoãn, miễn; xác minh chính trị; xét duyệt và thông qua danh sách",
+    "N3": "Ghi kết quả sơ tuyển, khám và phúc tra sức khỏe",
+    "N4": "Quản lý tài khoản, phân quyền, nhật ký, danh mục, sao lưu",
+}
+
+
+def _nhom_quyen(quyen) -> list[dict]:
+    """Quyền chia theo phân hệ để hiển thị: [{ma_nhom_cn, ten, ds: [{ma_quyen, ten}]}]; tra cứu hồ sơ ở nhóm "Chung"."""
+    theo_quyen = {c.ma_quyen: c for c in rights.CHUC_NANG}
+    nhom: dict[str, dict] = {}
+    for q in quyen:
+        cn = theo_quyen.get(q["ma_quyen"])
+        khoa = cn.nhom_cn if cn else "zz"
+        muc = nhom.setdefault(khoa, {"ma_nhom_cn": khoa if cn else "", "ten": giaodien.ten_nhom(khoa) if cn else "Chung",
+                                     "ds": []})
+        muc["ds"].append({"ma_quyen": q["ma_quyen"], "ten": cn.ten if cn else q["ten_quyen"]})
+    return [nhom[k] for k in sorted(nhom, key=lambda k: ("1" if k == "00" else "0") + k)]
+
+
+def _luu_vai_tro(db, ma_nhom: str, chon: set[str]):
+    """Lưu toàn bộ chức năng của một vai trò: so với hiện tại, thêm/bớt phần khác, ghi nhật ký từng thay đổi."""
+    if not db.execute("SELECT 1 FROM NHOMNGUOIDUNG WHERE ma_nhom=?", (ma_nhom,)).fetchone():
+        flash("Vai trò không hợp lệ.", "loi")
+        return redirect(url_for("m06.f0002"))
+    hop_le = {r[0] for r in db.execute("SELECT ma_quyen FROM QUYEN")}
+    chon &= hop_le
+    hien = {r[0] for r in db.execute("SELECT ma_quyen FROM PHANQUYEN WHERE ma_nhom=?", (ma_nhom,))}
+    qp = rights.ma_quyen("00.02")
+    if ma_nhom == g.user["ma_nhom"] and qp in hien and qp not in chon:
+        flash(TU_KHOA_PHAN_QUYEN, "loi")
+        chon.add(qp)
+    them, bot = sorted(chon - hien), sorted(hien - chon)
+    for q in them:
+        db.execute("INSERT INTO PHANQUYEN VALUES (?,?)", (ma_nhom, q))
+        log("Sửa", "PHANQUYEN", {"ma_nhom": ma_nhom, "ma_quyen": q, "truoc": "nA", "sau": "A"})
+    for q in bot:
+        db.execute("DELETE FROM PHANQUYEN WHERE ma_nhom=? AND ma_quyen=?", (ma_nhom, q))
+        log("Sửa", "PHANQUYEN", {"ma_nhom": ma_nhom, "ma_quyen": q, "truoc": "A", "sau": "nA"})
+    db.commit()
+    if them or bot:
+        flash(f"Đã lưu: bật {len(them)}, tắt {len(bot)} chức năng. Người dùng thấy thay đổi ở lần mở trang kế tiếp.", "ok")
+    else:
+        flash("Không có thay đổi nào.", "canh")
+    return redirect(url_for("m06.f0002", nhom=ma_nhom))
 
 
 # ---------------------------------------------------------------- 00.03
@@ -173,8 +236,116 @@ def f0004():
     if bang:
         sql += " AND h.bang_tacdong = ?"
         params.append(bang.upper())
-    rows = get_db().execute(sql + f" ORDER BY h.ma_hoatdong DESC LIMIT {GIOI_HAN_NHAT_KY}", params).fetchall()
-    return page("m06/f0004.html", rows=rows, hd=hd, bang=bang, ds_hanh_dong=HANH_DONG)
+    db = get_db()
+    rows = db.execute(sql + f" ORDER BY h.ma_hoatdong DESC LIMIT {GIOI_HAN_NHAT_KY}", params).fetchall()
+    ten = _bang_ten(db)
+    muc = [{"ngay": r["tg_thuchien"][:10], "gio": r["tg_thuchien"][11:16], "nguoi": r["ten_nd"], "hanh_dong": r["hanhdong"],
+            "doi_tuong": ", ".join(TEN_BANG.get(b, b.title()) for b in r["bang_tacdong"].split(",")),
+            "chi_tiet": _chi_tiet(r["noidung"], ten)} for r in rows]
+    co_bang = [b for (b,) in db.execute("SELECT DISTINCT bang_tacdong FROM NHATKY_HOATDONG ORDER BY 1")]
+    return page("m06/f0004.html", muc=muc, hd=hd, bang=bang.upper(), ds_hanh_dong=HANH_DONG,
+                ds_bang=[(b, ", ".join(TEN_BANG.get(x, x.title()) for x in b.split(","))) for b in co_bang])
+
+
+# Nhật ký lưu khóa kỹ thuật (đúng KS04); khi hiển thị đổi sang lời cho người đọc
+TEN_BANG = {
+    "THON": "Thôn, tổ dân phố", "DOTTUYENQUAN": "Đợt tuyển quân", "TRUONGHOP": "Trường hợp miễn, tạm hoãn",
+    "CHITIEUSK": "Chỉ tiêu sức khỏe", "CONGDAN": "Hồ sơ công dân", "GIAYTRIEUTAP": "Giấy triệu tập", "LYLICH": "Lý lịch",
+    "CT_LYLICH": "Thân nhân trong lý lịch", "GIAYCHUNGNHAN": "Giấy chứng nhận đăng ký", "BIENDONG": "Biến động",
+    "DONTAMHOAN": "Đơn xin tạm hoãn", "DONTINHNGUYEN": "Đơn tình nguyện", "PHIEUSUCKHOE": "Phiếu sức khỏe",
+    "CT_PHIEUSUCKHOE": "Điểm khám sức khỏe", "XETDUYET": "Kết quả xét duyệt", "LENHGOI": "Lệnh gọi nhập ngũ",
+    "NGUOIDUNG": "Tài khoản người dùng", "PHANQUYEN": "Phân quyền", "NHATKY_DANGNHAP": "Nhật ký đăng nhập",
+    "NHATKY_HOATDONG": "Nhật ký hoạt động", "DOICHIEU": "Đối chiếu dân cư", "CANHBAO": "Cảnh báo",
+    "XACMINH": "Xác minh tại địa bàn", "CSDL": "Toàn bộ dữ liệu",
+}
+NHAN_KHOA = {
+    "ma_cd": "Công dân", "ma_nd": "Người dùng", "ma_nhom": "Vai trò", "ma_quyen": "Chức năng", "ma_dot": "Đợt",
+    "dot_nhap": "Đợt", "phuc_tra_dot": "Đợt phúc tra", "truoc": "Trước", "sau": "Sau", "thay_doi": "Thay đổi",
+    "tinhtrang_truoc": "Trước", "tinhtrang_sau": "Sau", "tinh_trang": "Tình trạng", "trang_thai": "Trạng thái",
+    "noi_dung": "Nội dung", "tep": "Tệp", "ban_an_toan": "Bản lưu trước khi phục hồi", "so_giay": "Số giấy",
+    "so_lenh": "Số lệnh", "so_lenh_thay": "Thay cho lệnh", "so_gcn": "Số giấy chứng nhận", "mau": "Mẫu",
+    "ten_thon": "Tên thôn", "ten_ctsk": "Chỉ tiêu", "tendangnhap": "Tên đăng nhập", "so_than_nhan": "Số thân nhân",
+    "so_phieu": "Số phiếu", "so_ket_qua": "Số kết quả", "so_dong": "Số dòng", "so_cong_dan": "Số công dân",
+    "so_cccd": "Số CCCD", "sai_ma": "Hồ sơ bị sửa trái phép", "kiem_tra": "Đã kiểm tra", "moi": "Cảnh báo mới",
+    "tu_dong": "Tự động", "ngay_bd": "Ngày", "loai_giay": "Loại giấy", "loai_cb": "Loại cảnh báo",
+    "loai_bd": "Loại biến động", "han_xm": "Hạn", "giay_to_kem": "Giấy tờ kèm", "dua_ra_khoi_ds": "Đưa ra khỏi danh sách",
+    "du_dieu_kien": "Đủ điều kiện", "dong_loi": "Dòng lỗi", "diem": "Điểm", "da_xet": "Đã xét", "cuoi_ky": "Cuối kỳ",
+    "bo_qua": "Bỏ qua", "solansai_truoc": "Số lần sai trước", "solansai_sau": "Số lần sai sau",
+    "ma_thon": "Thôn", "ma_th": "Trường hợp", "can_cu": "Căn cứ", "ly_do": "Lý do", "so_bc": "Số báo cáo",
+    "tt_xet_duyet": "Trạng thái xét duyệt", "ly_do_khong_du": "Lý do không đủ", "dien_goi": "Diện gọi",
+    "de_nghi_hd": "Đề nghị của Hội đồng", "tt_tam_hoan": "Tạm hoãn, miễn", "so_qd_th_mien": "Số quyết định",
+    "kl_chinh_tri": "Kết luận chính trị", "nhan_xet_xa": "Nhận xét mục IV", "nguoi_nhan_xet": "Người ký nhận xét",
+    "ngay_nhan_xet": "Ngày nhận xét", "kl_so_tuyen": "Kết luận sơ tuyển", "tien_su_gd": "Tiền sử gia đình",
+    "tien_su_bt": "Tiền sử bản thân", "chieu_cao": "Chiều cao", "can_nang": "Cân nặng", "phan_loai_sk": "Loại sức khỏe",
+    "ngay_ket_luan": "Ngày kết luận", "da_chot": "Đã chốt", "co_mat": "Có mặt", "kq_giao_nhan": "Kết quả giao nhận",
+    "kq_phuc_tra": "Kết quả phúc tra", "don_vi_nhan": "Đơn vị nhận", "chi_tieu": "Chỉ tiêu",
+    "so_qd_chi_tieu": "Số quyết định chỉ tiêu", "ngay_kham_tu": "Khám từ ngày", "ngay_kham_den": "Khám đến ngày",
+    "ngay_giao_quan": "Ngày giao quân", "thoi_gian_co_mat": "Thời gian có mặt", "ngay_ky": "Ngày ký",
+    "ket_qua_xm": "Kết quả xác minh", "noi_dung_xm": "Nội dung xác minh", "nguoi_thuc_hien": "Người thực hiện",
+    "ho_ten": "Họ tên", "ngay_sinh": "Ngày sinh", "noi_di_den": "Nơi đi, đến", "tinhtrang": "Tình trạng",
+}
+GIA_TRI = {"A": "Được dùng", "nA": "Không được dùng"}
+SO_MUC_TOI_DA = 6
+
+
+def _bang_ten(db) -> dict:
+    """Tên người cho các mã trong nhật ký: công dân, người dùng, vai trò, chức năng."""
+    ten = {r[0]: r[1] for r in db.execute("SELECT ma_cd, ho_ten FROM CONGDAN")}
+    ten.update({r[0]: r[1] for r in db.execute("SELECT ma_nd, ten_nd FROM NGUOIDUNG")})
+    ten.update({r[0]: r[1] for r in db.execute("SELECT ma_nhom, ten_nhom FROM NHOMNGUOIDUNG")})
+    ten.update({c.ma_quyen: c.ten for c in rights.CHUC_NANG})
+    ten.update({r[0]: r[1] for r in db.execute("SELECT ma_thon, ten_thon FROM THON")})
+    ten.update({r[0]: f"{r[1]} – {r[2]}" for r in db.execute("SELECT ma_th, can_cu, noi_dung FROM TRUONGHOP")})
+    ten[rights.QHS] = "Tra cứu hồ sơ công dân"
+    return ten
+
+
+def _nhan_khoa(k: str) -> str | None:
+    """Nhãn bằng lời của một khóa trong nhật ký; mã định danh nội bộ (ma_xd, ma_phieu…) không có nhãn thì ẩn."""
+    if k in NHAN_KHOA:
+        return NHAN_KHOA[k]
+    if k.isupper():  # loại cảnh báo, trạng thái: CHUA_DK, TRA_VE…
+        return views.NHAN.get(k, k)
+    if k.startswith("ma_"):
+        return None
+    return k.replace("_", " ").capitalize()
+
+
+def _gia_tri(v, ten: dict) -> str:
+    if isinstance(v, dict):
+        if set(v) == {"truoc", "sau"}:  # giá trị trước, sau một thay đổi
+            return f"{_gia_tri(v['truoc'], ten)} → {_gia_tri(v['sau'], ten)}"
+        return ", ".join(f"{_nhan_khoa(k)}: {_gia_tri(x, ten)}" for k, x in v.items() if _nhan_khoa(k))
+    if isinstance(v, bool):
+        return "Có" if v else "Không"
+    if isinstance(v, str) and v in GIA_TRI:  # chỉ khớp chuỗi: tránh 1 == True biến số đếm thành "Có"
+        return GIA_TRI[v]
+    if v is None:
+        return "trống"
+    if isinstance(v, list):
+        ds = [_gia_tri(x, ten) for x in v]
+        return ", ".join(ds[:SO_MUC_TOI_DA]) + (f" và {len(ds) - SO_MUC_TOI_DA} mục khác" if len(ds) > SO_MUC_TOI_DA else "") if ds else "không có"
+    v = str(v)
+    if re.fullmatch(r"DOT\d{4}", v):
+        return "Đợt " + v[3:]
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+        return views.f_ngay(v)
+    return ten.get(v) or views.NHAN.get(v) or views.TINH_TRANG.get(v) or v
+
+
+def _chi_tiet(noidung: str, ten: dict) -> list[tuple[str, str]]:
+    """Nội dung nhật ký (JSON) → các cặp (nhãn, giá trị) bằng lời; mã nội bộ không có nhãn thì bỏ qua."""
+    try:
+        du_lieu = json.loads(noidung)
+    except (TypeError, ValueError):
+        # nhật ký dài bị cắt ở MAX_NOIDUNG ký tự nên không còn đọc được: không hiện chuỗi thô
+        return [("Chi tiết", "Nội dung quá dài, hệ thống chỉ lưu một phần")] if noidung else []
+    if not isinstance(du_lieu, dict):
+        return [("Nội dung", _gia_tri(du_lieu, ten))]
+    if "truoc" in du_lieu and "sau" in du_lieu:  # một thay đổi phẳng → "Thay đổi: trước → sau"
+        thay_doi = {"truoc": du_lieu["truoc"], "sau": du_lieu["sau"]}
+        du_lieu = {**{k: v for k, v in du_lieu.items() if k not in thay_doi}, "thay_doi": thay_doi}
+    return [(_nhan_khoa(k), _gia_tri(v, ten)) for k, v in du_lieu.items() if _nhan_khoa(k) and v not in (None, "")]
 
 
 # ---------------------------------------------------------------- 00.05
@@ -188,7 +359,7 @@ def f0005():
             _them_danh_muc(db, loai)
         except sqlite3.IntegrityError:
             db.rollback()
-            flash("Mã hoặc tên đã tồn tại, hoặc giá trị không hợp lệ.", "loi")
+            flash("Mục này đã tồn tại trong danh mục.", "loi")
         return redirect(url_for("m06.f0005"))
     return page("m06/f0005.html",
                 thon=db.execute("SELECT t.*, (SELECT COUNT(*) FROM CONGDAN c WHERE c.ma_thon=t.ma_thon) so_cd "
@@ -216,8 +387,13 @@ def _them_danh_muc(db, loai: str):
         log("Thêm", "CHITIEUSK", {"ma_ctsk": ma, "ten_ctsk": ten})
     elif loai == "th":
         data = {k: form_str(k) for k in ("ma_th", "loai_th", "can_cu", "noi_dung")}
+        if data["loai_th"] not in TIEN_TO_TH:
+            flash("Loại trường hợp không hợp lệ.", "loi")
+            return
+        if not data["ma_th"]:   # mã nội bộ tự sinh theo loại, người dùng không phải nghĩ ra
+            data["ma_th"] = _ma_th_moi(db, data["loai_th"])
         if not (re.fullmatch(r"[A-Z0-9_]{2,10}", data["ma_th"]) and data["can_cu"] and data["noi_dung"]):
-            flash("Mã trường hợp (chữ hoa, số, _; tối đa 10), căn cứ, nội dung là bắt buộc.", "loi")
+            flash("Cần nhập căn cứ pháp lý và nội dung của trường hợp.", "loi")
             return
         db.execute("INSERT INTO TRUONGHOP VALUES (?,?,?,?)",
                    (data["ma_th"], data["loai_th"], data["can_cu"], data["noi_dung"]))
@@ -227,6 +403,15 @@ def _them_danh_muc(db, loai: str):
         return
     db.commit()
     flash("Đã thêm vào danh mục.", "ok")
+
+
+TIEN_TO_TH = {"KHONG_DK": "KDK", "MIEN_DK": "MDK", "TAM_HOAN": "TH", "MIEN_GOI": "MG"}
+
+
+def _ma_th_moi(db, loai: str) -> str:
+    tien_to = TIEN_TO_TH[loai]
+    co = {r[0] for r in db.execute("SELECT ma_th FROM TRUONGHOP")}
+    return next(m for m in (f"{tien_to}_{i:02d}" for i in range(1, 1000)) if m not in co)
 
 
 # ---------------------------------------------------------------- 00.06
@@ -252,11 +437,11 @@ def f0006():
             return redirect(url_for("m06.f0006"))
         log("Sao lưu", "CSDL", {"tep": ten})
         db.commit()
-        flash(f"Đã sao lưu: {ten}", "ok")
+        flash("Đã sao lưu toàn bộ dữ liệu. Bản sao lưu mới nằm đầu danh sách.", "ok")
         return redirect(url_for("m06.f0006"))
     teps = sorted((p for p in thu_muc.glob("nvqs_*.db") if BACKUP_RE.fullmatch(p.name)), reverse=True)
     ds = [{"ten": p.name, "kb": p.stat().st_size // 1024,
-           "tg": datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")} for p in teps]
+           "tg": datetime.fromtimestamp(p.stat().st_mtime).strftime("%H:%M ngày %d/%m/%Y")} for p in teps]
     return page("m06/f0006.html", ds=ds, thu_muc=thu_muc)
 
 
@@ -311,7 +496,7 @@ def _phuc_hoi(db, thu_muc: Path, ten: str):
     if db.execute("SELECT 1 FROM NGUOIDUNG WHERE ma_nd=?", (ma_nd,)).fetchone():
         log("Phục hồi", "CSDL", {"tep": ten, "ban_an_toan": an_toan})
         db.commit()
-    flash(f"Đã phục hồi dữ liệu từ {ten}. Dữ liệu trước khi phục hồi lưu ở {an_toan}.", "ok")
+    flash("Đã phục hồi dữ liệu. Dữ liệu ngay trước khi phục hồi cũng được tự sao lưu – có thể quay lại nếu cần.", "ok")
     return redirect(url_for("m06.f0006"))
 
 
@@ -345,4 +530,6 @@ def f0007():
     tong, sai = kiem_tra_toan_ven(db)
     log("Kiểm tra", "PHIEUSUCKHOE,XETDUYET", {"kiem_tra": tong, "sai_ma": [s["ma"] for s in sai]})
     db.commit()
-    return page("m06/f0007.html", tong=tong, sai=sai)
+    ten = {r[0]: r[1] for r in db.execute("SELECT ma_cd, ho_ten FROM CONGDAN")}
+    sai_hien = [{**s, "ho_ten": ten.get(s["ma_cd"], ""), "loai": TEN_BANG.get(s["bang"], s["bang"])} for s in sai]
+    return page("m06/f0007.html", tong=tong, sai=sai_hien)

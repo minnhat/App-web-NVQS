@@ -52,7 +52,7 @@ def test_02_01_ghi_chi_tieu(as_user, conn):
                                     ({"ngay_giao_quan": "2026-12-01"}, "sau thời gian khám")])
 def test_02_01_chi_tieu_sai(as_user, conn, kw, loi):
     r = post(as_user("N1"), "/suc-khoe/0201", _chi_tieu(**kw), token_url=_tok("/suc-khoe/0201"))
-    assert loi in r.get_data(as_text=True)
+    assert loi in r.get_data(as_text=True).lower()
     assert conn.execute("SELECT chi_tieu FROM DOTTUYENQUAN WHERE ma_dot=?", (DOT,)).fetchone()[0] == 12
 
 
@@ -172,7 +172,7 @@ def _ket_qua(c, ma_phieu, diem=(2, 1, 3, 1, 1, 2, 1, 1), **kw):
 def test_02_04_luu_ket_qua_phan_loai_diem_lon_nhat(as_user, conn):
     ma = _phieu_chua_kq(conn)
     r = _ket_qua(as_user("N3"), ma)
-    assert "phân loại 3" in r.get_data(as_text=True)
+    assert "sức khỏe loại 3" in r.get_data(as_text=True)
     p = conn.execute("SELECT * FROM PHIEUSUCKHOE WHERE ma_phieu=?", (ma,)).fetchone()
     assert p["phan_loai_sk"] == 3 and p["chieu_cao"] == 170 and p["da_chot"] == 0
     assert conn.execute("SELECT COUNT(*) FROM CT_PHIEUSUCKHOE WHERE ma_phieu=?", (ma,)).fetchone()[0] == 8
@@ -188,7 +188,7 @@ def test_02_04_luu_ket_qua_phan_loai_diem_lon_nhat(as_user, conn):
 def test_ks03_02_04_gia_tri_sai(as_user, conn, kw, loi):
     ma = _phieu_chua_kq(conn)
     r = _ket_qua(as_user("N3"), ma, **kw)
-    assert loi in r.get_data(as_text=True)
+    assert loi in r.get_data(as_text=True).lower()
     assert conn.execute("SELECT phan_loai_sk FROM PHIEUSUCKHOE WHERE ma_phieu=?", (ma,)).fetchone()[0] is None
 
 
@@ -317,7 +317,7 @@ def test_02_02_tien_su_qua_dai(as_user, conn):
 
 
 def test_02_04_vong_nguc_sai(as_user, conn):
-    assert "vòng ngực" in _ket_qua(as_user("N3"), _phieu_chua_kq(conn), vong_nguc="-5").get_data(as_text=True)
+    assert "vòng ngực" in _ket_qua(as_user("N3"), _phieu_chua_kq(conn), vong_nguc="-5").get_data(as_text=True).lower()
 
 
 def test_02_05_khong_phuc_tra_dot_cu(as_user, conn):

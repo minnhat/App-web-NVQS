@@ -1,31 +1,35 @@
 {% extends "base.html" %}
-{% block sub %}Danh mục thôn (B01), chỉ tiêu sức khỏe (B04), trường hợp miễn, tạm hoãn (B03){% endblock %}
+{% block sub %}Các danh sách dùng chung khi nhập liệu: thôn, tổ dân phố; chỉ tiêu khám sức khỏe; các trường hợp miễn, tạm hoãn theo luật.{% endblock %}
 {% block content %}
 <div class="grid2">
-<div class="card"><b>Thôn, tổ dân phố (B01)</b>
-  <table><tr><th>Mã</th><th>Tên</th><th>Số công dân</th></tr>
-  {% for t in thon %}<tr><td>{{ t.ma_thon }}</td><td>{{ t.ten_thon }}</td><td>{{ t.so_cd }}</td></tr>{% endfor %}</table>
-  <form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="loai" value="thon"><label>Tên <input name="ten_thon" required maxlength="100"></label>
-    <button class="btn small">Thêm thôn</button></form>
+<section class="card">
+  <h2 class="card-title">{{ ic('home') }} Thôn, tổ dân phố <span class="count-pill">{{ thon|length }}</span></h2>
+  <ul class="list-rows">{% for t in thon %}<li data-ma="{{ t.ma_thon }}"><span>{{ t.ten_thon }}</span><span class="muted">{{ t.so_cd }} công dân</span></li>{% endfor %}</ul>
+  <form method="post" class="inline add-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="loai" value="thon"><label class="grow">Thêm thôn <input name="ten_thon" required maxlength="100" placeholder="Tên thôn hoặc tổ dân phố"></label>
+    <button class="btn small">Thêm</button></form>
+</section>
+<section class="card">
+  <h2 class="card-title">{{ ic('suckhoe') }} Chỉ tiêu khám sức khỏe <span class="count-pill">{{ ctsk|length }}</span></h2>
+  <ul class="list-rows">{% for t in ctsk %}<li data-ma="{{ t.ma_ctsk }}"><span>{{ t.ten_ctsk }}</span></li>{% endfor %}</ul>
+  <form method="post" class="inline add-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="loai" value="ctsk"><label class="grow">Thêm chỉ tiêu <input name="ten_ctsk" required maxlength="60" placeholder="Ví dụ: Răng – hàm – mặt"></label>
+    <button class="btn small">Thêm</button></form>
+</section>
 </div>
-<div class="card"><b>Chỉ tiêu sức khỏe (B04)</b>
-  <table><tr><th>Mã</th><th>Tên</th></tr>
-  {% for t in ctsk %}<tr><td>{{ t.ma_ctsk }}</td><td>{{ t.ten_ctsk }}</td></tr>{% endfor %}</table>
-  <form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="loai" value="ctsk"><label>Tên <input name="ten_ctsk" required maxlength="60"></label>
-    <button class="btn small">Thêm chỉ tiêu</button></form>
-</div>
-</div>
-<div class="card"><b>Trường hợp không được đăng ký, miễn đăng ký, tạm hoãn, miễn gọi (B03)</b>
-  <table><tr><th>Mã</th><th>Loại</th><th>Căn cứ</th><th>Nội dung</th></tr>
-  {% for t in th %}<tr><td>{{ t.ma_th }}</td><td>{{ t.loai_th|nhan }}</td><td>{{ t.can_cu }}</td><td>{{ t.noi_dung }}</td></tr>{% endfor %}</table>
-  <form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="loai" value="th">
-    <label>Mã <input name="ma_th" required maxlength="10" size="8"></label>
-    <label>Loại <select name="loai_th">{% for k in ['KHONG_DK','MIEN_DK','TAM_HOAN','MIEN_GOI'] %}<option value="{{ k }}">{{ k|nhan }}</option>{% endfor %}</select></label>
-    <label>Căn cứ <input name="can_cu" required maxlength="60"></label>
-    <label>Nội dung <input name="noi_dung" required maxlength="300" size="40"></label>
-    <button class="btn small">Thêm trường hợp</button></form>
-</div>
+<section class="card">
+  <h2 class="card-title">{{ ic('xetduyet') }} Trường hợp không đăng ký, miễn, tạm hoãn <span class="count-pill">{{ th|length }}</span></h2>
+  {% for loai, ds in th|groupby('loai_th') %}
+  <h3 class="sub-title">{{ loai|nhan }}</h3>
+  <ul class="list-rows">{% for t in ds %}<li data-ma="{{ t.ma_th }}"><span>{{ t.noi_dung }}</span><span class="muted">{{ t.can_cu }}</span></li>{% endfor %}</ul>
+  {% endfor %}
+  <details class="add-panel"><summary>+ Thêm trường hợp</summary>
+    <form method="post" class="grid2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="loai" value="th">
+      <label>Thuộc loại <select name="loai_th">{% for k in ['KHONG_DK','MIEN_DK','TAM_HOAN','MIEN_GOI'] %}<option value="{{ k }}">{{ k|nhan }}</option>{% endfor %}</select></label>
+      <label>Căn cứ pháp lý <input name="can_cu" required maxlength="60" placeholder="Ví dụ: Điểm a khoản 1 Điều 41"></label>
+      <label class="full">Nội dung <input name="noi_dung" required maxlength="300" placeholder="Mô tả trường hợp như trong luật"></label>
+      <div class="form-actions"><button class="btn small">Thêm vào danh mục</button></div>
+    </form></details>
+</section>
 {% endblock %}

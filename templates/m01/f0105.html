@@ -4,7 +4,7 @@
 <form method="get" class="card round-picker">
   <label for="chon-dot">Đợt tuyển quân</label>
   <select id="chon-dot" name="dot" class="autosubmit">{% for x in dots %}
-    <option value="{{ x.ma_dot }}"{% if d and x.ma_dot == d.ma_dot %} selected{% endif %}>Đợt {{ x.nam_tuyen_quan }} ({{ x.ma_dot }}) · giao quân {{ x.ngay_giao_quan|ngay }}</option>{% endfor %}</select>
+    <option value="{{ x.ma_dot }}"{% if d and x.ma_dot == d.ma_dot %} selected{% endif %}>Đợt {{ x.nam_tuyen_quan }} · giao quân {{ x.ngay_giao_quan|ngay }}</option>{% endfor %}</select>
   <noscript><button class="btn small sec">Xem</button></noscript>
 </form>
 {% if d %}<div class="stats">
@@ -13,9 +13,9 @@
 </div>{% endif %}
 {% if d %}
 <table>
-  <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th class="num">Tuổi</th><th>Trình độ</th><th>Tình trạng</th><th>Biến động</th><th>Trong độ tuổi gọi</th></tr>
+  <tr><th>Họ tên</th><th>Ngày sinh</th><th class="num">Tuổi</th><th>Trình độ</th><th>Tình trạng</th><th>Biến động</th><th>Trong độ tuổi gọi</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_cd }}</td><td><b>{{ r.ho_ten }}</b></td><td>{{ r.ngay_sinh|ngay }}</td><td class="num">{{ r.tuoi }}</td>
+  <tr><td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_sinh|ngay }}</td><td class="num">{{ r.tuoi }}</td>
     <td>{{ r.trinh_do_vh or '' }}</td><td>{{ r.tinh_trang|tt }}</td><td>{{ r.bd|nhan if r.bd else '' }}</td>
     <td class="center">{% if r.trong_tuoi %}<span class="badge ok">Có</span>{% else %}<span class="badge err">Không</span>{% endif %}</td></tr>
   {% endfor %}

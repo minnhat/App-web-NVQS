@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block sub %}Giấy triệu tập khám sức khỏe (MB02) cho người đạt sơ tuyển, không tạm hoãn, miễn; giao trước 15 ngày (khoản 3 Điều 40){% endblock %}
+{% block sub %}Lập giấy gọi khám sức khỏe cho người đạt sơ tuyển. Giấy phải giao trước ngày khám ít nhất 15 ngày (khoản 3 Điều 40).{% endblock %}
 {% block content %}
 {% include "_chon_dot.html" %}
 {% if hien_tai %}
@@ -7,10 +7,10 @@
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
   <table>
-    <tr><th class="center"><input type="checkbox" data-check-all="ma_cd" aria-label="Chọn tất cả" checked></th><th>Công dân</th><th>Ngày sinh</th><th>Phiếu sức khỏe</th></tr>
+    <tr><th class="center"><input type="checkbox" data-check-all="ma_cd" aria-label="Chọn tất cả" checked></th><th>Công dân</th><th>Ngày sinh</th><th>Sơ tuyển</th></tr>
     {% for r in nguon %}
     <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked aria-label="Chọn {{ r.ho_ten }}"></td>
-      <td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ma_phieu }}</td></tr>
+      <td>{{ the_cd(r.ho_ten, r.ma_cd) }}</td><td>{{ r.ngay_sinh|ngay }}</td><td data-ma="{{ r.ma_phieu }}"><span class="badge ok">Đạt</span></td></tr>
     {% else %}<tr><td colspan="4" class="muted">Không còn người đạt sơ tuyển chưa có giấy triệu tập khám.</td></tr>{% endfor %}
   </table>
   {% if nguon %}
@@ -22,7 +22,7 @@
       <label>Thời gian có mặt ({{ d.ngay_kham_tu|ngay }} – {{ d.ngay_kham_den|ngay }}) <input type="datetime-local" name="thoi_gian_co_mat" required></label>
       <label>Địa điểm <input name="dia_diem" maxlength="150" value="Trung tâm y tế khu vực" required></label>
     </div>
-    <p class="note">KS09: chỉ người đạt sơ tuyển, không tạm hoãn, miễn; giao trước ít nhất 15 ngày</p>
+    <p class="note" data-ks="KS09">Chỉ người đạt sơ tuyển, không tạm hoãn hay miễn. Giấy phải giao trước ngày khám ít nhất 15 ngày.</p>
   </div>
   <div class="bulk-bar"><span class="table-count" data-check-count></span><button class="btn" data-check-submit>Lập giấy triệu tập khám</button></div>
   {% endif %}
@@ -35,7 +35,7 @@
   <tr><td class="nowrap">{{ g.so_giay }}</td><td>{{ the_cd(g.ho_ten, g.ma_cd) }}</td><td>{{ g.ngay_ky|ngay }}</td>
     <td class="nowrap">{{ g.thoi_gian_co_mat|ngay_gio }}</td>
     <td class="center">{% if g.co_mat == 1 %}<span class="badge ok">Có mặt</span>{% elif g.co_mat == 0 %}<span class="badge err">Vắng</span>{% else %}<span class="muted">–</span>{% endif %}</td>
-    <td>{% if co_trang('printing.mb02') %}<a class="btn small sec" href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In MB02</a>{% endif %}</td></tr>
+    <td>{% if co_trang('printing.mb02') %}<a class="btn small sec" href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In giấy</a>{% endif %}</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

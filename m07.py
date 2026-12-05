@@ -6,7 +6,7 @@ import csv
 import io
 import math
 import unicodedata
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from flask import Blueprint, flash, g, redirect, request, url_for
 
@@ -76,7 +76,8 @@ def f0701():
         "SELECT dc.*, t.ten_thon, c.ho_ten ho_ten_hs, c.ngay_sinh ngay_sinh_hs FROM DOICHIEU dc "
         "LEFT JOIN THON t ON t.ma_thon=dc.ma_thon LEFT JOIN CONGDAN c ON c.ma_cd=dc.ma_cd WHERE dc.dot_nhap=? "
         "ORDER BY CASE dc.ket_qua WHEN 'MOI' THEN 0 WHEN 'LECH' THEN 1 ELSE 2 END, dc.ma_dc", (lan,)).fetchall()
-    return page("m07/f0701.html", lan=lan, rows=rows, tep_mac_dinh=TEP_MAC_DINH.name)
+    lan_luc = datetime.strptime(lan, "%Y%m%d%H%M%S").strftime("%H:%M ngày %d/%m/%Y") if lan else ""
+    return page("m07/f0701.html", lan=lan, lan_luc=lan_luc, rows=rows)
 
 
 def doc_csv(db, raw: bytes) -> tuple[list[dict], list[str]]:
@@ -237,7 +238,7 @@ def f0703():
             _dong_canh_bao(db, form_int("ma_cb"))
         return redirect(url_for("m07.f0703"))
     rows = db.execute(
-        "SELECT b.*, c.ho_ten, EXISTS (SELECT 1 FROM XACMINH x WHERE x.ma_cb=b.ma_cb AND x.trang_thai='GIAO') "
+        "SELECT b.*, c.ho_ten, (SELECT ten_nd FROM NGUOIDUNG n WHERE n.ma_nd=b.ma_nd_xl) ten_nd_xl, EXISTS (SELECT 1 FROM XACMINH x WHERE x.ma_cb=b.ma_cb AND x.trang_thai='GIAO') "
         "dang_xm FROM CANHBAO b LEFT JOIN CONGDAN c ON c.ma_cd=b.ma_cd "
         "ORDER BY b.trang_thai='DA_XL', b.loai_cb, b.ma_cb LIMIT 500").fetchall()
     return page("m07/f0703.html", d=d, buoc_9=core.dot_buoc_9(db), rows=rows, quy_tac=QUY_TAC)
@@ -249,13 +250,13 @@ def _dong_canh_bao(db, ma_cb: int | None):
         flash("Cảnh báo không tồn tại hoặc đã xử lý.", "loi")
         return
     if db.execute("SELECT 1 FROM XACMINH WHERE ma_cb=? AND trang_thai='GIAO'", (ma_cb,)).fetchone():
-        flash("Cảnh báo đang được xác minh; ghi kết quả xác minh ở 07.04 để đóng.", "loi")
+        flash("Cảnh báo đang được xác minh; ghi kết quả xác minh ở 07.04, cảnh báo sẽ tự đóng.", "loi")
         return
     db.execute("UPDATE CANHBAO SET trang_thai='DA_XL', ma_nd_xl=?, ngay_xl=? WHERE ma_cb=?",
                (_nd(), core.today().isoformat(), ma_cb))
     log("Sửa", "CANHBAO", {"ma_cb": ma_cb, "loai_cb": b["loai_cb"], "trang_thai": {"truoc": "MO", "sau": "DA_XL"}})
     db.commit()
-    flash(f"Đã đóng cảnh báo {ma_cb}.", "ok")
+    flash("Đã đóng cảnh báo.", "ok")
 
 
 def _khoa_ghi(db):
@@ -343,13 +344,13 @@ def _r_tam_vang(db, d):
 def _r_vang_tt(db, d):
     bay_gio = core.now_str()
     giay = db.execute(
-        "SELECT g.ma_cd, c.ho_ten, g.so_giay so FROM GIAYTRIEUTAP g JOIN CONGDAN c ON c.ma_cd=g.ma_cd "
+        "SELECT g.ma_cd, c.ho_ten, 'giấy triệu tập số ' || g.so_giay so FROM GIAYTRIEUTAP g JOIN CONGDAN c ON c.ma_cd=g.ma_cd "
         "WHERE (g.ma_dot=? OR (g.ma_dot IS NULL AND g.thoi_gian_co_mat >= ? AND g.thoi_gian_co_mat < ?)) "
         "AND (g.co_mat=0 OR (g.co_mat IS NULL AND g.thoi_gian_co_mat < ?)) "
         "AND c.tinh_trang NOT IN ('RA_KHOI_DS','DA_NHAP_NGU')",
         (d["ma_dot"], core.dau_dot(d).isoformat(), f"{d['nam_tuyen_quan']}-01-01", bay_gio)).fetchall()
     lenh = db.execute(
-        "SELECT l.ma_cd, c.ho_ten, l.so_lenh so FROM LENHGOI l JOIN CONGDAN c ON c.ma_cd=l.ma_cd WHERE l.ma_dot=? "
+        "SELECT l.ma_cd, c.ho_ten, 'lệnh gọi số ' || l.so_lenh so FROM LENHGOI l JOIN CONGDAN c ON c.ma_cd=l.ma_cd WHERE l.ma_dot=? "
         "AND (l.co_mat=0 OR l.kq_giao_nhan='VANG' OR (l.co_mat IS NULL AND l.kq_giao_nhan IS NULL "
         "AND l.thoi_gian_co_mat < ?))", (d["ma_dot"], bay_gio)).fetchall()
     theo_cd: dict[str, list] = {}
@@ -468,7 +469,7 @@ def _giao(db):
                                                        han.isoformat(), _nd()))
     log("Thêm", "XACMINH", {"ma_xm": cur.lastrowid, "ma_cd": ma_cd, "ma_cb": ma_cb, **vals, "han_xm": han})
     db.commit()
-    flash(f"Đã giao nhiệm vụ xác minh {cur.lastrowid}.", "ok")
+    flash(f"Đã giao nhiệm vụ xác minh về {ma_cd or 'công dân'} cho {vals['nguoi_thuc_hien']}.", "ok")
 
 
 def _ket_qua(db):
