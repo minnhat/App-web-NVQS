@@ -4,21 +4,26 @@
 {% include "_chon_dot.html" %}
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
-  <div class="card inline">
-    <span>Chỉ tiêu: <b>{{ d.chi_tieu }}</b> · Số QĐ danh sách của tỉnh</span>
-    {% set qd = rows|map(attribute='so_qd_ds_tinh')|select|first %}
-    <input name="so_qd_ds_tinh" maxlength="20" value="{{ qd or '' }}">
-    <button class="btn"{% if co_lenh or not hien_tai %} disabled{% endif %}>Chốt quân số</button>
-    <span class="note">KS09: số chính thức không vượt chỉ tiêu</span>
-    {% if co_lenh %}<span class="muted">Đã lập lệnh gọi, không chốt lại.</span>{% endif %}
+  <div class="stats">
+    <div class="stat">Chỉ tiêu<b>{{ d.chi_tieu }}</b></div>
+    <div class="stat">Chính thức đã lưu<b>{{ rows|selectattr('dien_goi', 'equalto', 'CHINH_THUC')|list|length }}</b></div>
+    <div class="stat">Dự phòng đã lưu<b>{{ rows|selectattr('dien_goi', 'equalto', 'DU_PHONG')|list|length }}</b></div>
   </div>
+  {% if co_lenh %}<div class="msg canh">Đã lập lệnh gọi nhập ngũ, không chốt lại quân số.</div>{% endif %}
   <table>
-    <tr><th>Công dân</th><th>Ngày sinh</th><th>Loại SK</th><th>Trạng thái</th><th>Diện gọi</th></tr>
+    <tr><th>Công dân</th><th>Ngày sinh</th><th>Phân loại SK</th><th>Trạng thái</th><th>Diện gọi</th></tr>
     {% for r in rows %}
-    <tr><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td>{{ r.ngay_sinh }}</td><td>{{ r.phan_loai_sk or '' }}</td>
-      <td>{{ r.tt_xet_duyet }}{% if r.so_qd_ds_tinh %} {{ r.so_qd_ds_tinh }}{% endif %}</td>
-      <td><select name="dien_{{ r.ma_cd }}"><option value="">–</option>{% for k in dien %}<option value="{{ k }}"{% if r.dien_goi == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></td></tr>
+    <tr><td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td>{{ r.ngay_sinh|ngay }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td>
+      <td>{{ r.tt_xet_duyet|nhan }}{% if r.so_qd_ds_tinh %} <span class="muted">{{ r.so_qd_ds_tinh }}</span>{% endif %}</td>
+      <td><label class="sr-only" for="dien-{{ r.ma_cd }}">Diện gọi của {{ r.ho_ten }}</label>
+        <select id="dien-{{ r.ma_cd }}" name="dien_{{ r.ma_cd }}"><option value="">Không gọi</option>{% for k in dien %}<option value="{{ k }}"{% if r.dien_goi == k %} selected{% endif %}>{{ k|nhan }}</option>{% endfor %}</select></td></tr>
     {% else %}<tr><td colspan="5" class="muted">Chưa có công dân đủ điều kiện được Hội đồng thông qua (03.05).</td></tr>{% endfor %}
   </table>
+  <div class="bulk-bar">
+    {% set qd = rows|map(attribute='so_qd_ds_tinh')|select|first %}
+    <label class="inline-label">Số QĐ danh sách của tỉnh <input name="so_qd_ds_tinh" maxlength="20" value="{{ qd or '' }}" placeholder="Bắt buộc" required></label>
+    <button class="btn"{% if co_lenh or not hien_tai or not rows %} disabled{% endif %}>Chốt quân số</button>
+    <span class="muted">KS09: số chính thức không vượt chỉ tiêu</span>
+  </div>
 </form>
 {% endblock %}

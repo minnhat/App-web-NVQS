@@ -1,24 +1,26 @@
 {% extends "base.html" %}
 {% block sub %}Đăng ký NVQS lần đầu: kê khai lý lịch (MB03), cấp giấy chứng nhận (MB04) (Điều 16){% endblock %}
 {% block content %}
-<div class="cols">
+<div class="cols{% if cd %} has-detail{% endif %}">
 <div>
   <table>
-    <tr><th>Mã</th><th>Họ tên</th><th>Tình trạng</th></tr>
+    <tr><th>Công dân</th><th>Tình trạng</th></tr>
     {% for r in ds %}
-    <tr{% if cd and cd.ma_cd == r.ma_cd %} class="sel"{% endif %}><td><a href="{{ url_for('m01.f0103', ma_cd=r.ma_cd) }}">{{ r.ma_cd }}</a></td>
-      <td>{{ r.ho_ten }}</td><td>{{ r.tinh_trang|tt }}</td></tr>
+    <tr data-href="{{ url_for('m01.f0103', ma_cd=r.ma_cd) }}"{% if cd and cd.ma_cd == r.ma_cd %} class="sel" aria-current="true"{% endif %}>
+      <td><a href="{{ url_for('m01.f0103', ma_cd=r.ma_cd) }}">{{ r.ho_ten }}</a><br><span class="muted">{{ r.ma_cd }}</span></td>
+      <td><span class="badge {{ 'warn' if r.tinh_trang == 'TRONG_DIEN' else 'ok' }}">{{ r.tinh_trang|tt }}</span></td></tr>
     {% endfor %}
   </table>
 </div>
 <div>
 {% if not cd %}
-  <div class="card muted">Chọn công dân ở danh sách bên trái.</div>
+  <div class="card empty"><b>Chưa chọn công dân</b>Chọn một công dân trong danh sách để đăng ký hoặc xem giấy chứng nhận.</div>
 {% elif gcn %}
   <div class="card">
-    <b>{{ cd.ma_cd }} – {{ cd.ho_ten }}</b> đã đăng ký NVQS.
+    <span class="card-title">{{ cd.ho_ten }} <span class="muted">{{ cd.ma_cd }}</span> <span class="badge ok">Đã đăng ký NVQS</span></span>
     <p>Giấy chứng nhận: <b>{{ gcn.so_gcn }}</b>, ngày {{ gcn.ngay_cap|ngay }}, người ký {{ gcn.nguoi_ky }}.
-    {% if co_trang('printing.mb04') %}<a href="{{ url_for('printing.mb04', ma_cd=cd.ma_cd) }}">In MB04</a>{% endif %}</p>
+    </p>
+    {% if co_trang('printing.mb04') %}<p><a class="btn sec" href="{{ url_for('printing.mb04', ma_cd=cd.ma_cd) }}">In giấy chứng nhận (MB04)</a></p>{% endif %}
     {% if ll %}<p>Lý lịch {{ ll.ma_ll }} khai ngày {{ ll.ngay_khai|ngay }}; dân tộc {{ ll.dan_toc }}; {{ tn|length }} thân nhân.
     Nhận xét chính trị: {{ ll.kl_chinh_tri|nhan if ll.kl_chinh_tri else 'chưa có' }}.</p>{% endif %}
   </div>
@@ -26,9 +28,10 @@
   <form method="post" class="card">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="ma_cd" value="{{ cd.ma_cd }}">
+    <span class="card-title">Đăng ký lần đầu: {{ cd.ho_ten }} <span class="muted">{{ cd.ma_cd }}</span></span>
     <p>Giấy triệu tập đăng ký:
       {% if giay %}<span class="badge ok">{{ giay.so_giay }}</span>{% else %}<span class="badge err">Chưa có – lập ở 01.02</span>{% endif %}</p>
-    <b>I. Thông tin công dân</b>
+    <fieldset><legend>I. Thông tin công dân</legend>
     <div class="grid3">
       <label>Họ tên <input name="ho_ten" required maxlength="60" value="{{ form.ho_ten or cd.ho_ten }}"></label>
       <label>Ngày sinh <input type="date" name="ngay_sinh" required value="{{ form.ngay_sinh or cd.ngay_sinh }}"></label>
@@ -37,8 +40,8 @@
       <label>Nơi thường trú <input name="noi_thuong_tru" required maxlength="150" value="{{ form.noi_thuong_tru or cd.noi_thuong_tru }}"></label>
       <label>Trình độ văn hóa <input name="trinh_do_vh" maxlength="30" value="{{ form.trinh_do_vh or cd.trinh_do_vh or '' }}"></label>
       <label>Nghề nghiệp <input name="nghe_nghiep" maxlength="60" value="{{ form.nghe_nghiep or cd.nghe_nghiep or '' }}"></label>
-    </div>
-    <b>II. Lý lịch (MB03)</b>
+    </div></fieldset>
+    <fieldset><legend>II. Lý lịch (MB03)</legend>
     <div class="grid3">
       <label>Dân tộc <input name="dan_toc" maxlength="30" value="{{ form.dan_toc or 'Kinh' }}"></label>
       <label>Tôn giáo <input name="ton_giao" maxlength="30" value="{{ form.ton_giao or 'Không' }}"></label>
@@ -48,20 +51,21 @@
       <label>Nơi làm việc, học tập <input name="noi_lam_viec" maxlength="150" value="{{ form.noi_lam_viec or '' }}"></label>
       <label>Khen thưởng <input name="khen_thuong" maxlength="200" value="{{ form.khen_thuong or '' }}"></label>
       <label>Kỷ luật <input name="ky_luat" maxlength="200" value="{{ form.ky_luat or '' }}"></label>
-    </div>
-    <label class="full">III. Quá trình bản thân <textarea name="qua_trinh_ban_than" rows="3" maxlength="1000">{{ form.qua_trinh_ban_than or '' }}</textarea></label>
-    <b>Thân nhân</b>
-    <table>
+    </div></fieldset>
+    <fieldset><legend>III. Quá trình bản thân</legend>
+    <label class="full"><span class="sr-only">Quá trình bản thân</span><textarea name="qua_trinh_ban_than" rows="3" maxlength="1000">{{ form.qua_trinh_ban_than or '' }}</textarea></label></fieldset>
+    <fieldset><legend>Thân nhân (ít nhất một người)</legend>
+    <table data-no-filter>
       <tr><th>#</th><th>Họ tên</th><th>Quan hệ</th><th>Năm sinh</th><th>Nghề nghiệp</th></tr>
       {% for i in range(1, so_tn + 1) %}
-      <tr><td>{{ i }}</td><td><input name="tn{{ i }}_ho_ten" maxlength="60" value="{{ form['tn%d_ho_ten' % i] or '' }}"></td>
-        <td><input name="tn{{ i }}_quan_he" maxlength="20" size="8" value="{{ form['tn%d_quan_he' % i] or '' }}"></td>
-        <td><input name="tn{{ i }}_nam_sinh" type="number" min="1900" max="2100" value="{{ form['tn%d_nam_sinh' % i] or '' }}"></td>
-        <td><input name="tn{{ i }}_nghe" maxlength="60" value="{{ form['tn%d_nghe' % i] or '' }}"></td></tr>
+      <tr><td>{{ i }}</td><td><input aria-label="Họ tên thân nhân {{ i }}" name="tn{{ i }}_ho_ten" maxlength="60" value="{{ form['tn%d_ho_ten' % i] or '' }}"></td>
+        <td><input aria-label="Quan hệ thân nhân {{ i }}" placeholder="Cha, mẹ…" name="tn{{ i }}_quan_he" maxlength="20" size="8" value="{{ form['tn%d_quan_he' % i] or '' }}"></td>
+        <td><input aria-label="Năm sinh thân nhân {{ i }}" name="tn{{ i }}_nam_sinh" type="number" min="1900" max="2100" value="{{ form['tn%d_nam_sinh' % i] or '' }}"></td>
+        <td><input aria-label="Nghề nghiệp thân nhân {{ i }}" name="tn{{ i }}_nghe" maxlength="60" value="{{ form['tn%d_nghe' % i] or '' }}"></td></tr>
       {% endfor %}
-    </table>
-    <label>Người ký giấy chứng nhận <input name="nguoi_ky_gcn" maxlength="60" value="Chỉ huy trưởng Ban CHQS xã"></label>
-    <p><button class="btn">Đăng ký, cấp giấy chứng nhận</button></p>
+    </table></fieldset>
+    <label class="full">Người ký giấy chứng nhận <input name="nguoi_ky_gcn" maxlength="60" value="Chỉ huy trưởng Ban CHQS xã"></label>
+    <div class="form-actions"><button class="btn">Đăng ký, cấp giấy chứng nhận</button></div>
     <span class="note">Mục IV (nhận xét chính trị) do Công an cấp xã ghi, nhập ở 03.04; hệ thống không tự đánh giá</span>
   </form>
 {% endif %}

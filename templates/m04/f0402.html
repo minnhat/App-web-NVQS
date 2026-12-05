@@ -5,32 +5,33 @@
 {% if hien_tai %}
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <div class="section-head"><h3>Diện chính thức chưa có lệnh<span class="count-pill">{{ chua|length }}</span></h3></div>
   <table>
-    <tr><th></th><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th></tr>
+    <tr><th class="center"><input type="checkbox" data-check-all="ma_cd" aria-label="Chọn tất cả" checked></th><th>Công dân</th><th>Ngày sinh</th></tr>
     {% for r in chua %}
-    <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked></td><td>{{ r.ma_cd }}</td>
-      <td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td></tr>
-    {% else %}<tr><td colspan="4" class="muted">Không còn công dân diện chính thức chưa có lệnh.</td></tr>{% endfor %}
+    <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked aria-label="Chọn {{ r.ho_ten }}"></td>
+      <td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td>{{ r.ngay_sinh|ngay }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">Không còn công dân diện chính thức chưa có lệnh.</td></tr>{% endfor %}
   </table>
   {% if chua %}
-  <div class="card grid2">
+  <div class="card"><span class="card-title">Thông tin trên lệnh gọi</span><div class="grid2">
     <label>Ngày ký, giao lệnh <input type="date" name="ngay_ky" value="{{ hom_nay.isoformat() }}" required></label>
     <label>Người ký <input name="nguoi_ky" maxlength="60" value="{{ nguoi_ky }}" required></label>
     <label>Thời gian có mặt (không sau {{ d.ngay_giao_quan|ngay }}) <input type="datetime-local" name="thoi_gian_co_mat" required></label>
     <label>Địa điểm <input name="dia_diem" maxlength="150" value="{{ dia_diem }}" required></label>
-    <div><button class="btn">Lập lệnh gọi nhập ngũ</button>
-    <span class="note">KS09: chỉ diện chính thức chưa có lệnh; giao trước ít nhất 15 ngày</span></div>
   </div>
+  <p class="note">KS09: chỉ diện chính thức chưa có lệnh; giao trước ít nhất 15 ngày</p></div>
+  <div class="bulk-bar"><span class="table-count" data-check-count></span><button class="btn" data-check-submit>Lập lệnh gọi nhập ngũ</button></div>
   {% endif %}
 </form>
 {% endif %}
-<h3>Lệnh gọi đã lập ({{ lenh|length }})</h3>
+<div class="section-head"><h3>Lệnh gọi đã lập<span class="count-pill">{{ lenh|length }}</span></h3></div>
 <table>
   <tr><th>Số lệnh</th><th>Công dân</th><th>Ngày ký</th><th>Có mặt lúc</th><th>Thay cho</th><th>Kết quả</th><th></th></tr>
   {% for l in lenh %}
   <tr><td class="nowrap">{{ l.so_lenh }}</td><td>{{ l.ma_cd }} – {{ l.ho_ten }}</td><td>{{ l.ngay_ky|ngay }}</td>
-    <td class="nowrap">{{ l.thoi_gian_co_mat }}</td><td>{{ l.so_lenh_thay or '' }}</td><td>{{ l.kq_giao_nhan|nhan if l.kq_giao_nhan else '' }}</td>
-    <td>{% if co_trang('printing.mb09') %}<a href="{{ url_for('printing.mb09', so_lenh=l.so_lenh) }}">In MB09</a>{% endif %}</td></tr>
+    <td class="nowrap">{{ l.thoi_gian_co_mat|ngay_gio }}</td><td>{{ l.so_lenh_thay or '' }}</td><td>{% if l.kq_giao_nhan %}<span class="badge {{ 'ok' if l.kq_giao_nhan == 'DA_GIAO' else 'err' }}">{{ l.kq_giao_nhan|nhan }}</span>{% endif %}</td>
+    <td>{% if co_trang('printing.mb09') %}<a class="btn small sec" href="{{ url_for('printing.mb09', so_lenh=l.so_lenh) }}">In MB09</a>{% endif %}</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

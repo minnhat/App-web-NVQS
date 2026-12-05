@@ -68,7 +68,7 @@ Menu chỉ hiện những chức năng nhóm được cấp. Mỗi lần gọi m
 ## Kiểm thử
 
 ```bash
-.venv/bin/pytest -q                 # 303 test (Windows: .venv\Scripts\pytest -q)
+.venv/bin/pytest -q                 # 315 test (Windows: .venv\Scripts\pytest -q)
 ```
 
 - `tests/test_smoke.py`: quyền của 4 nhóm trên cả 32 chức năng, cả GET và POST; menu; tra cứu hồ sơ; CSRF; trường hợp chưa đăng nhập.
@@ -84,7 +84,9 @@ Menu chỉ hiện những chức năng nhóm được cấp. Mỗi lần gọi m
 | `rights.py` | Danh mục 32 chức năng, bảng QUYEN, phân quyền mặc định N1 – N4 |
 | `kiemsoat.py` | Lớp kiểm soát dùng chung: `need()` (KS02), `log()` (KS04), `stamp()` (KS11), chọn đợt |
 | `app.py` | Đăng nhập (KS01), trang chủ, tra cứu hồ sơ, đăng ký các phân hệ |
-| `views.py` | Menu theo quyền, bộ lọc hiển thị |
+| `views.py` | Menu theo quyền, bộ lọc hiển thị (ngày, ngày giờ, nhãn mã) |
+| `tongquan.py` | Trang chủ: tiến độ 10 bước của đợt (Bảng 1.3), việc cần làm theo quyền |
+| `static/style.css`, `static/app.js` | Giao diện co giãn máy tính – điện thoại; JS tăng cường dần (ô tìm chức năng phím `/`, lọc bảng, chọn nhiều dòng, mở lại form khi lỗi), trang vẫn dùng được khi tắt JS |
 | `m01.py` … `m07.py` | Phân hệ M01 – M07 (Blueprint); `templates/m01` … `templates/m07` |
 | `printing.py`, `templates/in/` | Trang in MB02, MB04, MB09 |
 | `seed.py` | Dữ liệu giả lập: 6 thôn, 138 công dân, 3 đợt 2025 – 2027; tệp dân cư giả lập cho 07.01 |

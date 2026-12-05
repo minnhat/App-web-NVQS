@@ -5,18 +5,19 @@
 <table>
   <tr><th>Công dân</th><th>Ngày sinh</th><th>Loại SK</th><th>Lý lịch</th><th>KL chính trị</th><th>Nhận xét mục IV</th><th>Ghi kết quả xác minh</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td class="nowrap">{{ r.ngay_sinh }}</td><td>{{ r.phan_loai_sk or '' }}</td><td>{{ r.ma_ll }}</td>
-    <td>{% if r.kl_dot %}<span class="badge {{ 'ok' if r.kl_dot == 'DAT' else 'err' }}">{{ r.kl_dot }}</span>{% else %}<span class="badge warn">chưa xác minh</span>{% if r.kl_chinh_tri %} <span class="muted">(đợt trước: {{ r.kl_chinh_tri }})</span>{% endif %}{% endif %}</td>
+  <tr><td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td class="nowrap">{{ r.ngay_sinh|ngay }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td><td>{{ r.ma_ll }}</td>
+    <td>{% if r.kl_dot %}<span class="badge {{ 'ok' if r.kl_dot == 'DAT' else 'err' }}">{{ r.kl_dot|nhan }}</span>{% else %}<span class="badge warn">Chưa xác minh</span>{% if r.kl_chinh_tri %} <span class="muted">(đợt trước: {{ r.kl_chinh_tri|nhan }})</span>{% endif %}{% endif %}</td>
     <td>{{ r.nhan_xet_xa or '' }}{% if r.nguoi_nhan_xet %} <span class="muted">({{ r.nguoi_nhan_xet }}, {{ r.ngay_nhan_xet|ngay }})</span>{% endif %}</td>
-    <td><form method="post" class="inline">
+    <td class="actions"><details class="row-edit lg"><summary>{{ 'Sửa' if r.kl_dot else 'Ghi kết quả' }}</summary>
+      <form method="post" class="edit-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
       <input type="hidden" name="ma_cd" value="{{ r.ma_cd }}">
-      <input name="nhan_xet_xa" maxlength="500" placeholder="Nhận xét mục IV" value="{{ r.nhan_xet_xa or '' }}">
-      <input name="nguoi_nhan_xet" maxlength="50" size="14" value="{{ r.nguoi_nhan_xet or nguoi_nx }}">
-      <input type="date" name="ngay_nhan_xet" value="{{ r.ngay_nhan_xet or hom_nay.isoformat() }}">
-      <select name="kl_chinh_tri">{% for k in ['DAT', 'KHONG_DAT'] %}<option value="{{ k }}"{% if r.kl_chinh_tri == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
-      <button class="btn small">Lưu</button></form></td></tr>
+      <label class="wide">Nhận xét mục IV (Công an cấp xã) <textarea name="nhan_xet_xa" maxlength="500" rows="2" placeholder="Bắt buộc">{{ r.nhan_xet_xa or '' }}</textarea></label>
+      <label>Người ký <input name="nguoi_nhan_xet" maxlength="50" value="{{ r.nguoi_nhan_xet or nguoi_nx }}"></label>
+      <label>Ngày nhận xét <input type="date" name="ngay_nhan_xet" value="{{ r.ngay_nhan_xet or hom_nay.isoformat() }}"></label>
+      <label>Kết luận <select name="kl_chinh_tri">{% for k in ['DAT', 'KHONG_DAT'] %}<option value="{{ k }}"{% if r.kl_chinh_tri == k %} selected{% endif %}>{{ k|nhan }}</option>{% endfor %}</select></label>
+      <div class="form-actions"><button class="btn small">Lưu</button></div></form></details></td></tr>
   {% else %}<tr><td colspan="7" class="muted">Không có công dân đạt sơ tuyển đã có lý lịch.</td></tr>{% endfor %}
 </table>
-<span class="note">KS07: bắt buộc nhận xét mục IV và người ký; hệ thống không tự đánh giá tiêu chuẩn chính trị</span>
+<p class="note">KS07: bắt buộc nhận xét mục IV và người ký; hệ thống không tự đánh giá tiêu chuẩn chính trị</p>
 {% endblock %}

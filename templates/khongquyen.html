@@ -2,4 +2,6 @@
 {% block heading %}<div class="page-head"><h1>Không có quyền</h1></div>{% endblock %}
 {% block content %}
 <div class="msg loi">Nhóm người dùng của bạn không được cấp quyền cho chức năng {{ ten }} (KS02 – PHANQUYEN).</div>
+<p class="form-actions"><a class="btn" href="{{ url_for('trang_chu') }}">Về trang chủ</a>
+  <span class="muted">Các chức năng bạn được dùng nằm ở menu chức năng. Cần thêm quyền, liên hệ quản trị hệ thống.</span></p>
 {% endblock %}

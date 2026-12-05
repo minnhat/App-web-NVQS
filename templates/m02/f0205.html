@@ -6,22 +6,23 @@
   <tr><th>Lệnh</th><th>Công dân</th><th>Ngày giao</th><th>Đơn vị nhận</th><th>Phân loại</th><th>Phúc tra</th><th>Ghi kết quả</th></tr>
   {% for r in rows %}
   <tr><td class="nowrap">{{ r.so_lenh }}</td><td>{{ r.ma_cd }} – {{ r.ho_ten }}</td><td>{{ r.ngay_giao_nhan|ngay }}</td>
-    <td>{{ r.don_vi_nhan or '' }}</td><td>{{ r.phan_loai_sk or '' }}</td>
+    <td>{{ r.don_vi_nhan or '' }}</td><td>{% if r.phan_loai_sk %}Loại {{ r.phan_loai_sk }}{% endif %}</td>
     <td>{% if r.kq_phuc_tra %}<span class="badge {{ 'ok' if r.kq_phuc_tra == 'DAT' else 'err' }}">{{ r.kq_phuc_tra|nhan }}</span>{% endif %}</td>
-    <td>{% if not r.kq_phuc_tra and r.kq_giao_nhan == 'DA_GIAO' %}
-      <form method="post" class="inline">
+    <td class="actions">{% if not r.kq_phuc_tra and r.kq_giao_nhan == 'DA_GIAO' %}
+      <details class="row-edit"><summary>Ghi phúc tra</summary>
+      <form method="post" class="edit-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
         <input type="hidden" name="so_lenh" value="{{ r.so_lenh }}">
-        <select name="kq_phuc_tra"><option value="DAT">Đạt</option><option value="TRA_VE">Trả về</option></select>
-        <input name="ly_do" maxlength="200" placeholder="Lý do trả về">
-        <button class="btn small">Lưu</button></form>{% endif %}</td></tr>
+        <label>Kết quả <select name="kq_phuc_tra"><option value="DAT">Đạt</option><option value="TRA_VE">Trả về</option></select></label>
+        <label class="wide">Lý do trả về <input name="ly_do" maxlength="200" placeholder="Bắt buộc khi trả về"></label>
+        <div class="form-actions"><button class="btn small">Lưu</button></div></form></details>{% endif %}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Đợt chưa giao quân.</td></tr>{% endfor %}
 </table>
-<h3>Công dân bị trả về chờ bù đổi (04.04)</h3>
+<div class="section-head"><h3>Công dân bị trả về chờ bù đổi (04.04)<span class="count-pill">{{ cho_bu|length }}</span></h3></div>
 <table>
   <tr><th>Lệnh bị trả về</th><th>Công dân</th></tr>
   {% for r in cho_bu %}<tr><td>{{ r.so_lenh }}</td><td>{{ r.ma_cd }} – {{ r.ho_ten }}</td></tr>
   {% else %}<tr><td colspan="2" class="muted">Không có.</td></tr>{% endfor %}
 </table>
-<span class="note">Chỉ phúc tra người đã giao; trả về → công dân về diện đã đăng ký, lệnh chờ bù đổi</span>
+<p class="note">Chỉ phúc tra người đã giao; trả về → công dân về diện đã đăng ký, lệnh chờ bù đổi</p>
 {% endblock %}

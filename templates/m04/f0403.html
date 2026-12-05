@@ -3,20 +3,21 @@
 {% block content %}
 {% include "_chon_dot.html" %}
 <table>
-  <tr><th>Số lệnh</th><th>Công dân</th><th>Có mặt lúc</th><th>Kết quả</th><th>Ngày giao</th><th>Đơn vị nhận</th><th>Ghi kết quả</th></tr>
+  <tr><th>Số lệnh</th><th>Công dân</th><th>Có mặt lúc</th><th>Kết quả</th><th>Ngày giao</th><th>Đơn vị nhận</th><th></th></tr>
   {% for l in lenh %}
-  <tr><td class="nowrap">{{ l.so_lenh }}</td><td>{{ l.ma_cd }} – {{ l.ho_ten }}</td><td class="nowrap">{{ l.thoi_gian_co_mat }}</td>
+  <tr><td class="nowrap">{{ l.so_lenh }}</td><td><b>{{ l.ho_ten }}</b><br><span class="muted">{{ l.ma_cd }}</span></td><td class="nowrap">{{ l.thoi_gian_co_mat|ngay_gio }}</td>
     <td>{% if l.kq_giao_nhan %}<span class="badge {{ 'ok' if l.kq_giao_nhan == 'DA_GIAO' else 'err' }}">{{ l.kq_giao_nhan|nhan }}</span>{% endif %}</td>
     <td>{{ l.ngay_giao_nhan|ngay if l.ngay_giao_nhan else '' }}</td><td>{{ l.don_vi_nhan or '' }}</td>
-    <td>{% if not l.kq_giao_nhan %}
-      <form method="post" class="inline">
+    <td class="actions">{% if not l.kq_giao_nhan %}
+      <details class="row-edit"><summary>Ghi kết quả</summary>
+      <form method="post" class="edit-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
         <input type="hidden" name="so_lenh" value="{{ l.so_lenh }}">
-        <select name="kq_giao_nhan">{% for k in kq %}<option value="{{ k }}">{{ k|nhan }}</option>{% endfor %}</select>
-        <input type="date" name="ngay_giao_nhan" value="{{ d.ngay_giao_quan or '' }}">
-        <input name="don_vi_nhan" maxlength="100" placeholder="Đơn vị nhận quân">
-        <button class="btn small">Lưu</button></form>{% endif %}</td></tr>
+        <label>Kết quả <select name="kq_giao_nhan">{% for k in kq %}<option value="{{ k }}">{{ k|nhan }}</option>{% endfor %}</select></label>
+        <label>Ngày giao <input type="date" name="ngay_giao_nhan" value="{{ d.ngay_giao_quan or '' }}"></label>
+        <label class="wide">Đơn vị nhận quân <input name="don_vi_nhan" maxlength="100" placeholder="Bắt buộc khi đã giao"></label>
+        <div class="form-actions"><button class="btn small">Lưu</button></div></form></details>{% endif %}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa có lệnh gọi trong đợt.</td></tr>{% endfor %}
 </table>
-<span class="note">Chỉ cập nhật lệnh đã lập, khi đã đến ngày giao quân; đã giao → Đã nhập ngũ; trả về ghi ở 02.05. Vắng: báo Hội đồng xử lý; bù đổi (04.04) chỉ cho lệnh bị trả về (KS10)</span>
+<p class="note">Chỉ cập nhật lệnh đã lập, khi đã đến ngày giao quân; đã giao → Đã nhập ngũ; trả về ghi ở 02.05. Vắng: báo Hội đồng xử lý; bù đổi (04.04) chỉ cho lệnh bị trả về (KS10)</p>
 {% endblock %}

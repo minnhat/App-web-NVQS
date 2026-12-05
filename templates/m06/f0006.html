@@ -10,7 +10,7 @@
   <tr><td>{{ f.ten }}</td><td>{{ f.kb }}</td><td>{{ f.tg }}</td>
   <td><form method="post" class="inline-form confirm" data-confirm="Phục hồi sẽ ghi đè dữ liệu hiện tại bằng {{ f.ten }}. Tiếp tục?">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tep" value="{{ f.ten }}">
-    <button class="btn small sec" name="hanh_dong" value="phuc_hoi">Phục hồi</button></form></td></tr>
-  {% else %}<tr><td colspan="4">Chưa có bản sao lưu.</td></tr>{% endfor %}
+    <button class="btn small danger" name="hanh_dong" value="phuc_hoi">Phục hồi</button></form></td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Chưa có bản sao lưu.</td></tr>{% endfor %}
 </table>
 {% endblock %}

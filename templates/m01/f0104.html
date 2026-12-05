@@ -2,6 +2,7 @@
 {% block sub %}Đăng ký bổ sung, chuyển đi, chuyển đến, tạm vắng (Điều 17){% endblock %}
 {% block content %}
 <form method="post" class="card">
+  <span class="card-title">Ghi biến động</span>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="grid3">
     <label>Công dân <select name="ma_cd">{% for r in ds %}<option value="{{ r.ma_cd }}">{{ r.ma_cd }} – {{ r.ho_ten }} ({{ r.tinh_trang|tt }})</option>{% endfor %}</select></label>
@@ -13,10 +14,10 @@
     <label>Nơi thường trú mới <input name="noi_thuong_tru" maxlength="150"></label>
   </div>
   <label class="full">Nội dung <input name="noi_dung" maxlength="300"></label>
-  <p><button class="btn">Ghi biến động</button></p>
-  <span class="note">Chỉ ghi biến động cho công dân đã có giấy chứng nhận đăng ký NVQS; chuyển đi → ra khỏi danh sách của xã</span>
+  <div class="form-actions"><button class="btn">Ghi biến động</button></div>
+  <p class="note">Chỉ ghi biến động cho công dân đã có giấy chứng nhận đăng ký NVQS; chuyển đi → ra khỏi danh sách của xã</p>
 </form>
-<h3>Biến động gần đây</h3>
+<div class="section-head"><h3>Biến động gần đây<span class="count-pill">{{ bd|length }}</span></h3></div>
 <table>
   <tr><th>Mã</th><th>Công dân</th><th>Loại</th><th>Ngày</th><th>Nơi đi, đến</th><th>Nội dung</th><th>Người ghi</th></tr>
   {% for b in bd %}

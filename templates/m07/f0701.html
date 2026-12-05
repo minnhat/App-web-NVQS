@@ -8,16 +8,16 @@
   <span class="note">Không chọn tệp: dùng {{ tep_mac_dinh }}</span>
 </form>
 {% if lan %}
-<p>Lần đối chiếu: {{ lan }}</p>
+<div class="section-head"><h3>Kết quả lần đối chiếu {{ lan }}<span class="count-pill">{{ rows|length }}</span></h3></div>
 <table>
   <tr><th>CCCD</th><th>Họ tên (nguồn)</th><th>Ngày sinh (nguồn)</th><th>Thôn</th><th>Kết quả</th><th>Hồ sơ</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.so_cccd }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh }}</td><td>{{ r.ten_thon or '' }}</td>
-    <td><span class="badge {{ {'KHOP': 'ok', 'MOI': 'warn', 'LECH': 'err'}[r.ket_qua] }}">{{ r.ket_qua }}</span></td>
-    <td>{% if r.ma_cd %}{{ r.ma_cd }}{% if r.ket_qua == 'LECH' %} – hồ sơ: {{ r.ho_ten_hs }}, {{ r.ngay_sinh_hs }}{% endif %}
-      {% elif has('01.01') %}<a href="{{ url_for('m01.f0101') }}">Bổ sung (01.01)</a>{% endif %}</td></tr>
+  <tr><td class="nowrap">{{ r.so_cccd }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon or '' }}</td>
+    <td><span class="badge {{ {'KHOP': 'ok', 'MOI': 'warn', 'LECH': 'err'}[r.ket_qua] }}">{{ r.ket_qua|nhan }}</span></td>
+    <td>{% if r.ma_cd %}{{ r.ma_cd }}{% if r.ket_qua == 'LECH' %} <br><span class="muted">Hồ sơ: {{ r.ho_ten_hs }}, {{ r.ngay_sinh_hs|ngay }}</span>{% endif %}
+      {% elif has('01.01') %}<a class="btn small sec" href="{{ url_for('m01.f0101') }}">Bổ sung ở 01.01</a>{% endif %}</td></tr>
   {% endfor %}
 </table>
-<span class="note">MOI: chưa có trong hồ sơ → bổ sung ở 01.01; LECH: lệch họ tên, ngày sinh → giao xác minh ở 07.04</span>
-{% else %}<div class="card muted">Chưa có lần đối chiếu nào.</div>{% endif %}
+<p class="note">Chưa có trong hồ sơ → bổ sung ở 01.01; Lệch thông tin (họ tên, ngày sinh) → giao xác minh ở 07.04</p>
+{% else %}<div class="card empty"><b>Chưa có lần đối chiếu nào</b>Chọn tệp CSV hoặc bấm "Đối chiếu" để dùng tệp mặc định.</div>{% endif %}
 {% endblock %}

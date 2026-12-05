@@ -69,6 +69,13 @@
     });
   }
 
+  // Chữ dùng để lọc một dòng: bỏ form sửa (details) và ô nhập, chỉ giữ dữ liệu người dùng nhìn thấy
+  function chuDeTim(dong) {
+    var ban = dong.cloneNode(true);
+    ban.querySelectorAll("details, select, input, textarea, button").forEach(function (x) { x.remove(); });
+    return chuan(ban.textContent);
+  }
+
   // ---- Bảng: cuộn ngang trên màn hình hẹp, ô tìm cho bảng dài, dòng bấm được ----
   function khoiTaoBang() {
     document.querySelectorAll("main table").forEach(function (bang) {
@@ -103,14 +110,17 @@
       trong.appendChild(td);
       (bang.tBodies[0] || bang).appendChild(trong);
 
+      var chuMoiDong = coDuLieu.map(chuDeTim);
+
       function capNhat() {
         var q = chuan(o.value.trim()), thay = 0;
-        coDuLieu.forEach(function (r) {
-          var khop = !q || chuan(r.textContent).indexOf(q) !== -1;
+        coDuLieu.forEach(function (r, i) {
+          var khop = !q || chuMoiDong[i].indexOf(q) !== -1;
           r.classList.toggle("row-hidden", !khop);
           if (khop) { thay++; }
         });
         trong.classList.toggle("row-hidden", thay !== 0);
+        document.dispatchEvent(new CustomEvent("bang:loc"));
         dem.textContent = q ? ("Hiển thị " + thay + "/" + coDuLieu.length + " dòng") : (coDuLieu.length + " dòng");
       }
       o.addEventListener("input", capNhat);
@@ -146,6 +156,76 @@
         window.setTimeout(function () {
           if (nut) { nut.classList.add("is-busy"); nut.setAttribute("aria-disabled", "true"); }
         }, 0);
+      });
+    });
+  }
+
+  // ---- Chọn nhiều dòng: "chọn tất cả" và đếm số đã chọn trong cùng form ----
+  function khoiTaoChonNhieu() {
+    document.querySelectorAll("[data-check-all]").forEach(function (tatCa) {
+      var f = tatCa.form, ten = tatCa.getAttribute("data-check-all");
+      if (!f) { return; }
+      var hop = Array.prototype.slice.call(f.querySelectorAll('input[type=checkbox][name="' + ten + '"]'));
+      var dem = f.querySelector("[data-check-count]");
+      var nut = f.querySelector("[data-check-submit]");
+      function capNhat() {
+        var n = hop.filter(function (h) { return h.checked; }).length;
+        tatCa.checked = n === hop.length && n > 0;
+        tatCa.indeterminate = n > 0 && n < hop.length;
+        var an = hop.filter(function (h) { return h.checked && h.closest("tr.row-hidden"); }).length;
+        if (dem) { dem.textContent = "Đã chọn " + n + "/" + hop.length + (an ? " (" + an + " dòng đang ẩn do lọc)" : ""); }
+        if (nut) { nut.disabled = n === 0; }
+      }
+      tatCa.addEventListener("change", function () {
+        hop.forEach(function (h) { h.checked = tatCa.checked; });
+        capNhat();
+      });
+      hop.forEach(function (h) { h.addEventListener("change", capNhat); });
+      document.addEventListener("bang:loc", capNhat);
+      capNhat();
+    });
+  }
+
+  // ---- Form sửa trong <details>: lỗi kiểm tra → mở lại đúng dòng, điền lại giá trị vừa nhập ----
+  var KHOA_FORM_LOI = "nvqs-form-dang-gui";
+
+  function khoaForm(f) {   // dòng nào: các trường ẩn định danh (ma_cd, ma_phieu, so_lenh…), trừ CSRF
+    return Array.prototype.filter.call(f.elements, function (x) {
+      return x.type === "hidden" && x.name && x.name !== "csrf_token";
+    }).map(function (x) { return x.name + "=" + x.value; }).join("&");
+  }
+
+  function khoiTaoGiuForm() {
+    var luu = null;
+    try { luu = JSON.parse(window.sessionStorage.getItem(KHOA_FORM_LOI) || "null"); } catch (e) { luu = null; }
+    window.sessionStorage.removeItem(KHOA_FORM_LOI);
+    var cacForm = document.querySelectorAll("details > form, details form.edit-form");
+
+    if (luu && luu.duong === window.location.pathname && document.querySelector(".msg.loi")) {
+      Array.prototype.some.call(cacForm, function (f) {
+        if (khoaForm(f) !== luu.khoa) { return false; }
+        Object.keys(luu.gt).forEach(function (ten) {
+          var o = f.elements[ten];
+          if (o && o.type !== "hidden" && o.type !== "password" && o.value !== undefined) { o.value = luu.gt[ten]; }
+        });
+        f.closest("details").open = true;
+        f.scrollIntoView({ block: "center" });
+        var dau = f.querySelector("input:not([type=hidden]), select, textarea");
+        if (dau) { dau.focus({ preventScroll: true }); }
+        return true;
+      });
+    }
+
+    cacForm.forEach(function (f) {
+      f.addEventListener("submit", function () {
+        var gt = {};
+        Array.prototype.forEach.call(f.elements, function (o) {
+          if (o.name && o.type !== "hidden" && o.type !== "password" && o.type !== "submit") { gt[o.name] = o.value; }
+        });
+        try {
+          window.sessionStorage.setItem(KHOA_FORM_LOI,
+            JSON.stringify({ duong: window.location.pathname, khoa: khoaForm(f), gt: gt }));
+        } catch (e) { /* trình duyệt chặn lưu tạm: chỉ mất tiện ích mở lại form */ }
       });
     });
   }
@@ -198,6 +278,8 @@
     khoiTaoTimChucNang();
     khoiTaoBang();
     khoiTaoForm();
+    khoiTaoChonNhieu();
+    khoiTaoGiuForm();
     khoiTaoThongBao();
     khoiTaoMatKhau();
     khoiTaoIn();

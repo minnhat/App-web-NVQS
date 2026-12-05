@@ -3,21 +3,24 @@
 {% block content %}
 {% include "_chon_dot.html" %}
 <table>
-  <tr><th>Mã</th><th>Họ tên</th><th>Giấy</th><th>Có mặt</th><th>Tiền sử bệnh tật</th><th>KL sơ tuyển</th><th>Ghi kết luận</th></tr>
+  <tr><th>Công dân</th><th>Giấy triệu tập</th><th>Có mặt</th><th>Tiền sử bản thân</th><th>Kết luận sơ tuyển</th><th></th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_cd }}</td><td>{{ r.ho_ten }}</td><td class="nowrap">{{ r.so_giay }}</td>
-    <td>{% if r.co_mat == 1 %}Có{% elif r.co_mat == 0 %}Vắng{% else %}–{% endif %}</td>
+  <tr><td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td class="nowrap">{{ r.so_giay }}</td>
+    <td>{% if r.co_mat == 1 %}<span class="badge ok">Có mặt</span>{% elif r.co_mat == 0 %}<span class="badge err">Vắng</span>{% else %}<span class="muted">–</span>{% endif %}</td>
     <td>{{ r.tien_su_bt or '' }}</td>
-    <td>{% if r.kl_so_tuyen %}<span class="badge {{ 'ok' if r.kl_so_tuyen == 'DAT' else 'err' }}">{{ r.kl_so_tuyen }}</span>{% endif %}</td>
-    <td><form method="post" class="inline">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
-      <input type="hidden" name="ma_cd" value="{{ r.ma_cd }}">
-      <input name="tien_su_gd" maxlength="300" size="8" value="{{ r.tien_su_gd or 'Không' }}" title="Tiền sử gia đình">
-      <input name="tien_su_bt" maxlength="300" size="10" value="{{ r.tien_su_bt or 'Không' }}" title="Tiền sử bản thân">
-      <select name="kl_so_tuyen">{% for k in kl %}<option value="{{ k }}"{% if r.kl_so_tuyen == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
-      <select name="co_mat"><option value="1">Có mặt</option><option value="0"{% if r.co_mat == 0 %} selected{% endif %}>Vắng</option></select>
-      <button class="btn small">Lưu</button></form></td></tr>
-  {% else %}<tr><td colspan="7" class="muted">Chưa có giấy triệu tập sơ tuyển trong đợt.</td></tr>{% endfor %}
+    <td>{% if r.kl_so_tuyen %}<span class="badge {{ 'ok' if r.kl_so_tuyen == 'DAT' else 'warn' if r.kl_so_tuyen == 'MIEN' else 'err' }}">{{ r.kl_so_tuyen|nhan }}</span>{% else %}<span class="muted">Chưa có</span>{% endif %}</td>
+    <td class="actions"><details class="row-edit">
+      <summary>{{ 'Sửa' if r.kl_so_tuyen else 'Ghi kết luận' }}</summary>
+      <form method="post" class="edit-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+        <input type="hidden" name="ma_cd" value="{{ r.ma_cd }}">
+        <label>Có mặt <select name="co_mat"><option value="1">Có mặt</option><option value="0"{% if r.co_mat == 0 %} selected{% endif %}>Vắng</option></select></label>
+        <label>Kết luận <select name="kl_so_tuyen">{% for k in kl %}<option value="{{ k }}"{% if r.kl_so_tuyen == k %} selected{% endif %}>{{ k|nhan }}</option>{% endfor %}</select></label>
+        <label class="wide">Tiền sử gia đình <input name="tien_su_gd" maxlength="300" value="{{ r.tien_su_gd or 'Không' }}"></label>
+        <label class="wide">Tiền sử bản thân <input name="tien_su_bt" maxlength="300" value="{{ r.tien_su_bt or 'Không' }}"></label>
+        <div class="form-actions"><button class="btn small">Lưu</button></div>
+      </form></details></td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Chưa có giấy triệu tập sơ tuyển trong đợt. Lập giấy ở 02.01.</td></tr>{% endfor %}
 </table>
-<span class="note">DAT → gọi khám (02.03); MIEN → chuyển Hội đồng NVQS xét miễn (03.02); KHONG_DAT → không gọi khám. Đã có kết quả khám thì không sửa.</span>
+<p class="note">Đạt → gọi khám (02.03); Diện miễn → chuyển Hội đồng NVQS xét miễn (03.02); Không đạt → không gọi khám. Đã có kết quả khám thì không sửa.</p>
 {% endblock %}

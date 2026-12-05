@@ -5,17 +5,18 @@
 <table>
   <tr><th>Mã XD</th><th>Công dân</th><th>Đề nghị</th><th>Căn cứ</th><th>Trạng thái</th><th>Tình trạng</th><th>Quyết định cấp tỉnh</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_xd }}</td><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td>{{ r.de_nghi_hd or '' }}</td><td>{{ r.can_cu or '' }}</td>
+  <tr><td>{{ r.ma_xd }}</td><td>{{ r.ma_cd }} {{ r.ho_ten }}</td><td>{{ r.de_nghi_hd|nhan }}</td><td>{{ r.can_cu or '' }}</td>
     <td>{{ r.tt_tam_hoan|nhan }}</td><td>{{ r.tinh_trang|tt }}</td>
-    <td>{% if r.tt_tam_hoan == 'HD_DE_NGHI' %}
-      <form method="post" class="inline">
+    <td class="actions">{% if r.tt_tam_hoan == 'HD_DE_NGHI' %}
+      <details class="row-edit"><summary>Ghi quyết định</summary>
+      <form method="post" class="edit-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
         <input type="hidden" name="ma_cd" value="{{ r.ma_cd }}">
-        <input name="so_qd_th_mien" maxlength="20" size="12" placeholder="Số QĐ">
-        <select name="ket_qua"><option value="CHAP_THUAN">Chấp thuận</option><option value="KHONG">Không chấp thuận</option></select>
-        <button class="btn small">Ghi</button></form>
+        <label>Số quyết định <input name="so_qd_th_mien" maxlength="20" placeholder="Bắt buộc"></label>
+        <label>Kết quả <select name="ket_qua"><option value="CHAP_THUAN">Chấp thuận</option><option value="KHONG">Không chấp thuận</option></select></label>
+        <div class="form-actions"><button class="btn small">Ghi quyết định</button></div></form></details>
       {% else %}{{ r.so_qd_th_mien or '' }}{% endif %}</td></tr>
   {% else %}<tr><td colspan="7" class="muted">Chưa có đề nghị của Hội đồng.</td></tr>{% endfor %}
 </table>
-<span class="note">KS05: bắt buộc số quyết định cấp tỉnh; chỉ ghi cho đề nghị Hội đồng đã lập</span>
+<p class="note">KS05: bắt buộc số quyết định cấp tỉnh; chỉ ghi cho đề nghị Hội đồng đã lập</p>
 {% endblock %}

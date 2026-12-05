@@ -393,3 +393,53 @@ a.stat:hover { border-color: var(--c-primary); text-decoration: none; }
   .print-page { padding: 0; max-width: none; box-shadow: none; }
   .print-break { page-break-after: always; }
 }
+
+/* ---------- 7. Mẫu dùng chung cho trang nghiệp vụ ---------- */
+/* Thanh chọn đợt */
+.round-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) var(--s-4); }
+.round-picker > label { font-size: 13px; font-weight: 600; color: var(--c-text-2); }
+.round-picker select { min-width: 260px; }
+/* Sửa từng dòng: nút mở form ngay trong dòng, các ô có nhãn */
+.row-edit > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-height: 32px;
+  padding: 5px 10px; border: 1px solid var(--c-border-strong); border-radius: var(--r); font-size: 13px; font-weight: 600;
+  background: var(--c-surface); color: var(--c-text); white-space: nowrap; }
+.row-edit > summary::-webkit-details-marker { display: none; }
+.row-edit > summary::after { content: "▾"; font-size: 11px; color: var(--c-text-3); }
+.row-edit[open] > summary { background: var(--c-primary-soft); border-color: var(--c-primary); color: var(--c-primary); }
+.row-edit[open] > summary::after { content: "▴"; }
+.row-edit > summary:hover { border-color: #9fada5; }
+.row-edit .edit-form { margin-top: var(--s-2); display: grid; gap: var(--s-2) var(--s-3); min-width: 260px;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); padding: var(--s-3); background: var(--c-surface-2);
+  border: 1px solid var(--c-border); border-radius: var(--r); }
+.row-edit .edit-form > label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+.row-edit .edit-form > label.wide, .row-edit .edit-form > .form-actions { grid-column: 1 / -1; }
+.row-edit .edit-form input, .row-edit .edit-form select { width: 100%; }
+.row-edit .edit-form .form-actions { margin-top: 0; }
+.row-edit.lg .edit-form { min-width: min(560px, 80vw); }
+td.actions { width: 1%; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2); margin: var(--s-5) 0 var(--s-3); }
+.section-head h3 { margin: 0; }
+.count-pill { font-size: 12px; font-weight: 700; color: var(--c-text-2); background: var(--c-bg); border: 1px solid var(--c-border);
+  border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+.bulk-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center;
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-4);
+  box-shadow: 0 -4px 16px rgba(16, 24, 20, .08); margin-bottom: var(--s-4); }
+.check-all { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.row-edit .edit-form > fieldset.wide-field { grid-column: 1 / -1; margin: 0; display: grid; gap: var(--s-2) var(--s-3);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); background: var(--c-surface); }
+.row-edit .edit-form > fieldset.wide-field > label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+.bulk-bar .inline-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.bulk-bar .inline-label input { min-width: 180px; }
+@media (max-width: 600px) { .bulk-bar .inline-label { flex-direction: column; align-items: stretch; width: 100%; } }
+.rules { margin-top: var(--s-3); font-size: 14px; }
+.rules > summary { cursor: pointer; color: var(--c-link); font-weight: 600; }
+.rules ul { margin: var(--s-2) 0 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
+.rules .mi-code { display: inline-block; min-width: 76px; }
+.add-panel > summary { list-style: none; cursor: pointer; color: var(--c-primary); margin: 0; }
+.add-panel > summary::-webkit-details-marker { display: none; }
+.add-panel[open] > summary { margin-bottom: var(--s-3); }
+.card .card-title .muted, .card-title .badge { font-weight: 500; margin-left: 4px; }
+.search-card .grow { flex: 1 1 320px; }
+.search-card .grow input { width: 100%; }
+.facts > div { font-size: 14px; }
+.facts b { display: block; font-size: 12px; color: var(--c-text-3); font-weight: 600; }

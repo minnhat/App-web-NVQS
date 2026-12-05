@@ -9,7 +9,7 @@
 <table>
   <tr><th>Mã</th><th>Người dùng</th><th>Thời điểm</th><th>Hành động</th><th>Bảng tác động</th><th>Nội dung</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_hoatdong }}</td><td>{{ r.ma_nd }} {{ r.ten_nd }}</td><td>{{ r.tg_thuchien }}</td><td>{{ r.hanhdong }}</td>
+  <tr><td>{{ r.ma_hoatdong }}</td><td>{{ r.ma_nd }} {{ r.ten_nd }}</td><td class="nowrap">{{ r.tg_thuchien|ngay_gio(true) }}</td><td>{{ r.hanhdong }}</td>
   <td>{{ r.bang_tacdong }}</td><td class="mono">{{ r.noidung }}</td></tr>
   {% endfor %}
 </table>

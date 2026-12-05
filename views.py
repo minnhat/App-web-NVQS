@@ -50,6 +50,16 @@ def f_ngay(value) -> str:
     return d.strftime("%d/%m/%Y") if d else ""
 
 
+def f_ngay_gio(value, giay: bool = False) -> str:
+    """"2026-11-20T08:00" → "08:00 20/11/2026"; giay=True giữ cả giây (nhật ký); chỉ có ngày thì như f_ngay."""
+    t = core.parse_datetime(value)
+    if t is None:
+        return f_ngay(value)
+    if len(str(value)) <= 10:
+        return t.strftime("%d/%m/%Y")
+    return t.strftime("%H:%M:%S %d/%m/%Y" if giay else "%H:%M %d/%m/%Y")
+
+
 def f_nhan(value) -> str:
     if value is None:
         return ""
@@ -72,6 +82,7 @@ def ten_nhom(ma_nhom: str) -> str:
 
 def init_app(app):
     app.jinja_env.filters["ngay"] = f_ngay
+    app.jinja_env.filters["ngay_gio"] = f_ngay_gio
     app.jinja_env.filters["nhan"] = f_nhan
     app.jinja_env.filters["tt"] = f_tt
     app.jinja_env.filters["viet_tat"] = f_viet_tat

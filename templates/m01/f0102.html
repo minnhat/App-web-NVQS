@@ -1,35 +1,39 @@
 {% extends "base.html" %}
 {% block sub %}Giấy triệu tập đăng ký NVQS (MB02) giao trước ít nhất 15 ngày (khoản 2 Điều 16){% endblock %}
 {% block content %}
+<div class="section-head"><h3>Trong diện, chưa có giấy triệu tập<span class="count-pill">{{ chua|length }}</span></h3></div>
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <table>
-    <tr><th></th><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th></tr>
+    <tr><th class="center"><input type="checkbox" data-check-all="ma_cd" aria-label="Chọn tất cả" checked></th><th>Công dân</th><th>Ngày sinh</th><th>Thôn</th></tr>
     {% for r in chua %}
-    <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked></td>
-      <td>{{ r.ma_cd }}</td><td>{{ r.ho_ten }}</td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td></tr>
-    {% else %}<tr><td colspan="5" class="muted">Mọi công dân trong diện đã có giấy triệu tập đăng ký.</td></tr>{% endfor %}
+    <tr><td class="center"><input type="checkbox" name="ma_cd" value="{{ r.ma_cd }}" checked aria-label="Chọn {{ r.ho_ten }}"></td>
+      <td><b>{{ r.ho_ten }}</b><br><span class="muted">{{ r.ma_cd }}</span></td><td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.ten_thon }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Mọi công dân trong diện đã có giấy triệu tập đăng ký.</td></tr>{% endfor %}
   </table>
+  {% if chua %}
   <div class="card">
+    <span class="card-title">Thông tin trên giấy triệu tập</span>
     <div class="grid2">
       <label>Ngày ký, giao giấy <input type="date" name="ngay_ky" value="{{ hom_nay.isoformat() }}" required></label>
       <label>Người ký <input name="nguoi_ky" required maxlength="60" value="Chỉ huy trưởng Ban CHQS xã"></label>
       <label>Thời gian có mặt <input type="datetime-local" name="thoi_gian_co_mat" required></label>
       <label>Địa điểm <input name="dia_diem" required maxlength="150" value="Trụ sở Ban CHQS xã"></label>
     </div>
-    <p><button class="btn">Lập giấy triệu tập</button></p>
-    <span class="note">KS09: thời gian có mặt phải sau ngày giao giấy ít nhất 15 ngày (kiểm tra phía máy chủ)</span>
+    <p class="note">KS09: thời gian có mặt phải sau ngày giao giấy ít nhất 15 ngày (kiểm tra phía máy chủ)</p>
   </div>
+  <div class="bulk-bar"><span class="table-count" data-check-count></span><button class="btn" data-check-submit>Lập giấy triệu tập</button></div>
+  {% endif %}
 </form>
 
-<h3>Giấy triệu tập đăng ký đã lập</h3>
+<div class="section-head"><h3>Giấy triệu tập đăng ký đã lập<span class="count-pill">{{ da|length }}</span></h3></div>
 <table>
   <tr><th>Số giấy</th><th>Công dân</th><th>Ngày ký</th><th>Có mặt lúc</th><th>Địa điểm</th><th>Có mặt</th><th></th></tr>
   {% for g in da %}
   <tr><td class="nowrap">{{ g.so_giay }}</td><td>{{ g.ma_cd }} – {{ g.ho_ten }}</td><td>{{ g.ngay_ky|ngay }}</td>
-    <td class="nowrap">{{ g.thoi_gian_co_mat }}</td><td>{{ g.dia_diem }}</td>
-    <td class="center">{% if g.co_mat == 1 %}Có{% elif g.co_mat == 0 %}Vắng{% else %}–{% endif %}</td>
-    <td>{% if co_trang('printing.mb02') %}<a href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In MB02</a>{% endif %}</td></tr>
+    <td class="nowrap">{{ g.thoi_gian_co_mat|ngay_gio }}</td><td>{{ g.dia_diem }}</td>
+    <td class="center">{% if g.co_mat == 1 %}<span class="badge ok">Có mặt</span>{% elif g.co_mat == 0 %}<span class="badge err">Vắng</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+    <td>{% if co_trang('printing.mb02') %}<a class="btn small sec" href="{{ url_for('printing.mb02', so_giay=g.so_giay) }}">In MB02</a>{% endif %}</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

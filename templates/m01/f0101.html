@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block sub %}Công dân nam đủ 17 tuổi trong năm {{ nam }} chưa đăng ký NVQS (Điều 12, khoản 1 Điều 16){% endblock %}
 {% block content %}
+<div class="section-head"><h3>Chưa đăng ký NVQS<span class="count-pill">{{ rows|length }}</span></h3></div>
 <table>
   <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th><th>Đã có giấy triệu tập ĐK</th></tr>
   {% for r in rows %}
@@ -9,8 +10,8 @@
   {% else %}<tr><td colspan="5" class="muted">Không có công dân trong diện chưa đăng ký.</td></tr>{% endfor %}
 </table>
 
-<div class="card">
-  <b>Bổ sung công dân vào danh sách</b>
+<details class="card add-panel">
+  <summary class="card-title">+ Bổ sung công dân vào danh sách</summary>
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="grid3">
@@ -25,12 +26,12 @@
       <label>Đối chiếu Điều 13, 14 <select name="ma_th"><option value="">Không thuộc trường hợp nào</option>
         {% for t in th %}<option value="{{ t.ma_th }}">{{ t.can_cu }} – {{ t.noi_dung }}</option>{% endfor %}</select></label>
     </div>
-    <p><button class="btn">Thêm</button></p>
+    <div class="form-actions"><button class="btn">Thêm công dân</button></div>
   </form>
-  <span class="note">KS03: CCCD 12 chữ số, không trùng; đủ 17 tuổi trong năm</span>
-</div>
+  <p class="note">KS03: CCCD 12 chữ số, không trùng; đủ 17 tuổi trong năm</p>
+</details>
 
-<h3>Danh sách riêng: không được đăng ký (Điều 13), miễn đăng ký (Điều 14)</h3>
+<div class="section-head"><h3>Danh sách riêng: không được đăng ký (Điều 13), miễn đăng ký (Điều 14)<span class="count-pill">{{ rieng|length }}</span></h3></div>
 <table>
   <tr><th>Mã</th><th>Họ tên</th><th>Ngày sinh</th><th>Thôn</th><th>Tình trạng</th></tr>
   {% for r in rieng %}

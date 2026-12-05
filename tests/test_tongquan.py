@@ -58,3 +58,22 @@ def test_trang_chu_n4_khong_co_so_lieu_nghiep_vu(as_user):
 def test_trang_chu_ngay_hien_thi_dang_viet_nam(as_user):
     html = as_user("N1").get("/").get_data(as_text=True)
     assert "20/02/2027" in html and "2027-02-20" not in html
+
+
+def test_ngay_gio_nhat_ky_giu_giay():
+    import views
+    assert views.f_ngay_gio("2026-12-04 08:15:42") == "08:15 04/12/2026"
+    assert views.f_ngay_gio("2026-12-04 08:15:42", True) == "08:15:42 04/12/2026"
+    assert views.f_ngay_gio("2026-12-04") == "04/12/2026"
+
+
+def test_trang_khong_quyen_co_loi_ve_trang_chu(as_user):
+    r = as_user("N1").get("/suc-khoe/0202?dot=DOT2027")
+    html = r.get_data(as_text=True)
+    assert "KS02" in html and "Về trang chủ" in html
+
+
+def test_chot_quan_so_khong_bam_duoc_khi_danh_sach_rong(as_user):
+    html = as_user("N1").get("/goi-nhap-ngu/0401?dot=DOT2027").get_data(as_text=True)
+    assert "Chưa có công dân đủ điều kiện" in html
+    assert "disabled>Chốt quân số" in html

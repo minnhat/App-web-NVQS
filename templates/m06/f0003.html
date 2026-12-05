@@ -8,8 +8,8 @@
 <table>
   <tr><th>Mã</th><th>Người dùng</th><th>Đăng nhập</th><th>Đăng xuất</th><th>Kết quả</th><th>Địa chỉ IP</th></tr>
   {% for r in rows %}
-  <tr><td>{{ r.ma_dangnhap }}</td><td>{{ r.ma_nd }} {{ r.ten_nd }} ({{ r.tendangnhap }})</td><td>{{ r.tg_dangnhap }}</td>
-  <td>{{ r.tg_dangxuat or '' }}</td><td><span class="badge {{ 'ok' if r.ketqua == 'Thành công' else 'err' }}">{{ r.ketqua }}</span></td><td>{{ r.diachi_ip }}</td></tr>
+  <tr><td>{{ r.ma_dangnhap }}</td><td>{{ r.ma_nd }} {{ r.ten_nd }} ({{ r.tendangnhap }})</td><td class="nowrap">{{ r.tg_dangnhap|ngay_gio(true) }}</td>
+  <td class="nowrap">{{ r.tg_dangxuat|ngay_gio(true) }}</td><td><span class="badge {{ 'ok' if r.ketqua == 'Thành công' else 'err' }}">{{ r.ketqua }}</span></td><td>{{ r.diachi_ip }}</td></tr>
   {% endfor %}
 </table>
 {% endblock %}
