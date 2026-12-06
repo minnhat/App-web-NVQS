@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block heading %}<div class="page-head"><h1>Tra cứu hồ sơ công dân</h1><p class="sub">Tìm theo mã, số CCCD hoặc họ tên; bấm vào dòng để xem toàn bộ hồ sơ (chỉ xem, không sửa).</p></div>{% endblock %}
+{% block content %}
+<form method="get" class="table-tools data-tools" role="search">
+  <label>Tìm tên, mã hoặc {{ 'CCCD' if full_cccd else '4 số cuối CCCD' }}
+    <input type="search" name="q" value="{{ filters.q }}" maxlength="80" placeholder="Ví dụ Nguyễn Văn">
+  </label>
+  <label>Thôn <select name="thon"><option value="">Tất cả</option>
+    {% for v in villages %}<option value="{{ v.ma_thon }}"{% if filters.thon == v.ma_thon %} selected{% endif %}>{{ v.ten_thon }}</option>{% endfor %}
+  </select></label>
+  <label>Tình trạng <select name="tinh_trang"><option value="">Tất cả</option>
+    {% for key, label in TINH_TRANG.items() %}<option value="{{ key }}"{% if filters.tinh_trang == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <label>Năm sinh <input name="nam_sinh" type="number" min="1900" max="{{ hom_nay.year }}" value="{{ filters.nam_sinh }}"></label>
+  <label>Sắp xếp <select name="sap_xep">
+    {% for key, label in [('', 'Mã hồ sơ'), ('ten','Họ và tên'), ('tuoi','Tuổi cao trước'), ('moi','Tuổi thấp trước'), ('thon','Thôn')] %}
+      <option value="{{ key }}"{% if filters.sap_xep == key %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}</select></label>
+  <div class="data-tools-footer"><span class="table-count">{{ rows|length }} / {{ total }} hồ sơ{% if total > rows|length %} · Hiển thị tối đa 200, có thể lọc tiếp{% endif %}</span>
+    <div class="inline"><button class="btn small">Áp dụng</button><a class="btn sec small" href="{{ url_for('ho_so') }}">Xóa bộ lọc</a></div>
+  </div>
+</form>
+<table data-no-filter>
+  <tr><th>Công dân</th><th>Ngày sinh</th><th>CCCD</th><th>Thôn</th><th>Tình trạng</th></tr>
+  {% for r in rows %}
+  <tr data-href="{{ url_for('ho_so_chi_tiet', ma_cd=r.ma_cd) }}"><td>{{ the_cd(r.ho_ten, r.ma_cd, url_for('ho_so_chi_tiet', ma_cd=r.ma_cd)) }}</td>
+  <td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.so_cccd }}</td><td>{{ r.ten_thon }}</td>
+  <td><span class="badge {{ 'err' if r.tinh_trang == 'RA_KHOI_DS' else 'warn' if r.tinh_trang in ('TRONG_DIEN', 'TAM_HOAN', 'MIEN') else 'ok' }}">{{ r.tinh_trang|tt }}</span></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Không tìm thấy công dân phù hợp.</td></tr>{% endfor %}
+</table>
+{% endblock %}

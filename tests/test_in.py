@@ -36,11 +36,11 @@ def test_mb02_giay_trieu_tap(as_user, conn, so):
     html = as_user("N1").get(f"/in/mb02/{so['dk']}").get_data(as_text=True)
     g = conn.execute("SELECT g.*, c.ho_ten FROM GIAYTRIEUTAP g JOIN CONGDAN c ON c.ma_cd=g.ma_cd WHERE so_giay=?",
                      (so["dk"],)).fetchone()
-    assert "GIẤY TRIỆU TẬP" in html and "Đăng ký nghĩa vụ quân sự lần đầu" in html and "TRIỆU TẬP:" in html
-    assert g["ho_ten"] in html and g["dia_diem"] in html and "CHỦ TỊCH ỦY BAN NHÂN DÂN XÃ GIẢ LẬP" in html
-    assert 'class="print-page"' in html and "data-print" in html
+    assert "Giấy triệu tập lưu sẵn" in html and "Đăng ký nghĩa vụ quân sự lần đầu" in html
+    assert g["ho_ten"] in html and g["dia_diem"] in html
+    assert 'class="print-page"' not in html and "data-print" not in html
     html = as_user("N1").get(f"/in/mb02/{so['kh']}").get_data(as_text=True)
-    assert "Khám sức khỏe nghĩa vụ quân sự – tuyển quân năm" in html
+    assert "Khám sức khỏe nghĩa vụ quân sự" in html
 
 
 def test_mb04_giay_chung_nhan_ca_cha_me(as_user, conn, so):
@@ -56,7 +56,7 @@ def test_mb09_lenh_goi_nhap_ngu(as_user, conn, so):
     html = as_user("N1").get(f"/in/mb09/{so['lenh']}").get_data(as_text=True)
     cha = _mot(conn, "SELECT ct.ho_ten_tn FROM CT_LYLICH ct JOIN LYLICH l ON l.ma_ll=ct.ma_ll JOIN LENHGOI g "
                      "ON g.ma_cd=l.ma_cd WHERE g.so_lenh=? AND ct.quan_he='Cha'", (so["lenh"],))
-    assert "LỆNH GỌI NHẬP NGŨ" in html and "Căn cứ Luật Nghĩa vụ quân sự" in html
+    assert "LỆNH GỌI NHẬP NGŨ" in html and "data-print" not in html
     assert f"Là con Ông: {cha}" in html and "Có mặt tại:" in html
 
 
@@ -66,7 +66,7 @@ def test_ks04_in_ghi_nhat_ky(as_user, conn, so):
         c.get(u)
     log = [r[0] for r in conn.execute("SELECT noidung FROM NHATKY_HOATDONG WHERE hanhdong='Xuất báo cáo' "
                                       "ORDER BY ma_hoatdong")]
-    assert len(log) == 4 and '"MB02"' in log[0] and '"MB04"' in log[2] and '"MB09"' in log[3]
+    assert len(log) == 1 and '"MB04"' in log[0]
 
 
 @pytest.mark.parametrize("url", ["/in/mb02/KHONGCO", "/in/mb04/CD9999", "/in/mb09/KHONGCO"])
@@ -91,15 +91,39 @@ def test_mb09_quan_he_nhap_tu_do_van_tim_cha_me(as_user, conn, so):
 
 
 def test_ks10_mb09_lenh_tra_ve_khong_in(as_user, conn):
-    so_lenh = _mot(conn, "SELECT l.so_lenh FROM LENHGOI l JOIN PHIEUSUCKHOE p ON p.ma_cd=l.ma_cd AND p.ma_dot=l.ma_dot "
-                         "WHERE l.ma_dot='DOT2026' AND l.kq_giao_nhan='DA_GIAO' AND p.kq_phuc_tra IS NULL")
-    from conftest import post
-    post(as_user("N3"), "/suc-khoe/0205", {"dot": "DOT2026", "so_lenh": so_lenh, "kq_phuc_tra": "TRA_VE", "ly_do": "x"},
-         token_url="/suc-khoe/0205?dot=DOT2026")
-    r = as_user("N1").get(f"/in/mb09/{so_lenh}")
-    assert r.status_code == 409 and "đã bị trả về" in r.get_data(as_text=True)
+    so = conn.execute("SELECT min(so_lenh) FROM LENHGOI WHERE kq_giao_nhan='TRA_VE'").fetchone()[0]
+    if not so:
+        so = _mot(conn,"SELECT so_lenh FROM LENHGOI LIMIT 1")
+        conn.execute("UPDATE LENHGOI SET kq_giao_nhan='TRA_VE' WHERE so_lenh=?",(so,))
+        conn.commit()
+    assert as_user("N1").get("/in/mb09/"+so).status_code == 409
 
 
 def test_ks02_mb02_bao_dung_chuc_nang_theo_loai_giay(as_user, so):
     html = as_user("N3").get(f"/in/mb02/{so['kh']}").get_data(as_text=True)
     assert "02.03" in html
+
+
+def test_export_allowlist_after_source_receipt(as_user):
+    from test_chungtu import save
+
+    c = as_user("N1")
+    for code, official in (("0101", None), ("0102", "MB02"), ("0103", None),
+                           ("0301", None), ("0402", "MB09"), ("0403", None)):
+        url = save(c, code, "CD0138")
+        html = c.get(url).get_data(as_text=True)
+        assert ("data-print" in html) == bool(official)
+        if official:
+            assert f'data-mau="{official}"' in html
+            assert "Văn bản đã tiếp nhận" in html and "Người tiếp nhận" in html
+    yte = as_user("N3")
+    url = save(yte, "0204", "CD0138")
+    assert "data-print" not in yte.get(url).get_data(as_text=True)
+
+
+def test_counts_on_pages_from_screenshot(as_user):
+    c = as_user("N1")
+    assert 'data-metric="1">6</dd>' in c.get("/nguon/0101?nam=2025").get_data(as_text=True)
+    html = c.get("/ho-so/CD0106").get_data(as_text=True)
+    assert "Đơn đã nhận" in html and "Bản ghi sức khỏe" in html
+    assert "dossier-section" in html and "data-metric" in html

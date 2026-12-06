@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block sub %}Phát hiện kết quả khám sức khỏe và kết quả xét duyệt bị sửa thẳng vào dữ liệu, không qua chương trình.{% endblock %}
+{% block content %}
+<section class="card action-card">
+  <span class="action-ic">{{ ic('check') }}</span>
+  <div><b>Kiểm tra toàn bộ hồ sơ đã chốt</b><p class="muted">Mỗi kết quả khám đã chốt và kết quả xét duyệt có một “dấu niêm phong”. Nếu ai đó sửa dữ liệu mà không qua chương trình, dấu niêm phong sẽ không còn khớp.</p></div>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Kiểm tra ngay</button></form>
+</section>
+{% if tong is not none %}
+{% if sai %}
+<div class="msg loi" data-ks="KS06 KS08">Phát hiện {{ sai|length }} hồ sơ bị sửa trái phép trong {{ tong }} hồ sơ đã kiểm tra. Những hồ sơ này không được đưa vào báo cáo cho đến khi xử lý.</div>
+<table data-filter-fields="0:search;1:search;2:select"><tr><th>Mã bản ghi</th><th>Mã công dân</th><th>Loại hồ sơ</th></tr>
+{% for s in sai %}<tr data-ma="{{ s.ma }}"><td>{{ s.ma }}</td><td>{{ the_cd(s.ho_ten, s.ma_cd) }}</td><td>{{ s.loai }}</td></tr>{% endfor %}</table>
+{% else %}
+<div class="msg ok" data-ks="KS06 KS08">Đã kiểm tra {{ tong }} hồ sơ: không phát hiện hồ sơ nào bị sửa trái phép.</div>
+{% endif %}
+{% endif %}
+{% endblock %}

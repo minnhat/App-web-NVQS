@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block heading %}<div class="page-head"><h1>Nhập bộ hồ sơ đăng ký</h1></div>{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<form class="card receipt-form" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <p>Điền ba trang Ho so, Ly lich và Tu khai suc khoe. Ghi cùng số CCCD của công dân trên cả ba trang. Giữ đúng tiêu đề cột trong hướng dẫn. Nếu không có tiền sử, điền “Không” theo nội dung công dân khai.</p>
+  <details><summary>Cột Excel và mã thôn</summary>
+    {% for tab, headers in sheets.items() %}
+    <p><b>{{ tab }}</b><br><code>{{ headers|join(', ') }}</code></p>
+    {% endfor %}
+    <p>{% for village in villages %}{{ village.ma_thon }} · {{ village.ten_thon }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+  </details>
+  <label>Bộ hồ sơ (.xlsx) <input type="file" name="bo_ho_so" required accept=".xlsx"></label>
+  <button class="btn">Nhập hồ sơ</button>
+</form>
+{% if history %}
+<section class="card">
+  <h2>Bộ hồ sơ đã nhập</h2>
+  <table data-filter-fields="0:search;1:date;2:search"><thead><tr><th>Tệp</th><th>Ngày nhận</th><th>Số hồ sơ</th></tr></thead><tbody>
+    {% for row in history %}<tr><td><a href="{{ url_for('m01.xem_bo_ho_so',ident=row.id) }}">{{ row.ten_tep }}</a></td><td>{{ row.ngay_nhan|ngay }}</td><td>{{ row.total }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endif %}
+{% endblock %}

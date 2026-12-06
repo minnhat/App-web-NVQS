@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block sub %}Xem mỗi thôn còn bao nhiêu nguồn, dự kiến bao nhiêu người đạt sức khỏe (theo tỷ lệ các đợt trước) và số thanh niên đến tuổi 17 trong ba năm tới.{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<table data-filter-fields="0:select;1:search;2:search;5:sort">
+  <tr><th>Thôn</th><th>Nguồn trong tuổi</th><th>Tạm hoãn</th><th>Số KQ khám các đợt trước</th><th>Tỷ lệ đạt</th><th>Dự kiến đạt</th>
+    {% for n in pt.nam_du_bao %}<th>Đủ 17 tuổi năm {{ n }}</th>{% endfor %}</tr>
+  {% for x in pt.dong %}
+  <tr><td>{{ x.ten_thon }}</td><td>{{ x.nguon }}</td><td>{{ x.tam_hoan }}</td><td>{{ x.so_kham }}</td>
+    <td>{% if x.ty_le is none %}–{% else %}{{ (x.ty_le * 100)|round|int }}%{% if x.ty_le_xa %} (toàn xã){% endif %}{% endif %}</td>
+    <td>{{ x.du_kien if x.du_kien is not none else '–' }}</td>
+    {% for n in x.den_tuoi %}<td>{{ n }}</td>{% endfor %}</tr>
+  {% endfor %}
+  <tr class="tong"><td><b>Tổng</b></td><td colspan="4"></td><td><b>{{ pt.tong }}</b></td>
+    <td colspan="{{ pt.nam_du_bao|length }}"><b>Chỉ tiêu đợt {{ d.nam_tuyen_quan }}: {{ d.chi_tieu or 'chưa giao' }}</b>
+      {% if d.chi_tieu %}{% if pt.thieu %} <span class="badge err">thiếu nguồn {{ pt.thieu }}</span>{% else %} <span class="badge ok">đủ nguồn</span>{% endif %}{% endif %}</td></tr>
+</table>
+<p class="note">Nguồn trong tuổi: đã đăng ký, trong độ tuổi gọi tại ngày {{ pt.ngay_tinh|ngay }}; tỷ lệ đạt = KQ khám đạt (loại 1 – 3) / KQ khám đã chốt các đợt trước; dự kiến đạt = nguồn × tỷ lệ; đủ 17 tuổi tính từ hồ sơ (nam) và công dân nam chưa có hồ sơ ở lần đối chiếu {{ cn_lk('07.01') }} gần nhất (giới tính theo chữ số thứ 4 của số CCCD)</p>
+{% endblock %}

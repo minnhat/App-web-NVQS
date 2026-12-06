@@ -211,6 +211,6 @@ def test_00_06_phuc_hoi_tep_hong_khong_loi_500(as_user, app):
 
 
 def test_00_04_so_dem_khong_bi_doi_thanh_co_khong():
-    import m06
+    from backend import m06
     assert m06._gia_tri({"CHI_TIEU": 1, "TRA_VE": 0}, {}) == "Nguồn thấp hơn chỉ tiêu: 1, Trả về: 0"
     assert m06._gia_tri(True, {}) == "Có" and m06._gia_tri("nA", {}) == "Không được dùng"

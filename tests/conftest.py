@@ -14,8 +14,8 @@ sys.path.insert(0, str(ROOT))
 os.environ["NVQS_TODAY"] = "2026-12-04"
 os.environ["NVQS_SECRET"] = "khoa-chi-dung-cho-kiem-thu"
 
-import core  # noqa: E402
-import seed  # noqa: E402
+from backend import core  # noqa: E402
+from database import seed  # noqa: E402
 
 MAT_KHAU = seed.MAT_KHAU_THU
 TAI_KHOAN = {"N1": "troly", "N2": "hoidong", "N3": "yte", "N4": "quantri"}

@@ -1,0 +1,13 @@
+{% macro fields(data) %}
+<label>Tài khoản <input name="q" type="search" maxlength="80" value="{{ data.q }}" placeholder="Họ tên hoặc tên đăng nhập"></label>
+<label>Từ ngày <input name="tu_ngay" type="date" value="{{ data.tu_ngay }}"></label>
+<label>Đến ngày <input name="den_ngay" type="date" value="{{ data.den_ngay }}"></label>
+<label>Sắp xếp <select name="sap_xep"><option value="">Mới nhất trước</option><option value="cu"{% if data.sap_xep == "cu" %} selected{% endif %}>Cũ nhất trước</option></select></label>
+{% endmacro %}
+
+{% macro footer(shown, total) %}
+<div class="data-tools-footer">
+  <span class="table-count">{{ shown }} / {{ total }} dòng{% if shown < total %} · Có thể thu hẹp khoảng ngày{% endif %}</span>
+  <div class="inline"><button class="btn small">Áp dụng</button><a class="btn sec small" href="{{ url_for(request.endpoint) }}">Xóa bộ lọc</a></div>
+</div>
+{% endmacro %}

@@ -18,3 +18,9 @@ backups/
 instance/
 
 .DS_Store
+
+*.db-wal
+*.db-shm
+*.sqlite3
+*.sqlite3-*
+*.pdf

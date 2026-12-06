@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block heading %}<div class="page-head"><h1>Bộ hồ sơ đã tiếp nhận</h1><p>{{ source.ten_tep }} · {{ source.ngay_nhan|ngay }}</p></div>{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('m01.tep_bo_ho_so', ident=source.id) }}">Tải bản Excel đã nhận</a></p>
+<table data-filter-fields="0:search;1:search;2:search;3:sort"><thead><tr><th>Công dân</th><th>Hồ sơ</th><th>Lý lịch</th><th>Tự khai sức khỏe</th></tr></thead>
+<tbody>{% for cid, document in members %}<tr>
+  <td><a href="{{ url_for('ho_so_chi_tiet', ma_cd=cid) }}">{{ document.ho_so.ho_ten }}</a></td>
+  <td>{{ document.ho_so.ngay_sinh|ngay }} · {{ document.ho_so.noi_thuong_tru }}</td>
+  <td>{{ document.ly_lich.ngay_khai|ngay }} · {{ document.ly_lich.dan_toc }}</td>
+  <td>Đã tiếp nhận · {{ document.tu_khai['Ngày khai tự khai']|ngay }}</td>
+</tr>{% endfor %}</tbody></table>
+{% endblock %}

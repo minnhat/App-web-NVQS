@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-import core
-import rights
+from backend import core
+from backend import rights
 
 BANG = ["THON", "DOTTUYENQUAN", "TRUONGHOP", "CHITIEUSK", "CONGDAN", "GIAYTRIEUTAP", "LYLICH",
         "CT_LYLICH", "GIAYCHUNGNHAN", "BIENDONG", "DONTAMHOAN", "DONTINHNGUYEN", "PHIEUSUCKHOE",

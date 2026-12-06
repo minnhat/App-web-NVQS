@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_mau.html" import quoc_hieu, nut_in %}
+{% block heading %}<div class="no-print">{{ super() }}</div>{% endblock %}
+{% block sub %}Giấy triệu tập · {{ gt.so_giay }}{% endblock %}
+{% block content %}
+{% if not source %}
+<section class="card receipt-origin" aria-labelledby="legacy-summons">
+  <h2 id="legacy-summons">Giấy triệu tập lưu sẵn · {{ gt.so_giay }}</h2>
+  <p class="muted">Bản ghi từ dữ liệu cũ. Hồ sơ này thiếu văn bản nguồn để in MB02.</p>
+  <table data-no-filter><tbody>
+    <tr><th scope="row">Mục đích</th><td>{{ muc_dich }}</td></tr>
+    <tr><th scope="row">Công dân</th><td>{% if has('QHS') %}<a href="{{ url_for('ho_so_chi_tiet', ma_cd=gt.ma_cd) }}">{{ gt.ho_ten }}</a>{% else %}{{ gt.ho_ten }}{% endif %}</td></tr>
+    <tr><th scope="row">Ngày ký</th><td>{{ gt.ngay_ky|ngay }}</td></tr>
+    <tr><th scope="row">Thời gian có mặt</th><td>{{ gt.thoi_gian_co_mat|ngay_gio }}</td></tr>
+    <tr><th scope="row">Địa điểm</th><td>{{ gt.dia_diem }}</td></tr>
+    <tr><th scope="row">Người ký trong bản ghi</th><td>{{ gt.nguoi_ky }}</td></tr>
+  </tbody></table>
+</section>
+{% else %}
+{% from "_nguon_chung_tu.html" import received %}
+{{ received(source) }}
+{{ nut_in("MB02") }}
+{% if source.ten_tep %}<a class="no-print" href="{{ url_for('chungtu.file', ident=source.id) }}">Tải tệp đã nộp</a>{% endif %}
+<div class="print-page">
+  {{ quoc_hieu(source.co_quan,'',source.so_van_ban,ngay_ky,"") }}
+  <div class="title">GIẤY TRIỆU TẬP<br><span class="title-sub">{{ muc_dich }}{% if gt.nam_tuyen_quan %} – tuyển quân năm {{ gt.nam_tuyen_quan }}{% endif %}</span></div>
+<p class="center"><b>{{ source.chuc_danh|upper }}</b></p><p class="source-text">{{ fields['Căn cứ'] }}</p>  <p class="center"><b>TRIỆU TẬP:</b></p>
+  <p>Công dân: <b>{{ gt.ho_ten }}</b><br>
+     Sinh ngày: {{ gt.ngay_sinh|ngay }}; Số CCCD: {{ gt.so_cccd }}<br>
+     Nơi ở hiện nay: {{ gt.noi_thuong_tru }} ({{ gt.ten_thon }})<br>
+     Họ và tên cha: {{ cha or '……………………' }}<br>
+     Họ và tên mẹ: {{ me or '……………………' }}</p>
+  <p><b>Thời gian: {% if tg %}{{ '%02d'|format(tg.hour) }} giờ {{ '%02d'|format(tg.minute) }} phút ngày {{ tg.day }} tháng {{ tg.month }} năm {{ tg.year }}{% elif source %}{{ fields['Thời gian có mặt'] }}{% endif %}</b><br>
+     <b>Địa điểm: {{ gt.dia_diem }}</b></p>
+  <p>Yêu cầu công dân có mặt đúng thời gian, địa điểm ghi trên giấy triệu tập.</p>
+  <p><b><i>* Lưu ý:</i></b> Khi đến, công dân cần mang theo đầy đủ các loại giấy tờ sau:</p>
+  <ol>{% for x in giay_to %}<li>{{ x }};</li>{% endfor %}</ol>
+  <div class="sign">
+    <div class="left"><i><b>Nơi nhận:</b></i><br>{{ fields['Nơi nhận'] }}</div>
+    <div><b>{{ source.chuc_danh|upper }}</b><br><i>(Ký, ghi rõ họ tên, đóng dấu)</i><br><br><br><b>{{ gt.nguoi_ky }}</b></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

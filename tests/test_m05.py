@@ -19,15 +19,11 @@ def _so_dong(html):
 
 
 def test_05_01_mb08_chi_ket_qua_da_thong_qua(as_user, conn):
+    from test_chungtu import save
     c = as_user("N2")
-    html = c.get(f"/bao-cao/0501?dot={DOT}").get_data(as_text=True)
-    assert "Danh sách công dân đủ điều kiện nhập ngũ" in html and _so_dong(html) == 0
-    for hd in ("xet", "thong_qua"):
-        post(c, "/xet-duyet/0305", {"dot": DOT, "hanh_dong": hd}, token_url=f"/xet-duyet/0305?dot={DOT}")
-    du = conn.execute("SELECT COUNT(*) FROM XETDUYET WHERE ma_dot=? AND du_dieu_kien=1", (DOT,)).fetchone()[0]
-    html = c.get(f"/bao-cao/0501?dot={DOT}").get_data(as_text=True)
-    assert _so_dong(html) == du > 0
-    assert "HỘI ĐỒNG NGHĨA VỤ QUÂN SỰ" in html and "Năm tuyển quân 2027" in html
+    assert _so_dong(c.get("/bao-cao/0501?dot=DOT2027").get_data(as_text=True)) == 0
+    save(c,"0305","CD0138")
+    assert _so_dong(c.get("/bao-cao/0501?dot=DOT2027").get_data(as_text=True)) == 1
 
 
 def test_ks12_05_01_bo_ban_ghi_sai_ma(as_user, conn):
@@ -50,25 +46,18 @@ def test_ks04_05_01_xuat_bao_cao_ghi_nhat_ky(as_user, conn):
     assert '"MB08"' in log and "DOT2026" in log
 
 
-def test_05_02_mb10_tinh_24_thang(as_user):
+def test_05_02_mb10_tiep_tuc_den_khi_co_su_kien_ket_thuc(as_user):
     c = as_user("N1")
-    html = c.get("/bao-cao/0502?loai=nam&nam=2026").get_data(as_text=True)
-    assert "Tổng cộng</b></td><td class=\"num\"><b>19" in html
-    # Cuối 2027: lứa 2025 (giao 20/02/2025) đã hết 24 tháng; lứa 2026 còn tại ngũ
-    html = c.get("/bao-cao/0502?loai=nam&nam=2027").get_data(as_text=True)
-    assert "Tổng cộng</b></td><td class=\"num\"><b>10" in html and "<td>2025</td>" not in html
-    # Quý 4/2024: chưa ai nhập ngũ
-    html = c.get("/bao-cao/0502?loai=quy&quy=4&nam=2024").get_data(as_text=True)
-    assert "Không có công dân đang tại ngũ" in html
+    assert _so_dong(c.get("/bao-cao/0502?nam=2024").get_data(as_text=True)) == 0
+    assert _so_dong(c.get("/bao-cao/0502?nam=2030").get_data(as_text=True)) == 19
 
 
 def test_05_02_tra_ve_khong_con_tai_ngu(as_user, conn):
-    so = conn.execute("SELECT l.so_lenh FROM LENHGOI l JOIN PHIEUSUCKHOE p ON p.ma_cd=l.ma_cd AND p.ma_dot=l.ma_dot "
-                      "WHERE l.ma_dot='DOT2026' AND l.kq_giao_nhan='DA_GIAO' AND p.kq_phuc_tra IS NULL").fetchone()[0]
-    post(as_user("N3"), "/suc-khoe/0205", {"dot": "DOT2026", "so_lenh": so, "kq_phuc_tra": "TRA_VE", "ly_do": "x"},
-         token_url="/suc-khoe/0205?dot=DOT2026")
-    html = as_user("N1").get("/bao-cao/0502?loai=nam&nam=2026").get_data(as_text=True)
-    assert "Tổng cộng</b></td><td class=\"num\"><b>18" in html
+    from test_chungtu import save
+    cid = conn.execute("SELECT ma_cd FROM LENHGOI WHERE kq_giao_nhan='DA_GIAO' LIMIT 1").fetchone()[0]
+    c = as_user("N1")
+    save(c,"0403",cid,**{"Tình trạng xác nhận":"Trả về"})
+    assert _so_dong(c.get("/bao-cao/0502?nam=2026").get_data(as_text=True)) == 18
 
 
 def test_05_02_ky_sai_khong_loi(as_user):

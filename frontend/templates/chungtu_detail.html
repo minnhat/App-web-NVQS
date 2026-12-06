@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block heading %}<div class="page-head"><h1>{{ title }}</h1><p>Số {{ row.so_van_ban }} · {{ row.ngay_van_ban|ngay }}</p></div>{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="inline">
+    {% if row.ma_cn == "0103" %}<a class="btn" href="{{ url_for('printing.mb04', ma_cd=people[0].ma_cd) }}">Mở giấy chứng nhận MB04</a>{% endif %}
+    {% if row.ten_tep %}<a class="btn sec" href="{{ url_for('chungtu.file', ident=row.id) }}">Tải tệp đã nộp</a>{% endif %}
+  </div>
+  {% from "_nguon_chung_tu.html" import received %}
+  {{ received(row) }}
+</section>
+{% from "_bang_cong_dan.html" import bang with context %}
+<section class="card"><h2>{{ 'Công dân trong danh sách' if row.ma_cn == '0101' else 'Công dân trên chứng từ' }}</h2>
+  {{ bang(people, show_address=row.ma_cn == '0101') }}
+</section>
+<details class="card dossier-section" open>
+  <summary>Nội dung đã lưu</summary>
+  <dl class="facts grid2">
+  {% for field, value in data.items() if value %}<div><dt>{{ field }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+</details>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_mau.html" import quoc_hieu, nut_in %}
+{% block sub %}Lập, in báo cáo danh sách công dân đủ điều kiện nhập ngũ gửi Chủ tịch UBND cấp xã, cấp tỉnh (khoản 2 Điều 39).{% endblock %}
+{% block content %}
+<div class="no-print">
+{% include "_chon_dot.html" %}
+{% if bc.sai_ma %}<div class="msg loi" data-ks="KS08 KS12" data-ma="{{ bc.sai_ma|join(' ') }}">{{ bc.sai_ten|length }} kết quả xét duyệt hoặc khám sức khỏe bị sửa ngoài quy trình (sai mã kiểm tra), không đưa vào báo cáo: {{ bc.sai_ten|join(', ') }}.</div>{% endif %}
+<form method="post" class="card inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <label>Số báo cáo <input name="so_bc" maxlength="20" value="{{ so_bc }}" size="10"></label>
+  <button class="btn">Xuất báo cáo</button>
+  <span class="note" data-ks="KS12">Chỉ gồm kết quả Hội đồng đã thông qua. Mỗi lần xuất đều được ghi lại.</span>
+</form>
+{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo. Bấm In để in.</div>{{ nut_in("MB08") }}{% endif %}
+</div>
+<div class="print-page mb08">
+  {{ quoc_hieu("ỦY BAN NHÂN DÂN " ~ ten_xa|upper, "HỘI ĐỒNG NGHĨA VỤ QUÂN SỰ", (so_bc or "……") ~ "/BC-HĐNVQS", hom_nay, ten_xa) }}
+  <div class="title">BÁO CÁO<br>Danh sách công dân đủ điều kiện nhập ngũ<br>Năm tuyển quân {{ d.nam_tuyen_quan }}</div>
+  <p>Kính gửi: - Chủ tịch Ủy ban nhân dân {{ ten_xa }};<br>&emsp;&emsp;&emsp;&emsp;- Hội đồng nghĩa vụ quân sự tỉnh.</p>
+  <p><b>I. TỔNG HỢP</b></p>
+  <table>
+    <tr><th>TT</th><th>Nội dung</th><th class="num">Số lượng</th><th>Ghi chú</th></tr>
+    <tr><td>1</td><td>Chỉ tiêu gọi nhập ngũ được giao</td><td class="num">{{ d.chi_tieu }}</td><td>{{ d.so_qd_chi_tieu or '' }}</td></tr>
+    <tr><td>2</td><td>Số công dân đã khám sức khỏe</td><td class="num">{{ bc.da_kham }}</td><td></td></tr>
+    <tr><td>3</td><td>Số công dân đủ điều kiện nhập ngũ</td><td class="num">{{ bc.ds|length }}</td><td></td></tr>
+    <tr><td></td><td>Trong đó: tình nguyện</td><td class="num">{{ bc.tinh_nguyen }}</td><td></td></tr>
+  </table>
+  <p><b>II. DANH SÁCH CÔNG DÂN ĐỦ ĐIỀU KIỆN NHẬP NGŨ</b></p>
+  <p class="no-print muted">Tìm và lọc danh sách trên màn hình. Bản in dùng đầy đủ dữ liệu của kỳ đã chọn.</p>
+  <table data-filter-preview data-filter-title="Lọc danh sách trên màn hình" data-filter-fields="1:search;3:select;5:select">
+    <thead><tr><th>TT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Thôn, tổ dân phố</th><th>Trình độ văn hóa</th><th>Phân loại sức khỏe</th><th>Ghi chú</th></tr></thead>
+    {% for x in bc.ds %}
+    <tr><td>{{ loop.index }}</td><td>{{ x.ho_ten }}</td><td>{{ x.ngay_sinh|ngay }}</td><td>{{ x.ten_thon }}</td>
+      <td>{{ x.trinh_do_vh or '' }}</td><td class="center">{{ x.phan_loai_sk }}</td>
+      <td>{{ x.dien_goi|nhan if x.dien_goi else '' }}{% if x.tinh_nguyen %} Tình nguyện{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="center">Chưa có công dân đủ điều kiện được Hội đồng thông qua.</td></tr>{% endfor %}
+  </table>
+  <div class="sign">
+    <div><i><b>Nơi nhận:</b></i><br>- Như trên;<br>- Lưu: HĐNVQS.</div>
+    <div><b>TM. HỘI ĐỒNG NGHĨA VỤ QUÂN SỰ<br>CHỦ TỊCH</b><br><i>(Ký, ghi rõ họ tên)</i></div>
+  </div>
+</div>
+{% endblock %}

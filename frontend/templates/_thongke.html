@@ -1,0 +1,37 @@
+{% macro filters(period, dot=None) %}
+<form method="get" class="dashboard-filters" aria-label="Lọc thời gian">
+  {% if dot %}<input type="hidden" name="dot" value="{{ dot }}">{% endif %}
+  <label>Năm <input type="number" name="nam" min="1900" max="2100" value="{{ period.year }}" required></label>
+  <label>Từ ngày <input type="date" name="tu_ngay" value="{{ period.start_input }}"></label>
+  <label>Đến ngày <input type="date" name="den_ngay" value="{{ period.end_input }}"></label>
+  <button class="btn">Áp dụng</button>
+  {% if period.start_input or period.end_input %}<a href="{{ url_for(request.endpoint, nam=period.year, dot=dot) }}">Xem cả năm</a>{% endif %}
+</form>
+{% if period.error %}<p class="msg loi" role="alert">{{ period.error }}</p>{% endif %}
+<p class="muted">Kỳ thống kê {{ period.start|ngay }} – {{ period.end|ngay }}. Để trống hai ô ngày để xem cả năm.</p>
+{% endmacro %}
+
+{% macro cards(items) %}
+<dl class="dashboard-metrics">
+  {% for title, value in items %}<div><dt>{{ title }}</dt><dd data-metric="{{ loop.index }}">{{ value }}</dd></div>{% endfor %}
+</dl>
+{% endmacro %}
+
+{% macro time_chart(data, title) %}
+{% if data.labels %}
+<details class="dashboard-details" open>
+  <summary>{{ title }}</summary>
+  <div class="dashboard-chart">
+    <table data-no-filter>
+      <thead><tr><th scope="col">Kỳ</th>{% for label in data.labels %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in data.rows %}<tr><th scope="row">{{ row.label }}</th>
+        {% for value in row['values'] %}<td><div class="dashboard-bar">
+          <meter max="100" value="{{ value.width }}" aria-hidden="true"></meter><span>{{ value.count }}</span>
+        </div></td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</details>
+{% endif %}
+{% endmacro %}
+

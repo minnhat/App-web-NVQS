@@ -1,0 +1,26 @@
+{% macro bang(people, show_date=false, show_address=true) %}
+{% if people %}
+<table class="citizen-roster" data-filter-title="Lọc công dân" data-filter-fields="1:search;2:date{% if has('QHS') and user.ma_nhom == 'N1' %};3:search{% endif %}{% if show_address %};{{ 4 if has('QHS') and user.ma_nhom == 'N1' else 3 }}:search;{{ 5 if has('QHS') and user.ma_nhom == 'N1' else 4 }}:search{% endif %}{% if show_date %};{{ 6 if has('QHS') and user.ma_nhom == 'N1' else 5 }}:date{% endif %}">
+  <thead>
+    <tr><th scope="col">STT</th><th scope="col">Họ và tên</th><th scope="col">Ngày sinh</th>
+      {% if has('QHS') and user.ma_nhom == 'N1' %}<th scope="col">CCCD</th>{% endif %}
+      {% if show_address %}<th scope="col">Quê quán</th><th scope="col">Nơi thường trú</th>{% endif %}
+      {% if show_date %}<th scope="col">Ngày đăng ký</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for person in people %}
+      <tr><td>{{ loop.index }}</td>
+        <td>{% if has('QHS') %}<a href="{{ url_for('ho_so_chi_tiet', ma_cd=person.ma_cd) }}">{{ person.ho_ten }}</a>{% else %}{{ person.ho_ten }}{% endif %}</td>
+        <td>{{ person.ngay_sinh|ngay or '—' }}</td>
+        {% if has('QHS') and user.ma_nhom == 'N1' %}<td>{{ person.so_cccd|default('—', true) }}</td>{% endif %}
+        {% if show_address %}<td>{{ person.que_quan|default('—', true) }}</td><td>{{ person.noi_thuong_tru|default('—', true) }}</td>{% endif %}
+        {% if show_date %}<td>{{ person.ngay_dang_ky|ngay or '—' }}</td>{% endif %}
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">{{ 'Chưa có giấy chứng nhận trong khoảng ngày đã chọn.' if show_date else 'Chưa có công dân.' }}</p>
+{% endif %}
+{% endmacro %}
