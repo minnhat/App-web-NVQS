@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block heading %}<div class="no-print">{{ super() }}</div>{% endblock %}
+{% block sub %}Danh sách công khai kết quả phân loại sức khỏe trong {{ so_ngay }} ngày (khoản 6 Điều 40) – niêm yết tại trụ sở UBND xã, thôn{% endblock %}
+{% block content %}
+<div class="no-print">
+{% include "_chon_dot.html" %}
+<p><a href="{{ url_for('m02.f0204', dot=d.ma_dot) }}">← Về cập nhật kết quả khám</a></p>
+{% if ck.sai_ma %}<div class="msg loi" data-ks="KS06" data-ma="{{ ck.sai_ma|join(' ') }}">{{ ck.sai_ten|length }} kết quả khám bị sửa ngoài quy trình (sai mã kiểm tra), không đưa vào danh sách công khai: {{ ck.sai_ten|join(', ') }}.</div>{% endif %}
+{% if ck.den %}
+  {% if ck.con_ngay > 0 %}<div class="msg ok">Đang trong thời hạn công khai: từ {{ ck.tu|ngay }} đến {{ ck.den|ngay }} (còn {{ ck.con_ngay }} ngày, kể cả hôm nay){% if ck.uoc_tinh %} – ngày bắt đầu ước tính theo ngày kết luận khám, đợt không có nhật ký chốt{% endif %}.</div>
+  {% else %}<div class="msg canh">Đã hết thời hạn công khai ({{ ck.tu|ngay }} – {{ ck.den|ngay }}){% if ck.uoc_tinh %} – ngày bắt đầu ước tính theo ngày kết luận khám{% endif %}.</div>{% endif %}
+{% else %}<div class="msg canh">Chưa chốt kết quả khám của đợt này.</div>{% endif %}
+</div>
+<h2>Kết quả đã chốt</h2>
+  <table data-filter-fields="1:search;2:select;3:select;4:select">
+    <tr><th>TT</th><th>Họ và tên</th><th>Năm sinh</th><th>Thôn, tổ dân phố</th><th>Phân loại sức khỏe</th></tr>
+    {% for p in ck.ds %}
+    <tr><td class="center">{{ loop.index }}</td><td>{{ p.ho_ten }}</td><td class="center">{{ p.ngay_sinh[:4] }}</td><td>{{ p.ten_thon }}</td>
+      <td class="center">Loại {{ p.phan_loai_sk }}</td></tr>
+    {% else %}<tr><td colspan="5" class="center">Chưa có kết quả khám đã chốt.</td></tr>{% endfor %}
+  </table>
+<p>Tổng số {{ ck.ds|length }} công dân.</p>
+{% endblock %}

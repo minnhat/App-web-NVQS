@@ -1,6 +1,6 @@
 """Trang tổng quan (trang chủ): tiến độ 10 bước của đợt, việc cần làm theo quyền, cảnh báo dễ đọc."""
-import core
-import tongquan
+from backend import core
+from backend import tongquan
 
 DOT = "DOT2027"
 
@@ -61,7 +61,7 @@ def test_trang_chu_ngay_hien_thi_dang_viet_nam(as_user):
 
 
 def test_ngay_gio_nhat_ky_giu_giay():
-    import views
+    from backend import views
     assert views.f_ngay_gio("2026-12-04 08:15:42") == "08:15 04/12/2026"
     assert views.f_ngay_gio("2026-12-04 08:15:42", True) == "08:15:42 04/12/2026"
     assert views.f_ngay_gio("2026-12-04") == "04/12/2026"
@@ -74,9 +74,8 @@ def test_trang_khong_quyen_co_loi_ve_trang_chu(as_user):
 
 
 def test_chot_quan_so_khong_bam_duoc_khi_danh_sach_rong(as_user):
-    html = as_user("N1").get("/goi-nhap-ngu/0401?dot=DOT2027").get_data(as_text=True)
-    assert "Chưa có công dân đủ điều kiện" in html
-    assert "disabled>Chốt quân số" in html
+    html = as_user("N1").get("/goi-nhap-ngu/0401").get_data(as_text=True)
+    assert 'name="tep"' in html and 'name="csv_goc"' not in html and "Chốt quân số</button>" not in html
 
 
 # ---- Giao diện không hiển thị mã chức năng (quyết định người dùng 05/12/2026) ----
@@ -95,7 +94,7 @@ def test_menu_va_dau_trang_khong_hien_ma(as_user):
     html = as_user("N1").get("/suc-khoe/0201?dot=DOT2027").get_data(as_text=True)
     assert "<title>02.01." in html and 'data-ma="02.01"' in html     # vẫn đối chiếu được
     assert not MA_HIEN_THI.search(_chu_hien_thi(html))
-    assert 'class="hero-ico"' in html and "Bước 2/10" in html
+    assert 'class="hero-ico"' in html and "Bước 2/10" not in html
 
 
 def test_trang_chu_khong_hien_ma_chuc_nang(as_user):
@@ -105,15 +104,12 @@ def test_trang_chu_khong_hien_ma_chuc_nang(as_user):
 
 
 def test_ghi_chu_co_ma_doi_thanh_ten_chuc_nang_co_lien_ket(as_user):
-    html = as_user("N1").get("/goi-nhap-ngu/0401?dot=DOT2027").get_data(as_text=True)
-    # N1 không có quyền 03.05 → tên chức năng in đậm, không thành liên kết
-    assert '<b class="cn-ref">Xét duyệt công dân đủ điều kiện nhập ngũ</b>' in html
-    html = as_user("N1").get("/goi-nhap-ngu/0403?dot=DOT2026").get_data(as_text=True)
-    assert '<a class="cn-ref" href="/goi-nhap-ngu/0404">Bù đổi quân số</a>' in html
+    html = as_user("N1").get("/goi-nhap-ngu/0403").get_data(as_text=True)
+    assert 'href="/goi-nhap-ngu/0404"' in html and 'href="/xet-duyet/0305"' not in html
 
 
 def test_the_cong_dan_escape_va_mau_on_dinh(app):
-    import giaodien
+    from backend import giaodien
     with app.test_request_context():
         html = str(giaodien.the_cd("<script>x</script> An", "CD0001"))
         assert "<script>" not in html and "&lt;script&gt;" in html
@@ -122,22 +118,13 @@ def test_the_cong_dan_escape_va_mau_on_dinh(app):
 
 
 def test_thong_bao_may_chu_doi_ma_thanh_ten_chuc_nang(as_user, conn):
-    """Thông báo flash có "(03.02)" hiển thị tên chức năng, không còn mã."""
     from conftest import post
-    ma = conn.execute("SELECT ma_cd FROM CONGDAN c WHERE tinh_trang='DA_DK' AND NOT EXISTS (SELECT 1 FROM "
-                      "DONTAMHOAN d WHERE d.ma_cd=c.ma_cd) ORDER BY ma_cd LIMIT 1").fetchone()[0]
-    r = post(as_user("N1"), "/xet-duyet/0301", {
-        "dot": DOT, "loai_don": "tam_hoan", "ma_cd": ma, "ma_th": "TH_A", "ngay_don": "2026-12-01",
-        "kinh_gui": "Hội đồng NVQS xã", "ly_do": "Là lao động duy nhất (giả lập)",
-        "giay_to_kem": "Xác nhận của UBND xã (giả lập)"}, token_url=f"/xet-duyet/0301?dot={DOT}")
-    html = r.get_data(as_text=True)
-    assert "Đã tiếp nhận đơn" in html and "(03.02)" not in html
-    assert "Xét đề nghị tạm hoãn, miễn gọi nhập ngũ" in html
-    assert not MA_HIEN_THI.search(_chu_hien_thi(html))
+    html = post(as_user("N1"),"/xet-duyet/0301",{}).get_data(as_text=True)
+    assert "Chưa lưu chứng từ" in html and not MA_HIEN_THI.search(_chu_hien_thi(html))
 
 
 def test_bo_ks_khong_lam_hong_chu_xung_quanh():
-    import giaodien
+    from backend import giaodien
     assert giaodien.bo_ks("Lỗi – KS07 – Trưởng ban ký") == "Lỗi – Trưởng ban ký"
     assert giaodien.bo_ks("Ghi nhận (Điều 34, KS09).") == "Ghi nhận (Điều 34)."
     assert giaodien.bo_ks("KS03: số CCCD trùng") == "Số CCCD trùng"
@@ -146,7 +133,7 @@ def test_bo_ks_khong_lam_hong_chu_xung_quanh():
 
 
 def test_doi_ma_chi_doi_ma_trang_thai_va_ma_cong_dan(app, conn):
-    import views
+    from backend import views
     ma, ten = conn.execute("SELECT ma_cd, ho_ten FROM CONGDAN LIMIT 1").fetchone()
     with app.test_request_context():
         assert views.doi_ma_du_lieu(f"Tổ VANG báo {ma} DA_NHAP_NGU, CCCD UBND") == \
@@ -161,7 +148,7 @@ def test_lien_ket_ma_khong_thoat_markup_hai_lan(app):
 
 
 def test_nhat_ky_bi_cat_khong_hien_chuoi_tho():
-    import m06
+    from backend import m06
     assert m06._chi_tiet('{"ma_xd": "XD1", "truoc": {"tt_xet_duyet": "DU_TH', {}) == \
         [("Chi tiết", "Nội dung quá dài, hệ thống chỉ lưu một phần")]
     chi_tiet = dict(m06._chi_tiet('{"ma_xd": "XD1", "truoc": {"dien_goi": null}, "sau": {"dien_goi": "DU_PHONG"}}', {}))

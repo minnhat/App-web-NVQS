@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block sub %}Hệ thống rà soát dữ liệu theo 7 quy tắc và báo những trường hợp cần chú ý: chưa đăng ký, hết hạn tạm hoãn, vắng mặt…{% endblock %}
+{% block content %}
+<div class="card">
+  <p>Đang rà soát cho <b>đợt tuyển quân {{ d.nam_tuyen_quan }}</b> (chỉ tiêu {{ d.chi_tieu or 'chưa giao' }}){% if buoc_9 %}; theo dõi người bị trả về của <b>đợt {{ buoc_9|ten_dot }}</b>{% endif %}.</p>
+  <form method="post" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hanh_dong" value="quet"><button class="btn">Rà soát ngay</button>
+  </form>
+  <details class="rules"><summary>Xem 7 quy tắc giám sát</summary>
+    <ul>{% for ma, mo_ta in quy_tac.items() %}<li data-ma="{{ ma }}"><b>{{ ma|nhan }}:</b> {{ mo_ta }}</li>{% endfor %}</ul></details>
+</div>
+<table data-filter-fields="0:select;1:search;3:date;4:select">
+  <tr><th>Loại cảnh báo</th><th>Công dân</th><th>Nội dung</th><th>Ngày</th><th>Trạng thái</th><th></th></tr>
+  {% for b in rows %}
+  <tr data-ma="{{ b.ma_cb }}"><td><b title="{{ quy_tac.get(b.loai_cb, '') }}">{{ b.loai_cb|nhan }}</b></td><td>{% if b.ma_cd %}{{ the_cd(b.ho_ten, b.ma_cd) }}{% endif %}</td>
+    <td>{{ b.noi_dung|lien_ket_ma }}</td><td class="nowrap">{{ b.ngay_phat_sinh|ngay }}</td>
+    <td><span class="badge {{ 'warn' if b.trang_thai == 'MO' else 'ok' }}">{{ b.trang_thai|nhan }}</span></td>
+    <td>{% if b.trang_thai == 'MO' %}{% if b.dang_xm %}<span class="muted">Đang xác minh</span>{% else %}
+      <form method="post" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hanh_dong" value="dong"><input type="hidden" name="ma_cb" value="{{ b.ma_cb }}">
+        <button class="btn small sec">Đánh dấu đã xử lý</button></form>{% endif %}
+      {% else %}<span class="muted">{{ b.ten_nd_xl or '' }}, {{ b.ngay_xl|ngay }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Chưa có cảnh báo. Bấm "Rà soát ngay".</td></tr>{% endfor %}
+</table>
+<p class="note">Không báo trùng khi cảnh báo cùng loại, cùng công dân còn mở; bấm "Đã xử lý" khi dữ liệu đã được xử lý – nếu điều kiện vẫn còn, lần quét sau sinh lại cảnh báo; cảnh báo cần biết thực tế thì giao xác minh ở {{ cn_lk('07.04') }}. Hệ thống tự quét khi Trợ lý đăng nhập lần đầu trong ngày</p>
+{% endblock %}

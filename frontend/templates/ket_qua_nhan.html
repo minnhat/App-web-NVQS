@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block heading %}<div class="page-head"><h1>Kết quả nhận về</h1><p>Y tế gửi kết quả sức khỏe. Hội đồng gửi kết quả xét duyệt.</p></div>{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+{% if results %}
+<table data-filter-fields="0:search;1:select;2:select;3:select;4:select">
+  <thead><tr><th>Công dân</th><th>Sơ tuyển</th><th>Loại sức khỏe</th><th>Phúc tra</th><th>Xét duyệt</th></tr></thead>
+  <tbody>{% for row in results %}<tr>
+    <td><a href="{{ url_for('ho_so_chi_tiet',ma_cd=row.ma_cd) }}">{{ row.ho_ten }}</a></td>
+    <td>{{ row.so_tuyen or '—' }}</td><td>{{ row.kham or '—' }}</td><td>{{ row.phuc_tra or '—' }}</td><td>{{ row.xet or '—' }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}
+<p>Chưa có kết quả cho đợt đã chọn.</p>
+{% endif %}
+{% endblock %}

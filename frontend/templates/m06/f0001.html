@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block sub %}Tạo tài khoản cho cán bộ, khóa tài khoản khi người dùng nghỉ việc, cấp lại mật khẩu khi họ quên.{% endblock %}
+{% block content %}
+{% if mk_tam %}
+<div class="card pw-card" role="status" data-ks="KS01">
+  <span class="pw-card-ic">{{ ic('key') }}</span>
+  <div>
+    <b class="pw-card-title">{{ mk_tam.viec }} {{ mk_tam.ten_nd }}</b>
+    <div class="pw-pair"><span>Tên đăng nhập<b>{{ mk_tam.tendangnhap }}</b></span><span>Mật khẩu tạm<b class="pw-temp">{{ mk_tam.mat_khau }}</b></span></div>
+    <p class="muted">Mật khẩu này chỉ hiện một lần. Hãy đưa trực tiếp cho người dùng; họ sẽ phải đặt mật khẩu mới ngay khi đăng nhập.</p>
+  </div>
+</div>
+{% endif %}
+
+<details class="card add-panel" id="them-tk">
+  <summary class="btn">+ Thêm tài khoản</summary>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hanh_dong" value="them">
+    <div class="grid2">
+      <label>Họ và tên <input name="ten_nd" required maxlength="50" autocomplete="off" placeholder="Ví dụ: Nguyễn Văn Bình"></label>
+      <label>Chức vụ <input name="chucvu" required maxlength="50" placeholder="Ví dụ: Phó Chỉ huy trưởng"></label>
+      <label>Tên đăng nhập <input name="tendangnhap" required maxlength="30" pattern="[a-z0-9_.]{3,30}" autocomplete="off"
+        placeholder="nguyenvanbinh" title="3 – 30 ký tự: chữ thường không dấu, số, dấu chấm hoặc gạch dưới">
+        <small class="hint">Chữ thường không dấu, viết liền, ví dụ nguyenvanbinh</small></label>
+      <label>Số điện thoại <input name="sdt" required maxlength="15" inputmode="tel" pattern="[0-9]{9,15}" placeholder="0912345678"></label>
+    </div>
+    <fieldset class="role-pick"><legend>Vai trò</legend>
+      {% for n in nhom %}<label class="role-opt"><input type="radio" name="ma_nhom" value="{{ n.ma_nhom }}"{% if loop.first %} checked{% endif %}>
+        <span><b>{{ n.ten_nhom }}</b><small>{{ mo_ta_vai_tro.get(n.ma_nhom, '') }}</small></span></label>{% endfor %}
+    </fieldset>
+    <div class="form-actions"><button class="btn">Tạo tài khoản</button>
+      <span class="muted">Hệ thống tự tạo mật khẩu tạm và hiện cho bạn sau khi tạo.</span></div>
+  </form>
+</details>
+
+<div class="section-head"><h2>Tài khoản trong hệ thống <span class="count-pill">{{ users|length }}</span></h2></div>
+<div class="user-grid" data-filter-list="~Họ và tên;Vai trò;Trạng thái" data-filter-title="Lọc tài khoản">
+  {% for u in users %}
+  {% set la_toi = u.ma_nd == user.ma_nd %}
+    {% set state = 'Đã khóa' if u.tinhtrang != 'Hoạt động' else 'Tạm khóa' if u.tg_khoa else 'Đang hoạt động' %}
+  <article class="user-card" data-ma-nd="{{ u.ma_nd }}" data-filter-item='{{ [u.ten_nd, u.ten_nhom, state]|tojson }}'>
+    <div class="uc-head">
+      <span class="pav {{ mau_avatar(u.ma_nd) }}" aria-hidden="true">{{ u.ten_nd|viet_tat }}</span>
+      <div class="uc-name"><b>{{ u.ten_nd }}{% if la_toi %} <span class="badge">Bạn</span>{% endif %}</b><small>{{ u.chucvu }}</small></div>
+      {% if u.tinhtrang != 'Hoạt động' %}<span class="badge err">Đã khóa</span>
+      {% elif u.tg_khoa %}<span class="badge warn" title="Nhập sai mật khẩu nhiều lần">Tạm khóa</span>
+      {% else %}<span class="badge ok">Đang hoạt động</span>{% endif %}
+    </div>
+    <dl class="uc-facts">
+      <div><dt>Vai trò</dt><dd>{{ u.ten_nhom }}</dd></div>
+      <div><dt>Tên đăng nhập</dt><dd>{{ u.tendangnhap }}</dd></div>
+      <div><dt>Mật khẩu</dt><dd>{% if u.ngaydoimk %}Đổi lần cuối {{ u.ngaydoimk|ngay }}{% else %}Đang dùng mật khẩu tạm{% endif %}</dd></div>
+      {% if u.tg_khoa %}<div><dt>Tạm khóa</dt><dd>Nhập sai mật khẩu {{ u.solansai }} lần, từ {{ u.tg_khoa|ngay_gio }}</dd></div>{% endif %}
+    </dl>
+    <form method="post" class="uc-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ma_nd" value="{{ u.ma_nd }}">
+      {% if u.tinhtrang == 'Hoạt động' and not u.tg_khoa %}
+        {% if not la_toi %}<button class="btn small sec" name="hanh_dong" value="khoa" data-hoi="Khóa tài khoản của {{ u.ten_nd }}? Người này sẽ không đăng nhập được.">Khóa tài khoản</button>{% endif %}
+      {% else %}<button class="btn small" name="hanh_dong" value="mo">Mở khóa</button>{% endif %}
+      <button class="btn small sec" name="hanh_dong" value="dat_lai" data-hoi="Cấp mật khẩu mới cho {{ u.ten_nd }}? Mật khẩu hiện tại sẽ không dùng được nữa.">Cấp lại mật khẩu</button>
+    </form>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

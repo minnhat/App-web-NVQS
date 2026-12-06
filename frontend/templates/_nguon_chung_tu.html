@@ -1,0 +1,8 @@
+{% macro received(source) %}
+<div class="no-print receipt-origin">
+  <b>Văn bản đã tiếp nhận</b>
+  <p>{{ source.co_quan }} · Số {{ source.so_van_ban }} · Ngày văn bản {{ source.ngay_van_ban|ngay }}</p>
+  <p>Người ký {{ source.nguoi_ky }} · {{ source.chuc_danh }}</p>
+  <p>Người tiếp nhận {{ source.nguoi_nhap }} · Ngày nhận {{ source.ngay_nhan|ngay }}</p>
+</div>
+{% endmacro %}

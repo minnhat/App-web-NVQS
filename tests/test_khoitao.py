@@ -15,5 +15,5 @@ def test_thu_vien_bat_buoc_co_san():
 
 
 def test_khung_thu_muc():
-    for ten in ("templates", "static", "tests"):
+    for ten in ("frontend/templates", "frontend/static", "backend", "database", "tests"):
         assert (ROOT / ten).is_dir(), ten

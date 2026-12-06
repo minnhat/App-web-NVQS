@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block sub %}Sao lưu toàn bộ dữ liệu trên máy chủ nội bộ; phục hồi khi dữ liệu bị hỏng hoặc nhập nhầm hàng loạt.{% endblock %}
+{% block content %}
+<section class="card action-card">
+  <span class="action-ic">{{ ic('quantri') }}</span>
+  <div><b>Sao lưu ngay</b><p class="muted">Nên sao lưu cuối mỗi ngày làm việc và trước khi chốt danh sách. Bản sao lưu nằm trên máy chủ nội bộ, không gửi ra ngoài.</p></div>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn" name="hanh_dong" value="sao_luu">Sao lưu ngay</button></form>
+</section>
+<div class="section-head"><h2>Các bản sao lưu <span class="count-pill">{{ ds|length }}</span></h2></div>
+<table data-filter-fields="0:search;1:date;2:search">
+  <tr><th>Tệp sao lưu</th><th>Thời điểm sao lưu</th><th class="num">Dung lượng</th><th></th></tr>
+  {% for f in ds %}
+  <tr data-tep="{{ f.ten }}"><td>{{ f.ten }}</td><td>{{ ic('calendar') }} {{ f.tg }}{% if loop.first %} <span class="badge ok">Mới nhất</span>{% endif %}</td>
+    <td class="num">{{ f.kb }} KB</td>
+    <td class="actions"><form method="post" class="inline-form confirm" data-confirm="Phục hồi dữ liệu về thời điểm {{ f.tg }}? Dữ liệu hiện tại sẽ được tự sao lưu trước, nên vẫn quay lại được.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tep" value="{{ f.ten }}">
+      <button class="btn small danger" name="hanh_dong" value="phuc_hoi">Phục hồi về bản này</button></form></td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Chưa có bản sao lưu nào. Bấm “Sao lưu ngay”.</td></tr>{% endfor %}
+</table>
+{% endblock %}

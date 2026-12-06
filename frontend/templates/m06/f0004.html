@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block sub %}Mọi thay đổi dữ liệu đều được ghi lại: ai làm, lúc nào, thay đổi gì.{% endblock %}
+{% block content %}
+{% from "_loc_nhat_ky.html" import fields, footer with context %}
+<form method="get" class="table-tools data-tools">
+  <label>Việc đã làm <select name="hanhdong" ><option value="">Tất cả</option>
+    {% for k in ds_hanh_dong %}<option{% if k == hd %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+  <label>Loại dữ liệu <select name="bang" ><option value="">Tất cả</option>
+    {% for ma, ten in ds_bang %}<option value="{{ ma }}"{% if ma == bang %} selected{% endif %}>{{ ten }}</option>{% endfor %}</select></label>
+  {{ fields(filters) }}
+  {{ footer(muc|length, total) }}
+</form>
+{% set mau_hd = {'Thêm': 'ok', 'Sửa': 'info', 'Duyệt': 'ok', 'Xuất báo cáo': 'info', 'Sao lưu': 'info', 'Phục hồi': 'warn', 'Kiểm tra': ''} %}
+{% set groups = muc|groupby('ngay') %}
+{% for ngay, ds in (groups if filters.sap_xep == 'cu' else groups|reverse) %}
+<section class="card log-day">
+  <h2 class="card-title">{{ ic('calendar') }} {{ ngay|ngay }} <span class="count-pill">{{ ds|length }}</span></h2>
+  <ol class="timeline">
+    {% for m in ds %}
+    <li>
+      <span class="tl-time">{{ m.gio }}</span>
+      <div class="tl-body">
+        <p class="tl-line"><b>{{ m.nguoi }}</b> <span class="badge {{ mau_hd.get(m.hanh_dong, '') }}">{{ m.hanh_dong }}</span> {{ m.doi_tuong|lower }}</p>
+        {% if m.chi_tiet %}<ul class="kv">{% for k, v in m.chi_tiet %}<li><span>{{ k }}</span>{{ v }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% else %}
+<div class="card"><table><tr><td colspan="1" class="muted">Không có hoạt động nào khớp bộ lọc.</td></tr></table></div>
+{% endfor %}
+{% endblock %}

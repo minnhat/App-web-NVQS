@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-import rights
+from backend import rights
 from conftest import TAI_KHOAN, csrf_token
 
 NHOM = list(TAI_KHOAN)

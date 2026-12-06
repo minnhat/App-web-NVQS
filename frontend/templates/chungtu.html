@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block sub %}{{ transfer[1] }} → {{ transfer[2] }}{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+{% if source_stats %}
+  {% from "_thongke.html" import cards with context %}
+  <section class="card operational-dashboard" aria-label="Số liệu đăng ký">
+    <form method="get" class="dashboard-filters" aria-label="Năm đăng ký">
+      <input type="hidden" name="dot" value="{{ d.ma_dot }}">
+      <label>Năm đăng ký <input type="number" name="nam" min="1900" max="2100" value="{{ period.year }}" required></label>
+      <button class="btn sec">Lọc năm</button>
+    </form>
+    {% if period.error %}<p class="msg loi">{{ period.error }}</p>{% endif %}
+    {{ cards(source_stats) }}
+  </section>
+{% endif %}
+{% if approved_stats %}
+  {% from "_thongke.html" import filters, cards with context %}
+  <section class="card operational-dashboard" aria-labelledby="approved-counts">
+    <h2 id="approved-counts">Thống kê danh sách đã phê duyệt</h2>
+    {{ filters(period, d.ma_dot) }}
+    {{ cards([("Công dân trong danh sách", approved_stats.citizens), ("Danh sách phê duyệt", approved_stats.documents)]) }}
+    <p class="muted dashboard-note">Tính theo ngày ghi trên văn bản của đợt đã chọn.</p>
+  </section>
+{% endif %}
+{% if mode %}
+<nav class="inline receipt-tabs" aria-label="Loại đơn">
+  <a class="btn {{ 'sec' if mode != 'MB05' }}" href="{{ url_for(request.endpoint, dot=d.ma_dot, mau='MB05') }}" {% if mode == 'MB05' %}aria-current="page"{% endif %}>Đơn tạm hoãn · MB05</a>
+  <a class="btn {{ 'sec' if mode != 'MB06' }}" href="{{ url_for(request.endpoint, dot=d.ma_dot, mau='MB06') }}" {% if mode == 'MB06' %}aria-current="page"{% endif %}>Đơn tình nguyện · MB06</a>
+</nav>
+{% endif %}
+{% set action = 'Lập danh sách mới' if code == '0101' else 'Nhập phiếu đăng ký' if code == '0103' else 'Tiếp nhận đơn mới' if mode else 'Ghi hồ sơ mới' %}
+<div class="receipt-actions">
+  {% if code == '0101' %}<a class="btn" href="{{ url_for('m01.nhap_bo_ho_so', dot=d.ma_dot) }}">Nhập bộ hồ sơ Excel</a>{% endif %}
+  <details class="receipt-create"{% if request.method == 'POST' or request.args.get('ma_cd') %} open{% endif %}>
+    <summary class="btn{{ ' sec' if code == '0101' else '' }}">{{ action }}</summary>
+{% set dates = ['Ngày cấp', 'Ngày đăng ký', 'Ngày hiệu lực', 'Ngày sự kiện', 'Dự kiến xuất ngũ theo văn bản', 'Ngày vào Đảng', 'Ngày vào Đoàn', 'Ngày chính thức'] %}
+{% set long_fields = ['Căn cứ', 'Kế hoạch đăng ký', 'Giấy tờ mang theo', 'Nơi nhận', 'Lý do hoặc nguyện vọng', 'Tài liệu kèm theo', 'Cam kết', 'Nội dung thay đổi', 'Nội dung phê duyệt', 'Nội dung biên bản', 'Nội dung xác nhận', 'Sai lệch và kết quả đối chiếu', 'Lý do và nhận xét', 'Tiền sử gia đình', 'Tiền sử bản thân'] %}
+{% macro field(f) %}
+  {% set value = request.form.get(f, '') %}
+  {% set must = f in required %}
+  <label>{{ f }}
+    {% if f in options or f.endswith(' · Điểm') %}
+      {% set choices = options.get(f, ['1', '2', '3', '4', '5', '6']) %}
+      <select name="{{ f }}"{% if f in autofill %} data-from-profile{% endif %}{% if must %} required{% endif %}>
+        <option value="">Chọn theo văn bản</option>
+        {% for v in choices %}<option{% if value == v %} selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select>
+    {% elif f == 'Giấy căn cước xuất trình' %}
+      <select name="{{ f }}" required>
+        <option value="">Chọn giấy tờ đã đối chiếu</option>
+        {% for v in ['Thẻ căn cước', 'Thẻ căn cước công dân'] %}<option{% if value == v %} selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select>
+    {% elif f in long_fields or f.startswith(('II.', 'III.', 'IV.', 'V.', 'VI.')) %}
+      <textarea name="{{ f }}" {% if f in autofill %}data-from-profile{% endif %} rows="2"{% if must %} required{% endif %}>{{ value }}</textarea>
+    {% else %}
+      <input name="{{ f }}"{% if f in autofill %} data-from-profile{% endif %} type="{{ 'date' if f in dates else 'datetime-local' if f == 'Thời gian có mặt' else 'text' }}" value="{{ value }}"{% if must %} required{% endif %}>
+    {% endif %}
+  </label>
+{% endmacro %}
+<form method="post" enctype="multipart/form-data" class="card receipt-form" data-receipt-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="dot" value="{{ d.ma_dot }}">
+  <input type="hidden" name="khoa_gui" value="{{ request.form.get('khoa_gui') or key }}">
+  {% if mode %}<input type="hidden" name="mau" value="{{ mode }}"><input type="hidden" name="Mẫu đơn" value="{{ mode }}">{% endif %}
+  {% if code == '0401' %}
+  <fieldset class="receipt-section">
+    <legend>Bản đã phê duyệt</legend>
+    <label>Tệp danh sách <input type="file" name="tep" aria-describedby="file-note" required></label>
+    <p class="muted" id="file-note">CSV một cột ma_cd dùng để lấy danh sách tự động. Nếu tải PDF, Word hoặc ảnh, mở mục bên dưới để chọn công dân.</p>
+  </fieldset>
+  <details class="receipt-section"{% if selected_people and selected_people != [none] %} open{% endif %}>
+    <summary>Chọn công dân khi bản gốc là PDF, Word hoặc ảnh</summary>
+  {% else %}
+  <fieldset class="receipt-section">
+    <legend>{{ 'Danh sách công dân' if batch else 'Công dân' }}</legend>
+  {% endif %}
+    {% if code == '0103' %}<p class="muted">Đối chiếu căn cước đã xuất trình (MB01). Thông tin có sẵn được điền vào mục Sơ yếu lý lịch khi chọn công dân. Mở các mục MB03 để bổ sung theo phiếu.</p>{% endif %}
+    <label data-citizen-filter hidden>Tìm theo mã hoặc tên <input type="search" autocomplete="off"></label>
+    <label data-citizen-select>{{ 'Chọn các hồ sơ theo văn bản' if batch else 'Chọn một hồ sơ' }}
+      <select name="ma_cd" data-citizens {% if batch %}multiple size="6"{% else %}required{% endif %}>
+        {% if not batch %}<option value="">Chọn công dân</option>{% endif %}
+        {% for p in people %}
+          <option value="{{ p.ma_cd }}"{% if p.ma_cd in selected_people %} selected{% endif %}
+            {% if autofill %}data-fill="{{ p.fill|tojson|forceescape }}"{% endif %}>{{ p.ma_cd }} · {{ p.ho_ten }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% if batch %}
+    <div data-citizen-checkboxes hidden></div>
+    {% if code != "0401" %}
+    <details class="receipt-extra">
+      <summary>Nhập danh sách từ Excel (CSV UTF-8) hoặc ghi thứ tự</summary>
+      <p>Trong Excel, đặt tiêu đề cột là <code>ma_cd</code> và điền một mã hồ sơ mỗi dòng. Lưu tệp dưới dạng CSV UTF-8. Hệ thống lấy các hồ sơ đã có theo đúng thứ tự trong tệp.</p>
+      <label>Danh sách mã hồ sơ (.csv) <input type="file" name="ds_csv" accept=".csv,text/csv"></label>
+        <label>Thứ tự mã nếu cần <input name="thu_tu" value="{{ request.form.get('thu_tu','') }}" placeholder="CD0002, CD0001"></label>
+    </details>
+    {% endif %}{% endif %}
+  {% if code == "0401" %}</details>{% else %}</fieldset>{% endif %}
+  {% for title, subset, expanded in groups %}
+    {% if expanded %}
+    <fieldset class="receipt-section"><legend>{{ title }}</legend><div class="grid2">{% for f in subset %}{{ field(f) }}{% endfor %}</div></fieldset>
+    {% else %}
+    <details class="receipt-section"{% if request.method == 'POST' %} open{% endif %}><summary>{{ title }}</summary><div class="grid2">{% for f in subset %}{{ field(f) }}{% endfor %}</div></details>
+    {% endif %}
+  {% endfor %}
+  <fieldset class="receipt-section">
+    <legend>{{ 'Nguồn phiếu hoặc hồ sơ' if code in ('0103','0202','0204','0301') else 'Thông tin văn bản nguồn' }}</legend>
+    <div class="grid2">
+      {% for k,label in meta.items() %}
+      <label>{{ label }} <input required name="{{ k }}" type="{{ 'date' if k.startswith('ngay') else 'text' }}" {% if k == 'ngay_nhan' %}max="{{ hom_nay.isoformat() }}"{% endif %} value="{{ request.form.get(k, hom_nay.isoformat() if k == 'ngay_nhan' else '') }}"></label>
+      {% endfor %}
+    </div>
+    {% if code != '0401' %}
+      <details class="receipt-extra"><summary>Đính kèm {{ file_label|lower }} nếu có</summary>
+        <label>{{ file_label }} <input type="file" name="tep" aria-describedby="file-note"></label>
+        <p class="muted" id="file-note">Tải lên bản PDF, Word hoặc ảnh đã nhận để lưu cùng hồ sơ. Hãy điền các mục trên màn hình để tra cứu và lập đầu ra. Tệp và nội dung gửi tối đa 2 MB.</p>
+      </details>
+    {% endif %}
+  </fieldset>
+  {% if rows %}
+  <details class="receipt-section"{% if request.form.get('truoc_id') %} open{% endif %}>
+    <summary>Cập nhật phiên bản của văn bản đã lưu</summary>
+    <label>Văn bản trước đó <select name="truoc_id"><option value="">Văn bản mới</option>{% for r in rows %}<option value="{{ r.id }}"{% if request.form.get('truoc_id') == r.id|string %} selected{% endif %}>{{ r.so_van_ban }} · v{{ r.phien_ban }}</option>{% endfor %}</select></label>
+  </details>
+  {% endif %}
+  <button class="btn">{{ 'Lưu phiếu đăng ký' if code == '0103' else 'Lưu danh sách' if code in ('0101','0401') else 'Lưu hồ sơ' }}</button>
+</form>
+
+  </details>
+
+</div>
+{% if code == '0101' %}
+{% from "_bang_cong_dan.html" import bang with context %}
+<section class="card" aria-labelledby="registered-roster">
+  <h2 id="registered-roster">Công dân đã đăng ký</h2>
+  <p class="muted">Theo ngày ghi trên giấy chứng nhận, {{ period.start|ngay }} – {{ period.end|ngay }}.</p>
+  {{ bang(registered_people, show_date=true) }}
+</section>
+{% endif %}
+{% if code=="0204" %}<a href="{{ url_for('m02.f0204_cong_khai',dot=d.ma_dot) }}">Danh sách công khai kết quả khám</a>{% endif %}
+{% if code == '0101' %}
+<details class="card dossier-section"><summary>Danh sách theo kế hoạch đã lập trong đợt · {{ source_stats[2][1] }}</summary>
+{% else %}
+<section class="card" aria-labelledby="receipt-list">
+{% endif %}
+  {% if code != '0101' %}<h2 id="receipt-list">Chứng từ đã tiếp nhận</h2>{% endif %}
+  <table data-filter-title="Lọc chứng từ" data-filter-fields="0:search;1:search;2:date{% if history_result %};4:select{% else %};3:search{% endif %};{{ 5 if history_result else 4 }}:sort">
+    <thead><tr><th>Số văn bản</th><th>Công dân</th><th>Ngày nhận</th><th>Cơ quan hoặc người cung cấp</th>
+      {% if history_result %}<th>{{ history_result }}</th>{% endif %}<th>Phiên bản</th></tr></thead>
+    <tbody>{% for row in rows %}
+    <tr><td><a href="{{ url_for('chungtu.detail', ident=row.id) }}">{{ row.so_van_ban }}</a></td>
+      <td>{{ row.ho_ten or '—' }}</td><td data-filter-value="{{ row.ngay_nhan }}">{{ row.ngay_nhan|ngay }}</td>
+      <td>{{ row.co_quan }}</td>{% if history_result %}<td>{{ row.ket_qua or '' }}</td>{% endif %}<td>{{ row.phien_ban }}</td></tr>
+    {% else %}<tr><td colspan="{{ 6 if history_result else 5 }}" class="muted">{{ 'Chưa lập danh sách cho đợt này.' if code == '0101' else 'Chưa có hồ sơ cho đợt này.' }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+{% if code == "0101" %}</details>{% else %}</section>{% endif %}
+{% if legacy %}
+<details class="card dossier-section"><summary>Chứng từ lưu sẵn · {{ legacy|length }}</summary>
+  <table data-filter-fields="0:search;1:search;2:date" data-filter-title="Lọc chứng từ lưu sẵn">
+    <thead><tr><th>Số chứng từ</th><th>Công dân</th><th>Ngày trên chứng từ</th></tr></thead>
+    <tbody>{% for label,person,day,link in legacy %}<tr><td><a href="{{ link }}">{{ label }}</a></td><td>{{ person }}</td>
+      <td>{{ day|ngay }}</td></tr>{% endfor %}</tbody>
+  </table>
+</details>
+{% endif %}
+{% endblock %}

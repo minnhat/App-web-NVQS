@@ -1,98 +1,67 @@
-# HTTT quản lý, điều hành công dân thực hiện NVQS cấp xã/phường
+# Quản lý hồ sơ nghĩa vụ quân sự cấp xã
 
-Bài tập lớn học phần 03AB. Đây là bản minh họa web (Flask + SQLite) theo đặc tả `docs/BTL_NVQS.md`:
-- 21 chức năng nghiệp vụ, chia thành 5 phân hệ M01 – M05;
-- 7 chức năng quản trị (M06);
-- 4 chức năng ISR (M07);
-- trang in các mẫu MB02, MB04, MB08, MB09, MB10.
+Ứng dụng Flask, Jinja và SQLite chạy trên localhost. Đặc tả dùng để triển khai là `../BTL_NVQS.docx`. Dữ liệu cài sẵn phục vụ diễn tập.
 
-**Mọi dữ liệu đều là giả lập.** Họ tên và số CCCD do `seed.py` sinh ngẫu nhiên.
+## Lần đầu trên Windows
 
-> **Người test tìm lỗi:** đọc [HUONG_DAN_TEST.md](HUONG_DAN_TEST.md) – cài đặt, lệnh chạy web và tài khoản test trên Windows.
-
-## Yêu cầu
-
-- Python 3.10 trở lên (đã chạy thử với 3.12). Trên macOS, `python3` có sẵn thường là 3.9: cài bản mới rồi dùng `python3.12 -m venv .venv`.
-- Không cần Internet khi chạy. CSS và JS nằm trong `static/`, không dùng CDN.
-
-## Cài đặt và chạy
-
-macOS / Linux:
-
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python seed.py          # tạo data/nvqs.db và data/dan_cu_gia_lap.csv
-.venv/bin/python app.py           # mở http://127.0.0.1:5000
-```
-
-Windows (PowerShell):
+Mở PowerShell ở `Web_NVQS`. Cần Python 3.10 trở lên và kết nối để cài các gói lần đầu.
 
 ```powershell
-py -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python seed.py
-.venv\Scripts\python app.py
+Set-Location .\App-web-NVQS
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe seed.py
+.\.venv\Scripts\python.exe app.py
 ```
 
-Dữ liệu giả lập dựng theo ngày nghiệp vụ **04/12/2026**, trùng ngày chụp màn hình trong báo cáo; đợt 2027 đang ở bước 3 – 4. Muốn thấy đúng như ảnh chụp, cố định ngày trước khi chạy:
+Lệnh seed tạo mới `data/nvqs.db` và từ chối ghi đè tệp đã có. Với bộ dữ liệu riêng, đặt `$env:NVQS_DB` thành đường dẫn tuyệt đối tới DB trước khi chạy. Giữ khóa tương ứng ở `instance/secret.key` hoặc dùng cùng giá trị `NVQS_SECRET` như lần khởi tạo.
 
-```bash
-NVQS_TODAY=2026-12-04 .venv/bin/python app.py              # macOS / Linux
-$env:NVQS_TODAY="2026-12-04"; .venv\Scripts\python app.py  # PowerShell
+## Mở lại hằng ngày
+
+Từ `Web_NVQS` chạy hai lệnh dưới đây. Máy đã có DB và khóa sẽ nâng cấp cấu trúc khi ứng dụng kết nối. Khi chuyển máy, đóng Flask rồi chép cả DB, khóa và các bản sao lưu cùng nhau.
+
+```powershell
+Set-Location .\App-web-NVQS
+.\.venv\Scripts\python.exe app.py
 ```
 
-## Tài khoản thử
-
-Mật khẩu của cả 4 tài khoản là `Demo@2026`.
-
-| Tài khoản | Nhóm | Chức năng được cấp |
-|---|---|---|
-| `troly` | N1 – Trợ lý Quân lực | 01.01 – 01.05, 02.01, 02.03, 03.01, 03.03, 04.01 – 04.04, 05.02, 07.01 – 07.04, tra cứu hồ sơ |
-| `hoidong` | N2 – Hội đồng NVQS | 03.02, 03.04, 03.05, 05.01, 07.02, tra cứu hồ sơ |
-| `yte` | N3 – Bộ phận y tế | 02.02, 02.04, 02.05, tra cứu hồ sơ |
-| `quantri` | N4 – Quản trị | 00.01 – 00.07 |
-
-Menu chỉ hiện những chức năng nhóm được cấp. Mỗi lần gọi một route, máy chủ đều kiểm tra quyền trong bảng PHANQUYEN.
-
-## Biến môi trường (đều không bắt buộc)
-
-| Biến | Ý nghĩa | Mặc định |
-|---|---|---|
-| `NVQS_SECRET` | Khóa bí mật dùng cho phiên đăng nhập và mã kiểm tra HMAC | Tự sinh lần đầu vào `instance/secret.key` (quyền 0600; tệp không đưa vào git) |
-| `NVQS_TODAY` | Ngày nghiệp vụ, dạng YYYY-MM-DD | Ngày hệ thống |
-| `NVQS_DB` | Đường dẫn CSDL | `data/nvqs.db` |
-| `NVQS_HOST`, `NVQS_PORT` | Địa chỉ, cổng máy chủ | `127.0.0.1`, `5000` (chỉ dùng trong mạng nội bộ) |
-| `NVQS_DEBUG` | Đặt `1` để bật chế độ debug khi phát triển | tắt |
-
-Đổi khóa bí mật (xóa `instance/secret.key` hoặc đổi `NVQS_SECRET`) thì mã kiểm tra toàn vẹn cũ không còn khớp. Khi đó phải chạy lại `seed.py`.
+Mở http://127.0.0.1:5000. Tài khoản giả lập theo thứ tự N1–N4 là `troly`, `hoidong`, `yte`, `quantri`, dùng mật khẩu `Demo@2026`. Bấm Ctrl+C tại PowerShell để dừng. Giao diện, biểu tượng và phông hệ thống đều dùng tài nguyên cục bộ.
 
 ## Kiểm thử
 
-```bash
-.venv/bin/pytest -q                 # 326 test (Windows: .venv\Scripts\pytest -q)
+Trong thư mục `App-web-NVQS` sau khi cài môi trường:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-- `tests/test_smoke.py`: quyền của 4 nhóm trên cả 32 chức năng, cả GET và POST; menu; tra cứu hồ sơ; CSRF; trường hợp chưa đăng nhập.
-- `tests/test_flow.py`: luồng 10 bước của đợt 2027 qua giao diện; KS01 – KS13 mỗi giải pháp có ít nhất một trường hợp bị chặn.
-- `tests/test_m01.py` … `test_m07.py`, `test_in.py`, `test_csdl.py`, `test_khoitao.py`: kiểm thử theo từng phân hệ.
+Pytest dựng DB giả lập trong thư mục tạm và chép một bản cho mỗi ca. Trình duyệt có thể in ra PDF bằng chức năng In trên trang chứng từ hoặc báo cáo.
 
-## Cấu trúc tệp
+## Tìm mã nguồn
 
-| Tệp | Nội dung |
+| Vị trí | Nội dung |
 |---|---|
-| `gen_schema.py`, `schema.sql` | Sinh lược đồ 25 bảng (B01 – B23, cùng B07.1 và B12.1): PK, FK, CHECK, UNIQUE, trigger KS06/KS08/KS10 |
-| `core.py` | Kết nối CSDL, băm mật khẩu (KS01), mã kiểm tra HMAC-SHA256 (KS06, KS08), quy tắc độ tuổi (Điều 30), kiểm tra 15 ngày (KS09) |
-| `rights.py` | Danh mục 32 chức năng, bảng QUYEN, phân quyền mặc định N1 – N4 |
-| `kiemsoat.py` | Lớp kiểm soát dùng chung: `need()` (KS02), `log()` (KS04), `stamp()` (KS11), chọn đợt |
-| `app.py` | Đăng nhập (KS01), trang chủ, tra cứu hồ sơ, đăng ký các phân hệ |
-| `views.py` | Menu theo quyền, bộ lọc hiển thị (ngày, ngày giờ, nhãn mã) |
-| `giaodien.py`, `static/icons.svg` | Màu và biểu tượng theo phân hệ, thẻ công dân có ảnh chữ cái, đổi mã chức năng trong chữ thành tên chức năng (mã chỉ còn ở tiêu đề tab) |
-| `tongquan.py` | Trang chủ: tiến độ 10 bước của đợt (Bảng 1.3), việc cần làm theo quyền |
-| `static/style.css`, `static/app.js` | Giao diện co giãn máy tính – điện thoại; JS tăng cường dần (ô tìm chức năng phím `/`, lọc bảng, chọn nhiều dòng, mở lại form khi lỗi), trang vẫn dùng được khi tắt JS |
-| `m01.py` … `m07.py` | Phân hệ M01 – M07 (Blueprint); `templates/m01` … `templates/m07` |
-| `printing.py`, `templates/in/` | Trang in MB02, MB04, MB09 |
-| `seed.py` | Dữ liệu giả lập: 6 thôn, 138 công dân, 3 đợt 2025 – 2027; tệp dân cư giả lập cho 07.01 |
-| `tests/` | Kiểm thử bằng pytest |
+| `app.py`, `backend/application.py` | Khởi động, cấu hình, đăng nhập và tra cứu hồ sơ |
+| `backend/m01.py`–`m07.py` | Các URL nghiệp vụ, báo cáo, quản trị và ISR |
+| `backend/bieumau.py`, `backend/chungtu.py` | Trường dữ liệu nguồn, tiếp nhận, phiên bản và bản đính kèm |
+| `backend/kiemsoat.py`, `backend/rights.py` | Quyền từ phiên và nhật ký |
+| `frontend/templates/`, `frontend/static/` | Jinja, mẫu in, CSS và JS |
+| `database/gen_schema.py` | Sinh `database/schema.sql` bằng `python -m database.gen_schema` |
+| `database/migrations/`, `database/upgrade.py` | Thay đổi sau schema nền, cùng áp dụng cho DB mới và DB đã có |
+| `data/demo/`, `database/seed.py` | CSV dân cư giả lập và bộ dữ liệu khởi tạo |
+| `data/nvqs.db`, `instance/secret.key`, `backups/` | DB đang dùng, khóa riêng của máy và bản sao lưu |
+| `tests/`, `docs/` | Pytest và tài liệu chuyên đề của các phiên bản trước |
 
-Báo cáo mức hoàn thành và các điểm khác với chương 5: xem `BAO_CAO_HOAN_THANH.md`.
+Các mẫu MB02 và MB09 mở từ số chứng từ đã tiếp nhận. MB04 mở từ hồ sơ đăng ký. MB08 và MB10 ở nhóm Báo cáo. Với dữ liệu cũ, đối chiếu bản gốc khi thông tin cơ quan hoặc chức danh còn thiếu.
+
+
+## Nhập hồ sơ và dùng tệp
+
+- **N1:** Từ Hồ sơ công dân → Danh sách đăng ký, chọn **Nhập bộ hồ sơ Excel**. Mở mục Cột Excel và mã thôn, điền ba trang hồ sơ, lý lịch, tự khai sức khỏe với cùng CCCD rồi tải một tệp .xlsx. Hệ thống thêm hồ sơ nguồn, giữ dữ liệu đã có và đưa phần tự khai đến màn hình sơ tuyển của N3. **Đăng ký lần đầu** dùng hồ sơ này để nhập phiếu chính thức và ghi MB04. **Giấy gọi và kết quả nhận về** tập hợp giấy gọi, quyết định đã ban hành và bảng kết quả do N2, N3 chuyển.
+- **N2:** Ghi kết quả xác minh, đề nghị, biên bản xét duyệt và xuất MB08.
+- **N3:** Chọn công dân trên màn hình sơ tuyển để xem phần tự khai đã nộp. Ghi kết luận sơ tuyển, khám hoặc phúc tra theo chứng từ chuyên môn.
+- **N4:** Các nhánh tài khoản và quyền, nhật ký, danh mục và dữ liệu.
+
+Với danh sách hành chính hoặc rà soát, CSV một cột **ma_cd** dùng các mã hồ sơ đã tồn tại. Với danh sách phê duyệt, tải một bản gốc. Hệ thống lấy các mã trực tiếp từ CSV một cột hoặc từ các công dân đã chọn khi bản gốc là PDF, Word hay ảnh.
+
+Chức năng in trong ứng dụng chỉ dành cho MB02, MB04, MB08, MB09 và MB10. MB01 dùng để đối chiếu. MB03, MB05, MB06 và MB07 được xem dưới dạng dữ liệu đã tiếp nhận, hoặc tải lại tệp gốc đã gửi.

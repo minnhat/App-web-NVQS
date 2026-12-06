@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block sub %}Ai đã vào hệ thống, lúc nào, từ máy nào – kể cả những lần nhập sai mật khẩu.{% endblock %}
+{% block content %}
+{% from "_loc_nhat_ky.html" import fields, footer with context %}
+<form method="get" class="table-tools data-tools">
+  <label>Kết quả <select name="ketqua">
+    {% for key, label in [('', 'Tất cả'), ('Thành công','Đăng nhập được'), ('Thất bại','Không thành công')] %}
+      <option value="{{ key }}"{% if ketqua == key %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select></label>
+  {{ fields(filters) }}
+  {{ footer(rows|length, total) }}
+</form>
+<table data-no-filter>
+  <tr><th>Người dùng</th><th>Kết quả</th><th>Vào lúc</th><th>Ra lúc</th><th>Máy truy cập</th></tr>
+  {% for r in rows %}
+  <tr data-ma="{{ r.ma_dangnhap }}"><td>{{ the_cd(r.ten_nd, r.tendangnhap, phu=r.tendangnhap) }}</td>
+    <td>{% if r.ketqua == 'Thành công' %}<span class="badge ok">Đăng nhập được</span>{% else %}<span class="badge err">Sai mật khẩu hoặc bị khóa</span>{% endif %}</td>
+    <td class="nowrap">{{ r.tg_dangnhap|ngay_gio(true) }}</td>
+    <td class="nowrap">{% if r.tg_dangxuat %}{{ r.tg_dangxuat|ngay_gio(true) }}{% elif r.ketqua == 'Thành công' %}<span class="muted">Chưa đăng xuất</span>{% endif %}</td>
+    <td>{{ r.diachi_ip }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Chưa có lần đăng nhập nào.</td></tr>{% endfor %}
+</table>
+{% endblock %}
