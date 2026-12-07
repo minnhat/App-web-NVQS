@@ -36,7 +36,8 @@ def quyen() -> set[str]:
             g.quyen = set()
         else:
             rows = get_db().execute("SELECT ma_quyen FROM PHANQUYEN WHERE ma_nhom = ?", (user["ma_nhom"],))
-            g.quyen = {r["ma_quyen"] for r in rows} & set(rights.PHANQUYEN_MAC_DINH[user["ma_nhom"]])
+            # KS02, Bảng 4.8: quyền theo PHANQUYEN do quản trị cấp, thu hồi ở 00.02 (mặc định theo Bảng 4.8)
+            g.quyen = {r["ma_quyen"] for r in rows}
     return g.quyen
 
 

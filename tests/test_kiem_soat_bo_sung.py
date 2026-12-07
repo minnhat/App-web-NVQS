@@ -137,3 +137,5 @@ def test_ks04_trang_nhat_ky_hien_truoc_sau_bang_loi(as_user, conn):
     assert "Địa điểm: Hội trường cũ → Hội trường mới" in html
     assert "Phiên bản" in html and "Số văn bản" in html
     assert "Sau</span>Số văn bản: Nguồn xác nhận" in html and "trống →" not in html
+    assert "<span>id</span>" not in html and "<span>ma_cd</span>" not in html   # không lộ tên trường kỹ thuật
+    assert "<span>Công dân</span>" + DU_XAC_NHAN in html   # chương 11: quản trị thấy mã giả danh, không thấy họ tên
