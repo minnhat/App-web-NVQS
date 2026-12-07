@@ -16,7 +16,7 @@ SO_VIEC_TOI_DA = 5
 _BUOC = [
     (1, "Chuẩn bị nguồn nhập ngũ", "Đăng ký, cập nhật biến động, phúc tra nguồn",
      ("01.01", "01.02", "01.03", "01.04", "01.05", "07.01"), None, "đã đăng ký, trong nguồn"),
-    (2, "Sơ tuyển sức khỏe", "Tiếp nhận tự khai, y tế xác nhận kết quả sơ tuyển", ("02.01", "02.02", "07.02"),
+    (2, "Sơ tuyển sức khỏe", "Lập giấy triệu tập sơ tuyển; y tế ghi tự khai, kết luận sơ tuyển", ("02.01", "02.02", "07.02"),
      None, "đạt sơ tuyển"),
     (3, "Khám sức khỏe", "Lập giấy triệu tập, ghi kết quả phân loại sức khỏe", ("02.03", "02.04"),
      "SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND phan_loai_sk IS NOT NULL", "có kết quả khám"),

@@ -1,6 +1,7 @@
 {% if intake_queue is not none %}
 <section class="card">
-  <h2>Phiếu tự khai theo đợt</h2>
+  <div class="section-head"><h2>Phiếu tự khai theo đợt</h2>
+    <a class="btn small" href="{{ url_for('m02.tu_khai', dot=d.ma_dot) }}">Nhập phiếu tự khai</a></div>
   <table data-filter-fields="1:search;2:select;3:select">
     <thead><tr><th>STT</th><th>Công dân</th><th>Thôn</th><th>Kết quả</th><th>Thao tác</th></tr></thead>
     <tbody>{% for row in intake_queue %}
@@ -9,6 +10,19 @@
         <td>{% if row.status.receipt_id %}<a href="{{ url_for('chungtu.detail', ident=row.status.receipt_id) }}">Mở kết luận</a>
         {% else %}<a class="btn small sec" href="{{ url_for('m02.f0202', dot=d.ma_dot, ma_cd=row.ma_cd, _anchor='ghi-ket-qua') }}">Xem và kết luận</a>{% endif %}</td></tr>
     {% else %}<tr><td colspan="5">Chưa tiếp nhận phiếu tự khai trong đợt này.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% if source_queue is not none %}
+<section class="card">
+  <h2>Nguồn sơ tuyển chưa có giấy triệu tập</h2>
+  <p class="muted">Đã đăng ký, trong độ tuổi gọi nhập ngũ, không tạm hoãn hay miễn. Chỉ lưu giấy cho người có tên trong quyết định gọi sơ tuyển của Chủ tịch UBND xã.</p>
+  <table data-filter-fields="1:search;2:date;3:select">
+    <thead><tr><th>STT</th><th>Công dân</th><th>Ngày sinh</th><th>Trình độ văn hóa</th><th>Thao tác</th></tr></thead>
+    <tbody>{% for row in source_queue %}
+      <tr><td>{{ loop.index }}</td><td>{{ row.ho_ten }}</td><td data-filter-value="{{ row.ngay_sinh }}">{{ row.ngay_sinh|ngay }}</td><td>{{ row.trinh_do_vh or '' }}</td>
+        <td><a class="btn small sec" href="{{ url_for('m02.f0201', dot=d.ma_dot, ma_cd=row.ma_cd, _anchor='ghi-ket-qua') }}">Lưu giấy triệu tập</a></td></tr>
+    {% else %}<tr><td colspan="5">Mọi công dân trong nguồn đã có giấy triệu tập sơ tuyển.</td></tr>{% endfor %}</tbody>
   </table>
 </section>
 {% endif %}

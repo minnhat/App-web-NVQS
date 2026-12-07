@@ -63,7 +63,7 @@ TASK_LABELS = {
     "01.03": "Đăng ký lần đầu",
     "01.04": "Cập nhật cư trú",
     "01.05": "Rà soát hồ sơ",
-    "02.01": "Tiếp nhận tự khai sức khỏe",
+    "02.01": "Giấy gọi sơ tuyển",
     "02.03": "Giấy gọi khám",
     "02.02": "Sơ tuyển sức khỏe",
     "02.04": "Ghi kết quả khám",

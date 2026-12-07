@@ -86,7 +86,7 @@ MA_HIEN_THI = re.compile(r">[^<]*\b(?:\d{2}\.\d{2}|MB\d{2}|KS\d{2}|bước\s+\d+
 
 def test_menu_va_dau_trang_khong_hien_ma(as_user):
     html = as_user("N1").get("/suc-khoe/0201?dot=DOT2027").get_data(as_text=True)
-    assert "<title>Tiếp nhận tự khai sức khỏe" in html and 'data-ma="02.01"' in html
+    assert "<title>Lập giấy triệu tập sơ tuyển sức khỏe" in html and 'data-ma="02.01"' in html
     assert not MA_HIEN_THI.search(html)
     assert 'class="hero-ico"' in html and "Bước 2/10" not in html
 

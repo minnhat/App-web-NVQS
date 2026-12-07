@@ -27,9 +27,14 @@ def _dots(db):
 @bp.route("/0201", methods=["GET", "POST"])
 @need("02.01")
 def f0201():
-    # Đường đính chính và dữ liệu giấy triệu tập từ phiên bản trước.
-    if any(request.values.get(key) for key in ("sua", "giay_goc", "truoc_id", "so_van_ban")):
-        return receive("0201")
+    """02.02.01 (BP1): lưu giấy triệu tập sơ tuyển đã ban hành theo quyết định gọi sơ tuyển (Bảng 2.7, 4.6)."""
+    return receive("0201")
+
+
+@bp.route("/0202/tu-khai", methods=["GET", "POST"])
+@need("02.02")
+def tu_khai():
+    """02.02.02 (BP3): ghi phần tự khai của công dân trên phiếu sức khỏe trước khi kết luận sơ tuyển (Bảng 2.1 gom)."""
     db = get_db()
     dot = chon_dot(db)
     if not dot:
@@ -46,21 +51,16 @@ def f0201():
             db.rollback()
             flash(str(exc) if isinstance(exc, ValueError) else "Chưa lưu phiếu tự khai. Kiểm tra dữ liệu trước khi gửi lại.", "loi")
         else:
-            flash("Đã tiếp nhận tự khai. Bộ phận y tế có thể mở để sơ tuyển." if created else "Dữ liệu đã được tiếp nhận.", "ok")
-            return redirect(url_for("m02.f0201", dot=dot["ma_dot"]))
+            flash("Đã tiếp nhận tự khai. Có thể ghi kết luận sơ tuyển." if created else "Dữ liệu đã được tiếp nhận.", "ok")
+            return redirect(url_for("m02.tu_khai", dot=dot["ma_dot"]))
     reports = nhapnguon.self_report_records(db, dot["ma_dot"])
     statuses = screening.screening_status(db, dot["ma_dot"], reports)
-    old_papers = db.execute(
-        "SELECT v.id,v.so_van_ban,v.ngay_van_ban FROM CHUNGTU v WHERE v.ma_cn='0201' AND v.ma_dot=? "
-        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) ORDER BY v.id DESC",
-        (dot["ma_dot"],),
-    ).fetchall()
     people = [{**profile, "ma_cd": cid, "fill": nhapnguon.health_prefill(profile, reports.get(cid, {}).get("fields", {}))}
               for cid, profile in nhapnguon.health_profiles(db).items()]
     return page("m02/tu_khai.html", d=dot, dots=_dots(db), reports=reports.values(), statuses=statuses,
                 result_labels=screening.RESULT_LABELS, health_groups=nhapnguon.HEALTH_GROUPS,
                 health_identity=nhapnguon.HEALTH_IDENTITY, health_pledge=nhapnguon.HEALTH_PLEDGE,
-                headings=nhapnguon.HEALTH_COLUMNS, key=uuid.uuid4(), old_papers=old_papers, people=people)
+                headings=nhapnguon.HEALTH_COLUMNS, key=uuid.uuid4(), people=people)
 
 
 @bp.get("/tu-khai/<int:ident>/<ma_cd>/anh")

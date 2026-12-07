@@ -25,7 +25,7 @@
   </section>
 {% endif %}
 {% if review_list %}{% include "_ket_qua_xet_duyet.html" %}{% endif %}
-{% if intake_queue is not none or eligible is not none or exam_queue is not none %}{% include "_hang_doi_suc_khoe.html" %}{% endif %}
+{% if intake_queue is not none or eligible is not none or exam_queue is not none or source_queue is not none %}{% include "_hang_doi_suc_khoe.html" %}{% endif %}
 {% if mode and not editing %}
 <nav class="inline receipt-tabs" aria-label="Loại đơn">
   <a class="btn {{ 'sec' if mode != 'MB05' }}" href="{{ url_for(request.endpoint, dot=d.ma_dot, mau='MB05') }}" {% if mode == 'MB05' %}aria-current="page"{% endif %}>Đơn xin tạm hoãn</a>

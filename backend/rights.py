@@ -37,7 +37,7 @@ CHUC_NANG: list[ChucNang] = [
     ChucNang("01.03", "Đăng ký NVQS lần đầu, cấp giấy chứng nhận", "01", "1", "m01.f0103"),
     ChucNang("01.04", "Cập nhật đăng ký NVQS bổ sung, biến động", "01", "1", "m01.f0104"),
     ChucNang("01.05", "Phúc tra nguồn công dân sẵn sàng nhập ngũ", "01", "1", "m01.f0105"),
-    ChucNang("02.01", "Tiếp nhận tự khai sức khỏe", "02", "2", "m02.f0201"),
+    ChucNang("02.01", "Lập giấy triệu tập sơ tuyển sức khỏe", "02", "2", "m02.f0201"),
     ChucNang("02.02", "Cập nhật kết quả sơ tuyển sức khỏe", "02", "2", "m02.f0202"),
     ChucNang("02.03", "Lập giấy triệu tập khám sức khỏe", "02", "3", "m02.f0203"),
     ChucNang("02.04", "Cập nhật kết quả khám, phân loại sức khỏe", "02", "3", "m02.f0204"),

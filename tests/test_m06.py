@@ -127,7 +127,8 @@ def test_00_04_nhat_ky_hien_thay_doi_truoc_sau_bang_loi(as_user):
     r = c.get("/quan-tri/nhat-ky-hoat-dong")
     html = r.get_data(as_text=True)
     assert r.status_code == 200
-    assert "Không được dùng → Được dùng" in html and '"truoc"' not in html and "nA" not in html
+    visible = re.sub(r'(?:value|content)="[^"]*"', "", html)   # bỏ mã CSRF ngẫu nhiên, chỉ xét chữ hiển thị
+    assert "Không được dùng → Được dùng" in html and '"truoc"' not in html and "nA" not in visible
 
 
 def test_00_02_khong_tu_thu_hoi_quyen_phan_quyen(as_user, conn):

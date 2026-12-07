@@ -743,7 +743,7 @@ def receive(code):
         ("SELECT ma_cd,ho_ten,gioi_tinh,que_quan,quoc_tich,trinh_do_vh,nghe_nghiep "
          if code == "0103" else "SELECT ma_cd,ho_ten ") + "FROM CONGDAN ORDER BY ho_ten,ma_cd")]
     prefill_fields = {}
-    intake_queue, eligible, exam_queue = None, None, None
+    intake_queue, eligible, exam_queue, source_queue = None, None, None, None
     current_report = None
     if code == "0202" and not editing:
         reports = nhapnguon.self_report_records(db, dot["ma_dot"])
@@ -766,6 +766,14 @@ def receive(code):
             schedule = eligible[selected_people[0]]
             values["Thời gian có mặt"] = schedule.get("exam_time") or ""
             values["Địa điểm"] = schedule.get("exam_place") or ""
+    if code == "0201" and not (editing or legacy_summons):
+        # Bảng 5.4: lọc nguồn sơ tuyển (đã đăng ký, trong độ tuổi gọi, không tạm hoãn, miễn) chưa có giấy trong đợt.
+        # Chỉ để tra cứu; người được gọi theo quyết định của Chủ tịch UBND cấp xã, hệ thống không tự quyết.
+        summoned = {row[0] for row in db.execute(
+            "SELECT c.ma_cd FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_cn='0201' AND v.ma_dot=? "
+            "UNION SELECT ma_cd FROM GIAYTRIEUTAP WHERE loai_giay='SO_TUYEN' AND ma_dot=?",
+            (dot["ma_dot"], dot["ma_dot"]))}
+        source_queue = [dict(row) for row in core.nguon_so_tuyen(db, dot["ma_dot"]) if row["ma_cd"] not in summoned]
     if code == "0204" and not editing:
         called = screening.called_for_exam(db, dot["ma_dot"])
         exam_queue = [person for person in people if person["ma_cd"] in called]
@@ -814,7 +822,7 @@ def receive(code):
                 approved_stats=approved_stats, source_stats=source_stats, registered_people=registered_people, period=dates,
                 history_result=history_result,
                 review_list=review_list,
-                intake_queue=intake_queue, eligible=eligible, exam_queue=exam_queue, current_report=current_report,
+                intake_queue=intake_queue, eligible=eligible, exam_queue=exam_queue, source_queue=source_queue, current_report=current_report,
                 screening_labels=screening.RESULT_LABELS,
                 autofill=prefill_fields, selected_people=selected_people, editing=editing, values=values,
                 cancel_edit=cancel_edit,
