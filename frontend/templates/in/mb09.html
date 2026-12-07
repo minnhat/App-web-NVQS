@@ -1,29 +1,22 @@
 {% extends "base.html" %}
-{% from "_mau.html" import quoc_hieu, nut_in %}
+{% from "_mau.html" import nut_in %}
 {% block heading %}<div class="no-print">{{ super() }}</div>{% endblock %}
-{% block sub %}In lệnh gọi nhập ngũ (MB09, Hình 1.13) số {{ lg.so_lenh }}{% endblock %}
+{% block sub %}Lệnh gọi nhập ngũ số {{ lg.so_lenh }}{% endblock %}
 {% block content %}
-{% if source %}{% from "_nguon_chung_tu.html" import received %}{{ received(source) }}{% endif %}
-{% if source %}{{ nut_in("MB09") }}{% else %}<p class="msg canh no-print">Hồ sơ cũ thiếu cơ quan và chức danh ký trên văn bản nguồn.</p>{% endif %}{% if source and source.ten_tep %}<a class="no-print" href="{{url_for('chungtu.file',ident=source.id)}}">Tải bản gốc</a>{% endif %}
-<div class="print-page">
-  {% if source %}{{ quoc_hieu(source.co_quan,'',source.so_van_ban,ngay_ky,"") }}{% else %}{{ quoc_hieu("Cơ quan chưa ghi trên dữ liệu cũ","",lg.so_lenh,ngay_ky,ten_xa) }}{% endif %}
+{% if has('QHS') %}<p class="no-print"><a href="{{ url_for('ho_so_chi_tiet', ma_cd=lg.ma_cd) }}">Xem hồ sơ công dân</a></p>{% endif %}
 {% if source %}
-  <p class="center"><b>{{ source.co_quan|upper }}</b></p>
-  <p class="source-text">{{ fields['Căn cứ'] }}</p>
-  {% if lg.so_lenh_thay %}<p>Lệnh liên quan {{ lg.so_lenh_thay }}</p>{% endif %}
+  <section class="card no-print" aria-label="Thao tác lệnh gọi nhập ngũ">
+    <div class="inline">{{ nut_in("MB09", "In lệnh gọi nhập ngũ") }}
+      {% if edit_url %}<a class="btn sec" href="{{ edit_url }}">Sửa thông tin theo lệnh đã ký</a>{% endif %}
+      {% set edit_url = none %}{% include "_phien_ban.html" %}
+      {% if source.ten_tep %}<a href="{{ url_for('chungtu.file', ident=source.id) }}">Tải bản đã ký</a>{% endif %}
+      {% if delivery_url %}<a href="{{ delivery_url }}">Ghi kết quả giao nhận</a>{% endif %}
+    </div>
+    <p class="muted">Mẫu bên dưới là bản xem trước. Bấm In để chọn máy in hoặc lưu PDF.</p>
+  </section>
+  {% from "_nguon_chung_tu.html" import received %}{{ received(source) }}
+{% else %}
+  <p class="msg canh no-print">Hồ sơ cũ thiếu cơ quan và chức danh ký trên văn bản nguồn.</p>
 {% endif %}
-  <div class="title">LỆNH GỌI NHẬP NGŨ</div>
-  <p>Anh: <b>{{ lg.ho_ten }}</b><br>
-     Sinh ngày: {{ lg.ngay_sinh|ngay }}<br>
-     Hiện đăng ký thường trú tại: {{ lg.noi_thuong_tru }}<br>
-     Đang làm việc (hoặc học tập) tại: {{ lg.noi_lam_viec or lg.nghe_nghiep or '……………………' }}<br>
-     Là con Ông: {{ cha or '……………………' }}<br>
-     Và Bà: {{ me or '……………………' }}</p>
-  <p><b>Đúng: {% if tg %}{{ '%02d'|format(tg.hour) }} giờ {{ '%02d'|format(tg.minute) }} phút ngày {{ tg.day }} tháng {{ tg.month }} năm {{ tg.year }}{% elif source %}{{ fields['Thời gian có mặt'] }}{% endif %}</b><br>
-     <b>Có mặt tại: {{ lg.dia_diem }}</b> để nhập ngũ năm {{ lg.nam_tuyen_quan }}.</p>
-  <div class="sign"><div></div>
-    <div>{% if source %}<b>{{ source.chuc_danh|upper }}</b>{% endif %}
-      <p>{{ lg.nguoi_ky }}</p></div>
-  </div>
-</div>
+{% include "in/_noi_dung_lenh.html" %}
 {% endblock %}

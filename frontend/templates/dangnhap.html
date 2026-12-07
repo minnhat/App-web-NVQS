@@ -3,46 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1d5c3b">
-<title>Đăng nhập – HTTT NVQS cấp xã</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<meta name="theme-color" content="#233b30">
+<title>Đăng nhập – Quản lý nghĩa vụ quân sự</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='ten-nghiep-vu') }}">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/phu-hieu-quan-doi.svg') }}">
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body>
-<div class="login-page">
-  <section class="login-hero" aria-label="Giới thiệu">
-    <div>
-      <span class="brand"><span class="brand-mark" aria-hidden="true">★</span>
-        <span class="brand-text"><b>Quản lý NVQS</b><small>Cấp xã, phường</small></span></span>
-      <h2>Hệ thống quản lý, điều hành công dân thực hiện nghĩa vụ quân sự</h2>
-      <p>Theo dõi trọn 10 bước tuyển chọn, gọi công dân nhập ngũ: từ đăng ký nguồn, khám sức khỏe, xét duyệt
-        đến giao nhận quân và báo cáo.</p>
+<body class="login-shell">
+<header class="login-masthead">
+  <div class="login-frame">
+    <div class="brand">
+      <img class="brand-mark" src="{{ url_for('static', filename='images/phu-hieu-quan-doi.svg') }}" width="40" height="54" alt="">
+      <span class="brand-text"><b>Hệ thống quản lý nghĩa vụ quân sự</b><small>Ban Chỉ huy Quân sự cấp xã</small></span>
     </div>
-    <ul>
-      <li>Mỗi nhóm người dùng chỉ thấy chức năng được cấp quyền</li>
-      <li>Mọi thao tác đều được ghi nhật ký</li>
-      <li>Kết quả đã chốt được bảo vệ bằng mã kiểm tra</li>
-    </ul>
-    <p class="hero-foot muted">Bài tập lớn học phần 03AB · dữ liệu giả lập</p>
-  </section>
-  <main class="login-main">
+  </div>
+</header>
+<main class="login-frame login-page">
+  <figure class="login-photo">
+    <div class="login-photo-frame">
+      <img src="{{ url_for('static', filename='images/tien-tan-binh-2024.jpg') }}" width="870" height="489"
+        alt="Tân binh bước qua cầu vinh quang giữa hai hàng người vẫy cờ tiễn đoàn" fetchpriority="high">
+    </div>
+    <figcaption>
+      <strong>Ngày hội giao nhận quân năm 2024</strong>
+      <a href="https://baochinhphu.vn/hom-nay-thanh-nien-30-dia-phuong-len-duong-nhap-ngu-102240225163543231.htm">Ảnh Báo Quân đội nhân dân · đăng trên Báo Điện tử Chính phủ</a>
+    </figcaption>
+  </figure>
+  <section class="login-main" aria-labelledby="login-title">
     <form class="login-box" method="post" autocomplete="on">
-      <h1>Đăng nhập</h1>
+      <h1 id="login-title">Đăng nhập</h1>
       <p class="sub">Dùng tài khoản do quản trị hệ thống cấp.</p>
       {% if loi %}<div class="msg loi" role="alert">{{ loi }}</div>{% endif %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="tendangnhap">Tên đăng nhập
-        <input id="tendangnhap" name="tendangnhap" required maxlength="30" autofocus autocomplete="username"
+        <input id="tendangnhap" name="tendangnhap" required maxlength="30" autocomplete="username"
           autocapitalize="none" spellcheck="false"></label>
       <label for="matkhau">Mật khẩu
         <span class="pw-wrap"><input id="matkhau" type="password" name="matkhau" required maxlength="128" autocomplete="current-password">
           <button type="button" class="pw-toggle" data-pw-toggle aria-controls="matkhau" aria-pressed="false" hidden>Hiện</button></span></label>
       <p class="capslock" data-capslock="matkhau" role="status">Caps Lock đang bật.</p>
       <button type="submit" class="btn wide">Đăng nhập</button>
-      <div class="note" data-ks="KS01">Nhập sai mật khẩu 5 lần, tài khoản sẽ tạm khóa 15 phút để bảo vệ dữ liệu. Quên mật khẩu, hãy nhờ quản trị viên cấp lại.</div>
-      <p class="login-foot">Dữ liệu trong chương trình là dữ liệu giả lập.</p>
+      <p class="login-help">Quên mật khẩu? Liên hệ quản trị viên để được cấp lại.</p>
+      <p class="login-policy" data-ks="KS01">Tài khoản tạm khóa 15 phút sau 5 lần nhập sai mật khẩu.</p>
     </form>
-  </main>
-</div>
+  </section>
+</main>
 </body>
 </html>

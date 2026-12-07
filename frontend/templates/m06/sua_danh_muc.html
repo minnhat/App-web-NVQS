@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block heading %}<div class="page-head"><h1>Sửa danh mục</h1><p>{{ title }}</p></div>{% endblock %}
+{% block content %}
+<form method="post" class="card receipt-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="loai" value="{{ loai }}"><input type="hidden" name="ma" value="{{ current[key] }}">
+  {% for name, (label, limit) in fields.items() %}
+  <label>{{ label }} <input name="{{ name }}" value="{{ current[name] }}" maxlength="{{ limit }}" required></label>
+  {% endfor %}
+  <div class="form-actions"><button class="btn" name="hanh_dong" value="sua">Cập nhật</button>
+    <a class="btn sec" href="{{ url_for('m06.f0005') }}">Hủy</a></div>
+</form>
+{% endblock %}

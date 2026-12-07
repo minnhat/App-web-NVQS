@@ -2,7 +2,8 @@
 import io
 import uuid
 import pytest
-from backend.bieumau import FORMS
+from backend.bieumau import EXAM_PLACE, EXAM_TIME, FORMS
+from backend import core
 from backend.chungtu import META, OPTIONS
 from conftest import post
 
@@ -24,7 +25,21 @@ def payload(code,cid):
     values.update(fields,ma_cd=cid,khoa_gui=str(uuid.uuid4()),ngay_nhan="2026-12-04",ngay_van_ban="2026-12-03",dot="DOT2027")
     if code=="0401":
         values["tep"]=(io.BytesIO(b"approved list"),"approved.txt")
+    if code == "0203":
+        values["Thời gian có mặt"] = "2026-12-20T07:30"
+    if code == "0202":
+        values.update({EXAM_TIME: "", EXAM_PLACE: ""})
     return values
+
+
+def baseline_screening(conn, cid, result=None, dot="DOT2027"):
+    if not conn.execute("SELECT 1 FROM PHIEUSUCKHOE WHERE ma_cd=? AND ma_dot=?", (cid, dot)).fetchone():
+        ident = core.next_id(conn, "PHIEUSUCKHOE", "ma_phieu", "PSK", 5)
+        conn.execute(
+            "INSERT INTO PHIEUSUCKHOE(ma_phieu,ma_cd,ma_dot,ngay_khai,kl_so_tuyen,ma_nd,ten_nd) "
+            "VALUES (?,?,?,'2026-12-01',?,'ND03','Cán bộ y tế kiểm thử')", (ident, cid, dot, result),
+        )
+    conn.commit()
 
 
 def save(client,code,cid,**overrides):
@@ -36,6 +51,8 @@ def save(client,code,cid,**overrides):
 
 @pytest.mark.parametrize("code",FORMS)
 def test_source_roundtrip(code,as_user,conn):
+    if code in ("0202", "0203"):
+        baseline_screening(conn, "CD0138", "DAT" if code == "0203" else None)
     c=as_user(role(code))
     loc=save(c,code,"CD0138")
     assert c.get(loc).status_code==200

@@ -51,7 +51,7 @@ def khong_quyen(ma_cn: str):
         ten = "tra cứu hồ sơ công dân" if ma_cn == rights.QHS else ma_cn
     else:
         cn = rights.BY_MA[ma_cn]
-        ten = f"{cn.ma} {cn.ten}"
+        ten = cn.ten
     return render_template("khongquyen.html", ten=ten, cn=None), 403
 
 

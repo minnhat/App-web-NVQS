@@ -2,7 +2,10 @@
 import sqlite3
 from pathlib import Path
 
-MIGRATION = Path(__file__).parent / "migrations/001_chung_tu.sql"
+MIGRATIONS = (
+    "001_chung_tu.sql",
+    "002_ho_so_dot.sql",
+)
 
 
 def statements(script):
@@ -18,21 +21,24 @@ def statements(script):
 
 def upgrade(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version == 1:
+    if version == len(MIGRATIONS):
         return
-    if version != 0:
+    if not 0 <= version <= len(MIGRATIONS):
         raise ValueError("Phiên bản CSDL chưa được hỗ trợ.")
     db.execute("BEGIN IMMEDIATE")
     try:
-        if db.execute("PRAGMA user_version").fetchone()[0] == 1:
-            db.commit()
-            return
-        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not {"CONGDAN", "NGUOIDUNG", "XETDUYET", "LENHGOI", "CANHBAO"} <= tables:
-            raise ValueError("Tệp đã chọn không phải CSDL NVQS của ứng dụng.")
-        for sql in statements(MIGRATION.read_text(encoding="utf-8")):
-            db.execute(sql)
-        db.execute("PRAGMA user_version=1")
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if not 0 <= version <= len(MIGRATIONS):
+            raise ValueError("Phiên bản CSDL chưa được hỗ trợ.")
+        if version == 0:
+            tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if not {"CONGDAN", "NGUOIDUNG", "XETDUYET", "LENHGOI", "CANHBAO"} <= tables:
+                raise ValueError("Tệp đã chọn không phải CSDL NVQS của ứng dụng.")
+        for name in MIGRATIONS[version:]:
+            path = Path(__file__).parent / "migrations" / name
+            for sql in statements(path.read_text(encoding="utf-8")):
+                db.execute(sql)
+        db.execute(f"PRAGMA user_version={len(MIGRATIONS)}")
         db.commit()
     except Exception:
         db.rollback()

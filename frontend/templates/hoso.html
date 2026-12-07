@@ -1,7 +1,18 @@
 {% extends "base.html" %}
-{% block heading %}<div class="page-head"><h1>Tra cứu hồ sơ công dân</h1><p class="sub">Tìm theo mã, số CCCD hoặc họ tên; bấm vào dòng để xem toàn bộ hồ sơ (chỉ xem, không sửa).</p></div>{% endblock %}
+{% block heading %}<div class="page-head"><h1>Tra cứu hồ sơ công dân</h1></div>{% endblock %}
 {% block content %}
+<div class="title-row roster-toolbar">
+  <form method="get" class="inline">
+    <label>Đợt tuyển quân <select name="dot" class="autosubmit">
+      <option value="all"{% if not d %} selected{% endif %}>Tất cả đợt</option>
+      {% for x in dots %}<option value="{{ x.ma_dot }}"{% if d and d.ma_dot == x.ma_dot %} selected{% endif %}>Đợt tuyển quân {{ x.nam_tuyen_quan }}</option>{% endfor %}
+    </select></label>
+    {% for name, value in filters.items() if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <noscript><button class="btn small sec">Xem</button></noscript>
+  </form>
+</div>
 <form method="get" class="table-tools data-tools" role="search">
+  <input type="hidden" name="dot" value="{{ d.ma_dot if d else 'all' }}">
   <label>Tìm tên, mã hoặc {{ 'CCCD' if full_cccd else '4 số cuối CCCD' }}
     <input type="search" name="q" value="{{ filters.q }}" maxlength="80" placeholder="Ví dụ Nguyễn Văn">
   </label>
@@ -11,21 +22,52 @@
   <label>Tình trạng <select name="tinh_trang"><option value="">Tất cả</option>
     {% for key, label in TINH_TRANG.items() %}<option value="{{ key }}"{% if filters.tinh_trang == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
   </select></label>
+  {% set titles = {'suc_khoe': 'Kết luận sức khỏe', 'chinh_tri': 'Kết luận chính trị', 'quyet_dinh': 'Tạm hoãn, miễn'} %}
+  {% for key, labels in result_labels.items() %}
+  <label>{{ titles[key] }} <select name="{{ key }}"><option value="">Tất cả</option>
+    {% for value, label in labels.items() %}<option value="{{ value }}"{% if filters[key] == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  {% endfor %}
   <label>Năm sinh <input name="nam_sinh" type="number" min="1900" max="{{ hom_nay.year }}" value="{{ filters.nam_sinh }}"></label>
   <label>Sắp xếp <select name="sap_xep">
     {% for key, label in [('', 'Mã hồ sơ'), ('ten','Họ và tên'), ('tuoi','Tuổi cao trước'), ('moi','Tuổi thấp trước'), ('thon','Thôn')] %}
       <option value="{{ key }}"{% if filters.sap_xep == key %} selected{% endif %}>{{ label }}</option>
     {% endfor %}</select></label>
   <div class="data-tools-footer"><span class="table-count">{{ rows|length }} / {{ total }} hồ sơ{% if total > rows|length %} · Hiển thị tối đa 200, có thể lọc tiếp{% endif %}</span>
-    <div class="inline"><button class="btn small">Áp dụng</button><a class="btn sec small" href="{{ url_for('ho_so') }}">Xóa bộ lọc</a></div>
+    <div class="inline"><button class="btn small">Áp dụng</button><a class="btn sec small" href="{{ url_for('ho_so', dot=d.ma_dot if d else 'all') }}">Xóa bộ lọc</a></div>
   </div>
 </form>
-<table data-no-filter>
-  <tr><th>Công dân</th><th>Ngày sinh</th><th>CCCD</th><th>Thôn</th><th>Tình trạng</th></tr>
+{% if rows %}
+<div class="roster-command-bar" data-roster-actions hidden>
+  <button class="btn small" type="button" data-roster-open disabled>Mở hồ sơ</button>
+  {% if has('01.01') %}<button class="btn small sec" type="button" data-roster-edit disabled>Sửa hồ sơ</button>{% endif %}
+  {% if d and can_remove %}
+  <form method="post" data-roster-remove hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
+    <button class="btn small sec" data-hoi="Gỡ hồ sơ đang chọn khỏi đợt này?">Xóa khỏi danh sách đợt</button>
+  </form>
+  {% endif %}
+  <span class="muted" data-roster-selection aria-live="polite">Chọn một dòng</span>
+</div>
+{% endif %}
+<table data-no-filter data-roster data-selected="{{ request.args.get('chon', '') }}">
+  <thead><tr><th scope="col">STT</th><th scope="col">Công dân</th><th scope="col">Ngày sinh</th><th scope="col">CCCD</th><th scope="col">Thôn</th>
+    {% for key in result_labels %}<th scope="col">{{ titles[key] }}</th>{% endfor %}<th scope="col">Tình trạng hồ sơ</th></tr></thead>
+  <tbody>
   {% for r in rows %}
-  <tr data-href="{{ url_for('ho_so_chi_tiet', ma_cd=r.ma_cd) }}"><td>{{ the_cd(r.ho_ten, r.ma_cd, url_for('ho_so_chi_tiet', ma_cd=r.ma_cd)) }}</td>
+  {% set dossier = url_for('ho_so_chi_tiet', ma_cd=r.ma_cd, dot=d.ma_dot if d else 'all') %}
+  {% set record = results[r.ma_cd] %}
+  <tr data-roster-row="{{ r.ma_cd }}" data-name="{{ r.ho_ten }}" data-open="{{ dossier }}"
+    {% if has('01.01') %}data-edit="{{ url_for('m01.sua_cong_dan', ma_cd=r.ma_cd, dot=d.ma_dot if d else 'all', ve='danh_sach') }}"{% endif %}
+    {% if r.ma_cd in can_remove %}data-remove="{{ url_for('m01.go_khoi_dot', ma_cd=r.ma_cd) }}"{% endif %}>
+  <td class="roster-index"><a class="roster-stt" href="{{ dossier }}" aria-label="Chọn dòng {{ loop.index }}, {{ r.ho_ten }}">{{ loop.index }}</a></td>
+  <td>{{ the_cd(r.ho_ten, r.ma_cd, dossier) }}</td>
   <td>{{ r.ngay_sinh|ngay }}</td><td>{{ r.so_cccd }}</td><td>{{ r.ten_thon }}</td>
+  {% for key, labels in result_labels.items() %}
+  <td>{{ labels.get(record.get(key), '—') }}{% if key == 'quyet_dinh' and record.ly_do %}<small class="hint">{{ record.ly_do }}</small>{% endif %}</td>
+  {% endfor %}
   <td><span class="badge {{ 'err' if r.tinh_trang == 'RA_KHOI_DS' else 'warn' if r.tinh_trang in ('TRONG_DIEN', 'TAM_HOAN', 'MIEN') else 'ok' }}">{{ r.tinh_trang|tt }}</span></td></tr>
-  {% else %}<tr><td colspan="5" class="muted">Không tìm thấy công dân phù hợp.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="{{ 6 + result_labels|length }}" class="muted">Không tìm thấy công dân phù hợp.</td></tr>{% endfor %}
+  </tbody>
 </table>
 {% endblock %}

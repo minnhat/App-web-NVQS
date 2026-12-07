@@ -1,0 +1,30 @@
+<div class="inline">
+  <strong>{{ person.ho_ten }}</strong>
+  <a href="{{ url_for('ho_so_chi_tiet', ma_cd=person.ma_cd) }}">Mở hồ sơ công dân</a>
+</div>
+{% for section in sections %}
+<details class="profile-entry"{% if loop.first %} open{% endif %}>
+  <summary>{{ section.title }}</summary>
+  <div class="profile-entry-body">
+  {% for entry in section.entries %}
+    <details class="profile-entry"{% if loop.first %} open{% endif %}>
+      <summary>{{ entry.title }}{% if entry.date %} · {{ entry.date }}{% endif %}
+        {% if entry.result %}<span class="badge">{{ entry.result }}</span>{% endif %}</summary>
+      <div class="profile-entry-body">
+        {% for title, rows in entry.groups if rows %}
+        {% if title %}<h3>{{ title }}</h3>{% endif %}
+        <dl class="profile-fields">{% for label, value in rows %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+        {% endfor %}
+        {% if entry.relatives or entry.scores %}
+        {% set headers = ['STT', 'Họ và tên', 'Quan hệ', 'Năm sinh', 'Nghề nghiệp', 'Tình hình kinh tế, chính trị'] if entry.relatives else ['Chỉ tiêu', 'Điểm', 'Lý do', 'Người khám'] %}
+        <table data-no-filter><thead><tr>{% for label in headers %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for row in (entry.relatives or entry.scores) %}<tr>{% for value in row %}<td>{{ value or '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+        {% endif %}
+        {% if entry.attachment %}<a href="{{ url_for('chungtu.file', ident=entry.receipt_id) }}">Tải tệp nguồn</a>{% endif %}
+      </div>
+    </details>
+  {% else %}<p class="muted">Chưa có thông tin trong hồ sơ.</p>{% endfor %}
+  </div>
+</details>
+{% endfor %}

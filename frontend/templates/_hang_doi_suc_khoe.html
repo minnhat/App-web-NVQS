@@ -1,0 +1,34 @@
+{% if intake_queue is not none %}
+<section class="card">
+  <h2>Phiếu tự khai theo đợt</h2>
+  <table data-filter-fields="1:search;2:select;3:select">
+    <thead><tr><th>STT</th><th>Công dân</th><th>Thôn</th><th>Kết quả</th><th>Thao tác</th></tr></thead>
+    <tbody>{% for row in intake_queue %}
+      <tr><td>{{ loop.index }}</td><td>{{ row.ho_ten }}</td><td>{{ row.ten_thon }}</td>
+        <td>{{ screening_labels.get(row.status.get('result'), 'Chờ sơ tuyển') }}</td>
+        <td>{% if row.status.receipt_id %}<a href="{{ url_for('chungtu.detail', ident=row.status.receipt_id) }}">Mở kết luận</a>
+        {% else %}<a class="btn small sec" href="{{ url_for('m02.f0202', dot=d.ma_dot, ma_cd=row.ma_cd, _anchor='ghi-ket-qua') }}">Xem và kết luận</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5">Chưa tiếp nhận phiếu tự khai trong đợt này.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% if exam_queue %}
+<details class="card dossier-section">
+  <summary>Đã có giấy gọi khám · {{ exam_queue|length }}</summary>
+  <ul class="list-rows">{% for person in exam_queue %}
+    <li><a href="{{ url_for('m02.f0204', dot=d.ma_dot, ma_cd=person.ma_cd, _anchor='ghi-ket-qua') }}">{{ person.ho_ten }}</a></li>
+  {% endfor %}</ul>
+</details>
+{% endif %}
+{% if eligible is not none %}
+<section class="card">
+  <h2>Đủ điều kiện gọi khám</h2>
+  <table data-filter-fields="1:search;2:select;3:search">
+    <thead><tr><th>STT</th><th>Công dân</th><th>Thôn</th><th>Y tế ghi kết luận</th><th>Thao tác</th></tr></thead>
+    <tbody>{% for row in eligible.values() %}
+      <tr><td>{{ loop.index }}</td><td>{{ row.ho_ten }}</td><td>{{ row.ten_thon }}</td><td>{{ row.entered_by }}</td>
+        <td><a class="btn small sec" href="{{ url_for('m02.f0203', dot=d.ma_dot, ma_cd=row.ma_cd, _anchor='ghi-ket-qua') }}">Lưu giấy gọi khám</a></td></tr>
+    {% else %}<tr><td colspan="5">Chưa có công dân đạt sơ tuyển đủ điều kiện gọi khám trong đợt.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}

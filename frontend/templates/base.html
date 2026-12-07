@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1d5c3b">
-<title>{% block title %}{% if cn %}{{ cn.ma }}. {{ cn.ten }} – {% endif %}HTTT NVQS cấp xã{% endblock %}</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+<meta name="theme-color" content="#233b30">
+<title>{% block title %}{% if cn %}{{ cn.ten }} – {% endif %}Quản lý nghĩa vụ quân sự{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='tu-khai-so-tuyen') }}">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/phu-hieu-quan-doi.svg') }}">
+<script src="{{ url_for('static', filename='app.js', v='tu-khai-so-tuyen') }}" defer></script>
 {% block head %}{% endblock %}
 </head>
 <body class="{% if cn %}{{ chu_de_nhom(cn.nhom_cn) }}{% else %}g-home{% endif %}">
@@ -15,12 +16,12 @@
   {% if user %}<button class="nav-toggle" type="button" data-nav-toggle aria-controls="menu-chinh" aria-expanded="false"
     aria-label="Mở menu chức năng">{{ ic('menu') }}</button>{% endif %}
   <a class="brand" href="{{ url_for('trang_chu') }}">
-    <span class="brand-mark" aria-hidden="true">{{ ic('star') }}</span>
-    <span class="brand-text"><b>Quản lý NVQS</b><small>Ban CHQS {{ ten_xa_app }} · dữ liệu giả lập</small></span>
+    <img class="brand-mark" src="{{ url_for('static', filename='images/phu-hieu-quan-doi.svg') }}" width="32" height="42" alt="">
+    <span class="brand-text"><b>Quản lý nghĩa vụ quân sự</b><small>Ban Chỉ huy Quân sự cấp xã</small></span>
   </a>
   <span class="topbar-spacer"></span>
   {% if user %}
-  <span class="today-chip" title="Ngày nghiệp vụ">{{ ic('calendar') }} Hôm nay {{ hom_nay.strftime('%d/%m/%Y') }}</span>
+  <span class="today-chip" title="Ngày nghiệp vụ">{{ ic('calendar') }} <time datetime="{{ hom_nay.isoformat() }}">{{ hom_nay.strftime('%d/%m/%Y') }}</time></span>
   <details class="usermenu">
     <summary aria-label="Tài khoản {{ user.ten_nd }}"><span class="avatar" aria-hidden="true">{{ user.ten_nd|viet_tat }}</span>
       <span class="usermenu-name">{{ user.ten_nd }}</span></summary>
@@ -37,6 +38,7 @@
 <div class="layout">
   {% if user %}
   <nav class="sidebar" id="menu-chinh" aria-label="Chức năng">
+    <div class="sidebar-context"><strong>{{ user.ten_nhom }}</strong></div>
     <div class="nav-search"><label class="sr-only" for="tim-chuc-nang">Tìm chức năng</label>
       <input id="tim-chuc-nang" type="search" placeholder="Tìm chức năng…  ( / )" data-nav-filter autocomplete="off"></div>
     <div class="nav-top">
@@ -70,11 +72,6 @@
           {% set mo_ta = self.sub()|trim %}
           {% if mo_ta %}<p class="sub">{{ mo_ta|lien_ket_ma }}</p>{% endif %}
         </div>
-        {% if cn.buoc and code is not defined %}{% set buoc_so = cn.buoc|int %}
-        <div class="hero-step" title="Bước trong quy trình 10 bước tuyển quân">
-          <span class="hs-label">Bước {{ cn.buoc }}/10</span>
-          <span class="hs-bar" aria-hidden="true">{% for i in range(1, 11) %}<i class="{{ 'on' if i < buoc_so else 'cur' if i == buoc_so else '' }}"></i>{% endfor %}</span>
-        </div>{% endif %}
       </div>
       {% endif %}
     {% endblock %}

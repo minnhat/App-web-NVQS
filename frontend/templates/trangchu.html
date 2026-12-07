@@ -1,19 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Trang chủ – HTTT NVQS cấp xã{% endblock %}
+{% block title %}Trang chủ – Quản lý nghĩa vụ quân sự{% endblock %}
 {% block heading %}
 {% set xong = buoc|selectattr('trang_thai', 'equalto', 'done')|list|length if buoc else 0 %}
 {% set dang = buoc|selectattr('trang_thai', 'equalto', 'current')|first if buoc else none %}
-<section class="welcome" aria-labelledby="loi-chao">
+<section class="welcome" aria-labelledby="tieu-de-trang-chu">
   <div class="welcome-text">
-    <p class="welcome-kicker">{{ ic('calendar') }} {{ hom_nay.strftime('%d/%m/%Y') }} · Ban CHQS {{ ten_xa_app }}</p>
-    <h1 id="loi-chao">Trang chủ</h1>
-    <p class="welcome-hi">Xin chào <b>{{ user.ten_nd }}</b> – {{ user.chucvu }}.</p>
-    {% if dang %}<p class="welcome-now">{{ ic('sparkle') }}<span>Đợt {{ d.nam_tuyen_quan }} đang ở bước {{ dang.so }}: <b>{{ dang.ten }}</b></span></p>
-    {% else %}<p class="welcome-now">{{ user.ten_nhom }}</p>{% endif %}
+    <p class="welcome-kicker">Trang chủ</p>
+    <h1 id="tieu-de-trang-chu">{{ user.ten_nhom }}</h1>
+    {% if dang %}<p class="welcome-now">Đợt tuyển quân {{ d.nam_tuyen_quan }} · {{ dang.ten }}</p>{% endif %}
   </div>
   {% if buoc %}
-  <div class="ring p{{ xong }}" role="img" aria-label="Đã qua {{ xong }} trên 10 bước">
-    <div class="ring-in"><b>{{ xong }}<small>/10</small></b><span>bước đã qua</span></div>
+  <div class="home-progress">
+    <label for="tien-do-tuyen-quan">Tiến độ tuyển quân</label>
+    <progress id="tien-do-tuyen-quan" value="{{ xong }}" max="{{ buoc|length }}"></progress>
   </div>
   {% endif %}
 </section>
@@ -64,12 +63,13 @@
     {% if buoc %}
     <section class="card" aria-labelledby="tieu-de-tien-do">
       <h2 class="card-title" id="tieu-de-tien-do">Tiến độ đợt tuyển quân {{ d.nam_tuyen_quan }}</h2>
-      <ol class="steps">
+      {% set status_labels = {'done': 'Đã hoàn thành', 'current': 'Đang thực hiện', 'upcoming': 'Chưa thực hiện'} %}
+      <ul class="steps">
         {% for b in buoc %}
         <li class="step {{ b.trang_thai }}"{% if b.trang_thai == 'current' %} aria-current="step"{% endif %}>
-          <span class="step-dot" aria-hidden="true">{% if b.trang_thai == 'done' %}{{ ic('check') }}{% else %}{{ b.so }}{% endif %}</span>
+          <span class="step-dot" aria-hidden="true">{% if b.trang_thai == 'done' %}{{ ic('check') }}{% elif b.trang_thai == 'current' %}{{ ic('arrow') }}{% endif %}</span>
           <div class="step-body">
-            <div class="step-title"><span class="sr-only">Bước {{ b.so }}{% if b.trang_thai == 'done' %} (đã qua){% elif b.trang_thai == 'current' %} (đang thực hiện){% endif %}: </span>{{ b.ten }}</div>
+            <div class="step-title">{{ b.ten }} <span class="step-status">{{ status_labels.get(b.trang_thai, 'Chưa thực hiện') }}</span></div>
             <div class="step-desc">{{ b.mo_ta }}</div>
             {% if b.chuc_nang %}<div class="step-links">{% for cn in b.chuc_nang %}
               <a class="{{ chu_de_nhom(cn.nhom_cn) }}" href="{{ url_for(cn.endpoint, dot=d.ma_dot) if cn.nhom_cn in ('02', '03', '04', '05') else url_for(cn.endpoint) }}">{{ ic(bieu_tuong_nhom(cn.nhom_cn)) }}{{ cn.ten }}</a>{% endfor %}</div>{% endif %}
@@ -77,7 +77,7 @@
           {% if b.so_lieu is not none %}<div class="step-metric"><b>{{ b.so_lieu }}</b>{{ b.don_vi }}</div>{% endif %}
         </li>
         {% endfor %}
-      </ol>
+      </ul>
     </section>
     {% endif %}
   </div>

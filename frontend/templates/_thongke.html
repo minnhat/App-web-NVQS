@@ -17,6 +17,33 @@
 </dl>
 {% endmacro %}
 
+{% macro ring_chart(item) %}
+<figure class="ring-chart" data-chart-total="{{ item.total }}">
+  <figcaption>{{ item.title }}</figcaption>
+  <div class="ring-chart-body">
+    <div class="ring-drawing">
+      <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+        <circle class="ring-track" cx="60" cy="60" r="49"/>
+        {% for segment in item.segments %}{% if segment.count %}
+        <circle class="ring-piece series-{{ loop.index }}" cx="60" cy="60" r="49" pathLength="{{ item.total }}"
+          transform="rotate(-90 60 60)" stroke-dasharray="{{ segment.count }} {{ item.total - segment.count }}" stroke-dashoffset="{{ segment.offset }}"/>
+        {% endif %}{% endfor %}
+      </svg>
+      <span class="ring-total"><strong>{{ item.total }}</strong><small>{{ item.unit }}</small></span>
+    </div>
+    {% if item.total %}
+    <dl class="ring-legend">
+      {% for segment in item.segments %}
+      <div><dt><span class="ring-swatch series-{{ loop.index }}" aria-hidden="true"></span>{{ segment.label }}</dt><dd>{{ segment.count }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% else %}
+    <p class="muted ring-empty">Chưa có số liệu.</p>
+    {% endif %}
+  </div>
+</figure>
+{% endmacro %}
+
 {% macro time_chart(data, title) %}
 {% if data.labels %}
 <details class="dashboard-details" open>

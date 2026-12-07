@@ -18,7 +18,7 @@
   <span class="note">Đối chiếu sự kiện đã xác nhận đến cuối kỳ</span>
 </form>
 {% if bc.thieu_ngay %}<div class="msg loi">Lệnh gọi đã giao nhận nhưng thiếu ngày giao nhận, không tính được thời hạn tại ngũ: {{ bc.thieu_ngay|join(', ') }}.</div>{% endif %}
-{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo. Bấm In để in.</div>{{ nut_in("MB10") }}{% endif %}
+{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo.</div>{{ nut_in("MB10", "In báo cáo") }}{% endif %}
 </div>
 <div class="print-page">
   {{ quoc_hieu("ỦY BAN NHÂN DÂN " ~ ten_xa|upper, "BAN CHỈ HUY QUÂN SỰ", (so_bc or "……") ~ "/BC-BCHQS", hom_nay, ten_xa) }}

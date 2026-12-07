@@ -91,29 +91,82 @@ def chart(dates, *series):
     }
 
 
+def ring_chart(title, unit, categories):
+    offset = 0
+    segments = []
+    for label, count in categories:
+        segments.append({"label": label, "count": count, "offset": -offset})
+        offset += count
+    return {"title": title, "unit": unit, "total": offset, "segments": segments}
+
+
+def quarterly_chart(title, values):
+    counts = Counter((int(day[5:7]) - 1) // 3 + 1 for day in values)
+    return ring_chart(title, "công dân", [(f"Quý {q}", counts[q]) for q in range(1, 5)])
+
+
 def department(db, dates, has):
     series = []
     cards = []
+    rings = []
     if has("QHS"):
         registrations = registration_dates(db, dates)
         cards.append(("Công dân đã đăng ký", len(registrations)))
         series.append(("Đăng ký", registrations))
+        rings.append(quarterly_chart("Đăng ký theo quý", registrations))
     if has("04.01"):
         approved = approvals(db, dates)
         cards += [("Công dân trong danh sách phê duyệt", approved["citizens"]),
                   ("Danh sách phê duyệt", approved["documents"])]
         series.append(("Phê duyệt", approved["dates"]))
+        rings.append(quarterly_chart("Phê duyệt theo quý", approved["dates"]))
     return {
         "title": "Thống kê đăng ký và phê duyệt",
         "cards": cards,
+        "rings": rings,
+        "by_quarter": True,
         "chart": chart(dates, *series),
         "note": "Đăng ký tính theo ngày đăng ký trên giấy chứng nhận. Phê duyệt tính theo ngày văn bản đã tiếp nhận, trên tất cả các đợt.",
+    }
+
+
+REVIEW_RECEIPTS = (
+    ("03.04", "Kết quả xác minh", "Xác minh"),
+    ("03.02", "Văn bản đề nghị tạm hoãn, miễn", "Đề nghị"),
+    ("03.05", "Biên bản xét duyệt", "Xét duyệt"),
+)
+HEALTH_RECEIPTS = (
+    ("02.02", "Phiếu kết luận sơ tuyển", "Sơ tuyển"),
+    ("02.04", "Phiếu kết luận khám", "Khám sức khỏe"),
+    ("02.05", "Phiếu kết luận phúc tra", "Phúc tra"),
+)
+
+
+def receipt_dashboard(db, dates, has, title, operations):
+    series = []
+    cards = []
+    for permission, label, short in operations:
+        if not has(permission):
+            continue
+        values = [row[0] for row in db.execute(
+            "SELECT v.ngay_van_ban FROM CHUNGTU v "
+            "WHERE v.ma_cn=? AND v.ngay_van_ban BETWEEN ? AND ? "
+            "AND NOT EXISTS (SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id AND n.ngay_van_ban<=?)",
+            (permission.replace(".", ""), dates["start"], dates["end"], dates["end"]),
+        )]
+        cards.append((label, len(values)))
+        series.append((short, values))
+    return {
+        "title": title, "cards": cards, "chart": chart(dates, *series),
+        "rings": [ring_chart("Chứng từ theo loại", "chứng từ", [(label, len(values)) for label, values in series])],
+        "note": "Tính các chứng từ đã lưu theo ngày văn bản, trên tất cả các đợt. Bản thay thế trước hoặc vào cuối kỳ được tính thay bản cũ.",
     }
 
 
 def administration(db, dates, has):
     series = []
     cards = []
+    rings = []
     params = (dates["start"], dates["end"] + " 23:59:59")
     if has("00.03"):
         logins = {"Thành công": [], "Thất bại": []}
@@ -122,6 +175,7 @@ def administration(db, dates, has):
         for key, label in (("Thành công", "Đăng nhập thành công"), ("Thất bại", "Đăng nhập thất bại")):
             cards.append((label, len(logins[key])))
             series.append((label, logins[key]))
+        rings.append(ring_chart("Kết quả đăng nhập", "lượt", [(key, len(values)) for key, values in logins.items()]))
     if has("00.04"):
         activity = [r[0] for r in db.execute("SELECT tg_thuchien FROM NHATKY_HOATDONG WHERE tg_thuchien BETWEEN ? AND ?", params)]
         cards.append(("Hoạt động được ghi", len(activity)))
@@ -133,10 +187,14 @@ def administration(db, dates, has):
             "SUM(CASE WHEN u.tinhtrang='Khóa' THEN 1 ELSE 0 END) AS locked "
             "FROM NHOMNGUOIDUNG h LEFT JOIN NGUOIDUNG u USING(ma_nhom) GROUP BY h.ma_nhom ORDER BY h.ma_nhom"
         )]
-        cards.append(("Tài khoản hoạt động hiện tại", sum(row["active"] for row in accounts)))
+        active = sum(row["active"] for row in accounts)
+        locked = sum(row["locked"] for row in accounts)
+        cards.append(("Tài khoản hoạt động hiện tại", active))
+        rings.append(ring_chart("Trạng thái tài khoản hiện tại", "tài khoản", [("Hoạt động", active), ("Đã khóa", locked)]))
     return {
         "title": "Thống kê quản trị",
         "cards": cards,
+        "rings": rings,
         "chart": chart(dates, *series),
         "accounts": accounts,
         "note": "Lượt đăng nhập và hoạt động lấy theo thời điểm nhật ký. Tài khoản theo nhóm phản ánh trạng thái hiện tại.",

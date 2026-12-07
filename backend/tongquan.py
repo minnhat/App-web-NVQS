@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Callable
 
 from backend import core
-from backend import rights
+from backend import rights, screening
 
 SO_VIEC_TOI_DA = 5
 
@@ -16,8 +16,8 @@ SO_VIEC_TOI_DA = 5
 _BUOC = [
     (1, "Chuẩn bị nguồn nhập ngũ", "Đăng ký, cập nhật biến động, phúc tra nguồn",
      ("01.01", "01.02", "01.03", "01.04", "01.05", "07.01"), None, "đã đăng ký, trong nguồn"),
-    (2, "Sơ tuyển sức khỏe", "Lập giấy triệu tập, ghi kết quả sơ tuyển", ("02.01", "02.02", "07.02"),
-     "SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND kl_so_tuyen='DAT'", "đạt sơ tuyển"),
+    (2, "Sơ tuyển sức khỏe", "Tiếp nhận tự khai, y tế xác nhận kết quả sơ tuyển", ("02.01", "02.02", "07.02"),
+     None, "đạt sơ tuyển"),
     (3, "Khám sức khỏe", "Lập giấy triệu tập, ghi kết quả phân loại sức khỏe", ("02.03", "02.04"),
      "SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND phan_loai_sk IS NOT NULL", "có kết quả khám"),
     (4, "Xác minh tiêu chuẩn chính trị", "Ghi nhận xét của Công an cấp xã trên lý lịch", ("03.04",),
@@ -40,6 +40,8 @@ _CN = {c.ma: c for c in rights.CHUC_NANG}
 def _dem(db, so: int, sql: str | None, d) -> int | None:
     if so == 1:   # nguồn sẵn sàng (đã đăng ký) là số liệu chung của xã, không theo đợt
         return db.execute("SELECT COUNT(*) FROM CONGDAN WHERE tinh_trang = 'DA_DK'").fetchone()[0]
+    if so == 2:
+        return sum(row["result"] == "DAT" for row in screening.screening_status(db, d["ma_dot"]).values())
     if so == 4:   # kết luận chính trị chỉ có giá trị trong năm thực hiện của đợt (Bảng 4.6 bước 4)
         return db.execute("SELECT COUNT(*) FROM PHIEUSUCKHOE p JOIN LYLICH l ON l.ma_cd=p.ma_cd "
                           f"WHERE p.ma_dot=? AND p.phan_loai_sk IS NOT NULL AND {core.SQL_KL_DOT}",

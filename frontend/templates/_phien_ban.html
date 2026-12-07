@@ -1,0 +1,3 @@
+{% if edit_url %}<a class="btn small sec no-print" href="{{ edit_url }}">Sửa</a>{% endif %}
+{% if prior_id %}<a class="no-print" href="{{ url_for('chungtu.detail', ident=prior_id) }}">Xem phiên bản trước</a>{% endif %}
+{% if newer_id %}<a class="no-print" href="{{ url_for('chungtu.detail', ident=newer_id) }}">Xem bản cập nhật kế tiếp</a>{% endif %}

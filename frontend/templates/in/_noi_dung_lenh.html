@@ -1,0 +1,24 @@
+{% from "_mau.html" import quoc_hieu %}
+<div class="print-page">
+  {% if source %}{{ quoc_hieu(source.co_quan, '', source.so_van_ban, ngay_ky, "") }}
+  {% else %}{{ quoc_hieu("Cơ quan chưa ghi trên dữ liệu cũ", "", lg.so_lenh, ngay_ky, ten_xa) }}{% endif %}
+  {% if source %}
+  <p class="center"><b>{{ source.co_quan|upper }}</b></p>
+  <p class="source-text">{{ fields['Căn cứ'] }}</p>
+  {% if lg.so_lenh_thay %}<p>Lệnh liên quan {{ lg.so_lenh_thay }}</p>{% endif %}
+  {% endif %}
+  <div class="title">LỆNH GỌI NHẬP NGŨ</div>
+  <p>Anh: <b>{{ lg.ho_ten }}</b><br>
+     Sinh ngày: {{ lg.ngay_sinh|ngay }}<br>
+     Hiện đăng ký thường trú tại: {{ lg.noi_thuong_tru }}<br>
+     Đang làm việc (hoặc học tập) tại: {{ lg.noi_lam_viec or lg.nghe_nghiep or '……………………' }}<br>
+     Là con Ông: {{ cha or '……………………' }}<br>
+     Và Bà: {{ me or '……………………' }}</p>
+  <p><b>Đúng: {% if tg %}{{ '%02d'|format(tg.hour) }} giờ {{ '%02d'|format(tg.minute) }} phút ngày {{ tg.day }} tháng {{ tg.month }} năm {{ tg.year }}{% elif source %}{{ fields['Thời gian có mặt'] }}{% endif %}</b><br>
+     <b>Có mặt tại: {{ lg.dia_diem }}</b> để nhập ngũ năm {{ lg.nam_tuyen_quan }}.</p>
+  <div class="sign"><div></div>
+    <div>{% if source %}<b>{{ source.chuc_danh|upper }}</b>{% endif %}
+      {% if trinh_ky %}<p><i>(Ký, ghi rõ họ tên và đóng dấu)</i></p><br><br>{% endif %}
+      <p>{{ lg.nguoi_ky }}</p></div>
+  </div>
+</div>

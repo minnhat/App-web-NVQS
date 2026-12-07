@@ -9,12 +9,14 @@ from backend import core
 from backend import giaodien
 from backend import kiemsoat
 from backend import rights
+from backend.bieumau import TEN_MAU
 
 TINH_TRANG = {
     "TRONG_DIEN": "Trong diện ĐK", "DA_DK": "Đã đăng ký", "TAM_HOAN": "Tạm hoãn", "MIEN": "Miễn",
     "DU_DK": "Đủ điều kiện", "DA_NHAP_NGU": "Đã nhập ngũ", "RA_KHOI_DS": "Ra khỏi danh sách",
 }
 NHAN = {
+    **TEN_MAU,
     # loại giấy, kết luận, trạng thái
     "DANG_KY": "Đăng ký", "SO_TUYEN": "Sơ tuyển", "KHAM_SK": "Khám sức khỏe",
     "DAT": "Đạt", "KHONG_DAT": "Không đạt", "MIEN": "Diện miễn", "TRA_VE": "Trả về",
@@ -35,9 +37,11 @@ NHAN = {
 # Các nhánh trình bày theo việc của từng bộ phận. PHANQUYEN vẫn quyết định quyền thực hiện.
 ROLE_BRANCHES = {
     "N1": [
-        ("Hồ sơ công dân", "01", ("01.01", "01.02", "01.03", "01.04", "01.05", "03.01")),
-        ("Giấy gọi và kết quả nhận về", "02", ("02.01", "02.03", "03.03")),
-        ("Hồ sơ nhập ngũ", "04", ("04.01", "04.02", "04.03", "04.04", "05.02")),
+        ("Đăng ký và quản lý nguồn", "01", ("01.01", "01.02", "01.03", "01.04", "01.05")),
+        ("Tuyển chọn sức khỏe", "02", ("02.01", "02.03")),
+        ("Đơn và quyết định", "03", ("03.01", "03.03")),
+        ("Gọi nhập ngũ và giao nhận", "04", ("04.01", "04.02", "04.03", "04.04")),
+        ("Báo cáo", "05", ("05.02",)),
         ("Đối chiếu và giám sát", "07", ("07.01", "07.02", "07.03", "07.04")),
     ],
     "N2": [
@@ -59,22 +63,22 @@ TASK_LABELS = {
     "01.03": "Đăng ký lần đầu",
     "01.04": "Cập nhật cư trú",
     "01.05": "Rà soát hồ sơ",
-    "02.01": "Giấy gọi sơ tuyển",
+    "02.01": "Tiếp nhận tự khai sức khỏe",
     "02.03": "Giấy gọi khám",
-    "02.02": "Ghi kết quả sơ tuyển",
+    "02.02": "Sơ tuyển sức khỏe",
     "02.04": "Ghi kết quả khám",
     "02.05": "Ghi kết quả phúc tra",
     "03.01": "Đơn tạm hoãn và tình nguyện",
     "03.02": "Ghi đề nghị tạm hoãn, miễn",
     "03.03": "Lưu quyết định tạm hoãn, miễn",
     "03.04": "Ghi kết quả xác minh",
-    "03.05": "Ghi biên bản xét duyệt",
+    "03.05": "Kết quả xét duyệt",
     "04.01": "Danh sách đã phê duyệt",
-    "04.02": "Lệnh gọi nhập ngũ",
+    "04.02": "Lệnh gọi đã ký",
     "04.03": "Giao nhận và tình trạng phục vụ",
     "04.04": "Lệnh bổ sung",
-    "05.01": "Báo cáo xét duyệt · MB08",
-    "05.02": "Báo cáo tại ngũ · MB10",
+    "05.01": "Báo cáo xét duyệt",
+    "05.02": "Báo cáo tại ngũ",
     "00.01": "Quản lý tài khoản",
     "00.02": "Phân quyền",
     "00.03": "Nhật ký đăng nhập",
@@ -97,9 +101,6 @@ def menu() -> list[dict]:
             if kiemsoat.has(code) and co_trang(feature.endpoint):
                 items.append({"ma": code, "ten": TASK_LABELS.get(code, feature.ten),
                               "url": url_for(feature.endpoint), "endpoint": feature.endpoint})
-        if label == "Giấy gọi và kết quả nhận về" and kiemsoat.has("QHS"):
-            items.append({"ten": "Xem kết quả nhận về", "url": url_for("ket_qua_nhan"),
-                          "endpoint": "ket_qua_nhan"})
         if items:
             groups.append({"ten": label, "icon": giaodien.bieu_tuong_nhom(theme),
                            "chu_de": giaodien.chu_de_nhom(theme), "items": items})
@@ -193,4 +194,4 @@ def init_app(app):
     def _ctx():
         return {"menu": menu(), "user": g.get("user"), "hom_nay": core.today(), "has": kiemsoat.has,
                 "TINH_TRANG": TINH_TRANG, "co_trang": co_trang,
-                "ten_nhom": ten_nhom, "ten_xa_app": core.TEN_XA}
+                "ten_nhom": ten_nhom}

@@ -7,6 +7,7 @@
   <input type="hidden" name="dot" value="{{ d.ma_dot }}">
   <p>Điền ba trang Ho so, Ly lich và Tu khai suc khoe. Ghi cùng số CCCD của công dân trên cả ba trang. Giữ đúng tiêu đề cột trong hướng dẫn. Nếu không có tiền sử, điền “Không” theo nội dung công dân khai.</p>
   <details><summary>Cột Excel và mã thôn</summary>
+    <p>Trong trang Ly lich, cột <code>qua_trinh_ban_than</code> dành cho mục III. Ghi tình hình kinh tế, chính trị của bản thân và quá trình học tập, rèn luyện, công tác theo từng thời kỳ.</p>
     {% for tab, headers in sheets.items() %}
     <p><b>{{ tab }}</b><br><code>{{ headers|join(', ') }}</code></p>
     {% endfor %}

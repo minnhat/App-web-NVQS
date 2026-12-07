@@ -25,13 +25,13 @@ SO_NAM_DU_BAO = 3
 THANG_HET_DANG_KY = 4         # CHUA_DK: đã qua tháng 4 (Điều 16)
 DO_DAI = {"noi_dung_xm": 300, "nguoi_thuc_hien": 60, "ket_qua_xm": 300}
 QUY_TAC = {
-    "CHUA_DK": "Đủ 17 tuổi trong năm nhưng chưa đăng ký NVQS lần đầu, đã qua tháng 4 (Điều 16) – bước 1",
-    "HET_TH": "Tạm hoãn theo quyết định của đợt trước, cần xét lại cho đợt hiện tại (Điều 41) – bước 5",
-    "TAM_VANG": "Đang tạm vắng trong thời gian sơ tuyển, khám, gọi nhập ngũ (Điều 17) – bước 1, 7",
-    "VANG_TT": "Không có mặt theo giấy triệu tập, lệnh gọi – bước 2, 3, 8",
-    "CHUA_CT": "Đã có kết quả khám nhưng chưa có kết quả xác minh chính trị – bước 4",
-    "CHI_TIEU": "Số công dân đạt sức khỏe thấp hơn chỉ tiêu cộng 20% dự phòng (giả định) – bước 6",
-    "TRA_VE": "Công dân bị trả về sau phúc tra chưa được bù đổi – bước 9",
+    "CHUA_DK": "Đủ 17 tuổi trong năm nhưng chưa đăng ký NVQS lần đầu, đã qua tháng 4 (Điều 16)",
+    "HET_TH": "Tạm hoãn theo quyết định của đợt trước, cần xét lại cho đợt hiện tại (Điều 41)",
+    "TAM_VANG": "Đang tạm vắng trong thời gian sơ tuyển, khám, gọi nhập ngũ (Điều 17)",
+    "VANG_TT": "Không có mặt theo giấy triệu tập hoặc lệnh gọi",
+    "CHUA_CT": "Đã có kết quả khám nhưng chưa có kết quả xác minh chính trị",
+    "CHI_TIEU": "Số công dân đạt sức khỏe thấp hơn chỉ tiêu cộng 20% dự phòng",
+    "TRA_VE": "Công dân bị trả về sau phúc tra chưa được bù đổi",
 }
 
 
@@ -42,7 +42,7 @@ def _dots(db):
 def _dot_hoac_ve(db):
     d = chon_dot(db)
     if d is None:
-        flash("Chưa có đợt tuyển quân (K01).", "loi")
+        flash("Chưa có đợt tuyển quân.", "loi")
     return d
 
 
@@ -67,7 +67,7 @@ def f0701():
             try:
                 raw, ten_tep = TEP_MAC_DINH.read_bytes(), TEP_MAC_DINH.name
             except OSError:
-                flash("Không đọc được tệp dân cư giả lập mặc định; hãy chạy seed.py hoặc chọn tệp.", "loi")
+                flash("Không đọc được tệp đối chiếu có sẵn. Chọn tệp CSV danh sách dân cư để tiếp tục.", "loi")
                 return redirect(url_for("m07.f0701"))
         i_doichieu(db, raw, ten_tep)
         return redirect(url_for("m07.f0701"))
@@ -227,7 +227,7 @@ def f0703():
     db = get_db()
     d = core.dot_hien_tai(db)
     if d is None:
-        flash("Chưa có đợt tuyển quân (K01).", "loi")
+        flash("Chưa có đợt tuyển quân.", "loi")
         return redirect(url_for("trang_chu"))
     if request.method == "POST":
         if form_str("hanh_dong") == "quet":

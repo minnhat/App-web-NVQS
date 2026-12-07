@@ -1,0 +1,42 @@
+{% if review_list.waiting %}
+<details class="card dossier-section" open>
+  <summary>Đã có kết quả khám · {{ review_list.waiting|length }} hồ sơ chờ xét</summary>
+  <table data-filter-fields="0:search;1:select"><thead><tr><th>Công dân</th><th>Thôn</th><th>Thao tác</th></tr></thead>
+  <tbody>{% for row in review_list.waiting %}<tr><td>{{ row.ho_ten }}</td><td>{{ row.ten_thon }}</td>
+    <td><a class="btn small sec" href="{{ url_for('m03.f0305', dot=d.ma_dot, ma_cd=row.ma_cd, _anchor='ghi-ket-qua') }}">Mở hồ sơ để xét</a></td></tr>{% endfor %}</tbody></table>
+</details>
+{% endif %}
+<section class="card" aria-labelledby="ket-qua-xet-duyet">
+  <div class="title-row">
+    <h2 id="ket-qua-xet-duyet">Danh sách đã xét duyệt</h2>
+    <div class="inline">
+      {% if has("05.01") %}<a class="btn" href="{{ url_for('m05.f0501', dot=d.ma_dot) }}">Xem trước và in báo cáo đủ điều kiện</a>{% endif %}
+      <a class="btn sec" href="{{ url_for('m03.lenh_trinh_ky', dot=d.ma_dot) }}">Soạn lệnh trình ký</a>
+    </div>
+  </div>
+  <p>{{ review_list.total }} đã xét duyệt · {{ review_list.eligible }} đủ điều kiện · {{ review_list.total - review_list.eligible }} không đủ điều kiện</p>
+  <form method="get" class="grid2">
+    <input type="hidden" name="dot" value="{{ d.ma_dot }}">
+    <label>Thôn, tổ dân phố <select name="thon"><option value="">Tất cả</option>
+    {% for x in review_list.villages %}<option value="{{ x.ma_thon }}"{% if review_list.filters.thon == x.ma_thon %} selected{% endif %}>{{ x.ten_thon }}</option>{% endfor %}</select></label>
+    <label>Kết quả <select name="ket_qua">
+      <option value="">Tất cả</option>
+      <option value="1"{% if review_list.filters.ket_qua == '1' %} selected{% endif %}>Đủ điều kiện</option>
+      <option value="0"{% if review_list.filters.ket_qua == '0' %} selected{% endif %}>Không đủ điều kiện</option>
+    </select></label>
+    <label>Từ ngày xét <input type="date" name="tu_ngay" value="{{ review_list.filters.tu_ngay }}"></label>
+    <label>Đến ngày xét <input type="date" name="den_ngay" value="{{ review_list.filters.den_ngay }}"></label>
+    <div class="form-actions"><button class="btn sec">Lọc danh sách</button>
+      <a href="{{ url_for(request.endpoint, dot=d.ma_dot) }}">Xóa bộ lọc</a></div>
+  </form>
+  {% if review_list.invalid %}<p class="msg loi">Kiểm tra khoảng ngày xét đã nhập.</p>{% endif %}
+  <table data-no-filter>
+    <thead><tr><th>Họ và tên</th><th>Thôn, tổ dân phố</th><th>Ngày xét</th><th>Kết quả</th><th>Biên bản</th></tr></thead>
+    <tbody>{% for row in review_list.rows %}
+    <tr><td><a href="{{ url_for('ho_so_chi_tiet', ma_cd=row.ma_cd, _anchor='xet-duyet') }}">{{ row.ho_ten }}</a></td>
+      <td>{{ row.ten_thon }}</td><td>{{ row.ngay_xet|ngay }}</td>
+      <td>{{ 'Đủ điều kiện' if row.du_dieu_kien else 'Không đủ điều kiện' }}</td>
+      <td>{% if row.receipt_id %}<a href="{{ url_for('chungtu.detail', ident=row.receipt_id) }}">{{ row.so_bien_ban }}</a>{% else %}Hồ sơ đã lưu{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Chưa có kết quả phù hợp trong đợt này.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>

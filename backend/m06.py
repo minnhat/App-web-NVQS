@@ -9,7 +9,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from flask import Blueprint, current_app, flash, g, redirect, request, url_for
+from flask import Blueprint, abort, current_app, flash, g, redirect, request, url_for
 
 from backend import core
 from backend import giaodien
@@ -41,6 +41,8 @@ def f0001():
         mk_tam = None
         if hanh_dong == "them":
             mk_tam = _them_tai_khoan(db)
+        elif hanh_dong == "sua":
+            _sua_thong_tin_tai_khoan(db)
         elif hanh_dong in ("khoa", "mo", "dat_lai"):
             mk_tam = _cap_nhat_tai_khoan(db, form_str("ma_nd"), hanh_dong)
         if mk_tam is None:
@@ -55,6 +57,23 @@ def _trang_tai_khoan(db, mk_tam):
                        "ON h.ma_nhom=n.ma_nhom ORDER BY n.ma_nd").fetchall()
     nhom = db.execute("SELECT * FROM NHOMNGUOIDUNG ORDER BY ma_nhom").fetchall()
     return page("m06/f0001.html", users=users, nhom=nhom, mk_tam=mk_tam, mo_ta_vai_tro=MO_TA_VAI_TRO)
+
+
+def _sua_thong_tin_tai_khoan(db):
+    ident = form_str("ma_nd")
+    data = {name: form_str(name) for name in ("ten_nd", "chucvu", "sdt")}
+    if not (0 < len(data["ten_nd"]) <= 50 and 0 < len(data["chucvu"]) <= 50 and SDT_RE.fullmatch(data["sdt"])):
+        flash("Cần nhập họ tên, chức vụ và số điện thoại hợp lệ.", "loi")
+        return
+    db.execute("BEGIN IMMEDIATE")
+    if not db.execute("UPDATE NGUOIDUNG SET ten_nd=?,chucvu=?,sdt=? WHERE ma_nd=?",
+                      (*data.values(), ident)).rowcount:
+        db.rollback()
+        flash("Không có tài khoản này.", "loi")
+        return
+    log("Sửa", "NGUOIDUNG", {"ma_nd": ident, "noi_dung": "Cập nhật thông tin tài khoản"})
+    db.commit()
+    flash("Đã cập nhật thông tin tài khoản.", "ok")
 
 
 def _them_tai_khoan(db):
@@ -262,16 +281,19 @@ def f0004():
     db = get_db()
     rows, filters, count = _nhat_ky_query(db, sql, params, "h.tg_thuchien", "h.ma_hoatdong")
     from backend.kiemsoat import audit_ids
+    role_names = {code: name for code, name, _description in rights.NHOM}
+
     def safe_detail(raw, table):
         if table in {"NGUOIDUNG","PHANQUYEN"}:
             try:
                 record = json.loads(raw)
                 subset = {k:v for k,v in record.items() if k in {"ma_nd","ma_nhom","ma_quyen","truoc","sau","tinhtrang_truoc","tinhtrang_sau"} and v in ("A","nA","Hoạt động","Khóa","N1","N2","N3","N4")}
-                return _chi_tiet(json.dumps(subset),{})
+                return _chi_tiet(json.dumps(subset), role_names)
             except (ValueError,AttributeError):
                 return []
         try:
-            return list(audit_ids(json.loads(raw)).items())
+            return [(_nhan_khoa(key) or key, _gia_tri(value, role_names))
+                    for key, value in audit_ids(json.loads(raw)).items()]
         except (TypeError, ValueError):
             return []
     muc = [{"ngay": r["tg_thuchien"][:10], "gio": r["tg_thuchien"][11:16], "nguoi": r["ten_nd"], "hanh_dong": r["hanhdong"],
@@ -385,23 +407,73 @@ def _chi_tiet(noidung: str, ten: dict) -> list[tuple[str, str]]:
 
 
 # ---------------------------------------------------------------- 00.05
+CATALOGS = {
+    "thon": ("THON", "ma_thon", "Thôn, tổ dân phố", {"ten_thon": ("Tên thôn, tổ dân phố", 100)}),
+    "ctsk": ("CHITIEUSK", "ma_ctsk", "Chỉ tiêu sức khỏe", {"ten_ctsk": ("Tên chỉ tiêu", 60)}),
+    "th": ("TRUONGHOP", "ma_th", "Trường hợp miễn, tạm hoãn và đăng ký",
+           {"can_cu": ("Căn cứ pháp lý", 60), "noi_dung": ("Nội dung", 300)}),
+}
+
+
 @bp.route("/danh-muc", methods=["GET", "POST"])
 @need("00.05")
 def f0005():
     db = get_db()
     if request.method == "POST":
         loai = form_str("loai")
+        action = form_str("hanh_dong", "them")
         try:
-            _them_danh_muc(db, loai)
+            db.execute("BEGIN IMMEDIATE")
+            if action == "them":
+                _them_danh_muc(db, loai)
+            elif action in ("sua", "xoa"):
+                _sua_danh_muc(db, loai, form_str("ma"), action)
+            else:
+                abort(400)
         except sqlite3.IntegrityError:
             db.rollback()
-            flash("Mục này đã tồn tại trong danh mục.", "loi")
+            flash("Mục này đang được sử dụng trong hồ sơ và không thể xóa." if action == "xoa"
+                  else "Tên này đã tồn tại hoặc nội dung danh mục chưa hợp lệ.", "loi")
         return redirect(url_for("m06.f0005"))
+    if request.args.get("sua"):
+        loai = request.args.get("loai")
+        if loai not in CATALOGS:
+            abort(404)
+        table, key, title, fields = CATALOGS[loai]
+        current = db.execute(f"SELECT * FROM {table} WHERE {key}=?", (request.args["sua"],)).fetchone()
+        if current is None:
+            abort(404)
+        return page("m06/sua_danh_muc.html", current=current, loai=loai, key=key, title=title, fields=fields)
     return page("m06/f0005.html",
                 thon=db.execute("SELECT t.*, (SELECT COUNT(*) FROM CONGDAN c WHERE c.ma_thon=t.ma_thon) so_cd "
                                 "FROM THON t ORDER BY ma_thon").fetchall(),
                 ctsk=db.execute("SELECT * FROM CHITIEUSK ORDER BY ma_ctsk").fetchall(),
                 th=db.execute("SELECT * FROM TRUONGHOP ORDER BY loai_th, ma_th").fetchall())
+
+
+def _sua_danh_muc(db, loai, ident, action):
+    if loai not in CATALOGS:
+        abort(400)
+    table, key, _, fields = CATALOGS[loai]
+    current = db.execute(f"SELECT * FROM {table} WHERE {key}=?", (ident,)).fetchone()
+    if current is None:
+        db.rollback()
+        flash("Không tìm thấy mục này.", "loi")
+        return
+    if action == "xoa":
+        db.execute(f"DELETE FROM {table} WHERE {key}=?", (ident,))
+        log("Xóa", table, dict(current))
+    else:
+        data = {name: form_str(name) for name in fields}
+        if any(not 0 < len(value) <= fields[name][1] for name, value in data.items()):
+            db.rollback()
+            flash("Điền đầy đủ nội dung theo độ dài quy định.", "loi")
+            return
+        assignments = ",".join(f"{name}=?" for name in data)
+        db.execute(f"UPDATE {table} SET {assignments} WHERE {key}=?", (*data.values(), ident))
+        log("Sửa", table, {key: ident, "truoc": {name: current[name] for name in fields}, "sau": data})
+    db.commit()
+    flash("Đã xóa mục khỏi danh mục." if action == "xoa" else "Đã cập nhật danh mục.", "ok")
 
 
 def _them_danh_muc(db, loai: str):

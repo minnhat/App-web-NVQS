@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block sub %}Phiếu đã tiếp nhận được chuyển đến Bộ phận y tế để đối chiếu và xác nhận sơ tuyển.{% endblock %}
+{% block content %}
+{% include "_chon_dot.html" %}
+<details class="card dossier-section"{% if request.method == 'POST' %} open{% endif %}>
+  <summary>Nhập tự khai sức khỏe</summary>
+  <form class="receipt-form" method="post" enctype="multipart/form-data" data-receipt-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="dot" value="{{ d.ma_dot }}">
+    <input type="hidden" name="khoa_gui" value="{{ request.form.get('khoa_gui') or key }}">
+    <fieldset class="receipt-section">
+      <legend>Nhập từng người</legend>
+      <label data-citizen-filter hidden>Tìm theo mã hoặc tên <input type="search" autocomplete="off"></label>
+      <label>Công dân <select name="ma_cd" data-citizens>
+        <option value="">Chọn công dân</option>
+        {% for person in people %}<option value="{{ person.ma_cd }}"{% if request.form.get('ma_cd') == person.ma_cd %} selected{% endif %}>{{ person.ho_ten }} · {{ person.ngay_sinh|ngay }} · {{ person.ma_cd }}</option>{% endfor %}
+      </select></label>
+      <div class="grid2">
+      {% for field, label in fields.items() %}
+        <label>{{ label }}
+          {% if field == 'ngay_khai' %}<input type="date" name="{{ field }}" max="{{ hom_nay.isoformat() }}" value="{{ request.form.get(field, '') }}">
+          {% else %}<textarea name="{{ field }}" rows="2" maxlength="1000">{{ request.form.get(field, '') }}</textarea>{% endif %}
+        </label>
+      {% endfor %}
+      </div>
+      <button class="btn" name="cach_nhap" value="ca_nhan">Lưu phiếu tự khai</button>
+    </fieldset>
+    <details class="receipt-section"{% if request.form.get('cach_nhap') == 'excel' %} open{% endif %}>
+      <summary>Nhập nhiều người từ Excel</summary>
+      <p>Trang tính <strong>Tu khai suc khoe</strong> dùng cùng các cột với bộ hồ sơ Excel. Mỗi CCCD phải có hồ sơ trong hệ thống.</p>
+      <p class="muted">{{ headings|join(', ') }}</p>
+      <label>Tệp Excel <input type="file" name="tep_excel" accept=".xlsx"></label>
+      <button class="btn" name="cach_nhap" value="excel">Lưu danh sách tự khai</button>
+    </details>
+  </form>
+</details>
+<section class="card">
+  <h2>Tự khai đã tiếp nhận</h2>
+  <table data-filter-fields="1:search;2:select;3:date;5:select">
+    <thead><tr><th>STT</th><th>Công dân</th><th>Thôn</th><th>Ngày nhận</th><th>Người tiếp nhận</th><th>Sơ tuyển</th></tr></thead>
+    <tbody>{% for row in reports %}
+      {% set status = statuses.get(row.ma_cd, {}) %}
+      <tr><td>{{ loop.index }}</td><td><a href="{{ url_for('ho_so_chi_tiet', ma_cd=row.ma_cd, dot=d.ma_dot, _anchor='suc-khoe') }}">{{ row.ho_ten }}</a></td>
+        <td>{{ row.ten_thon }}</td><td data-filter-value="{{ row.ngay_nhan }}">{{ row.ngay_nhan|ngay }}</td><td>{{ row.ten_nd }}</td>
+        <td>{{ result_labels.get(status.get('result'), 'Chờ bộ phận y tế') }}{% if status.get('entered_by') %}<small class="hint">{{ status.entered_by }}</small>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6">Chưa tiếp nhận phiếu nào trong đợt này.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% if old_papers %}
+<details class="card dossier-section">
+  <summary>Chứng từ sơ tuyển đã lưu</summary>
+  <ul>{% for row in old_papers %}<li><a href="{{ url_for('chungtu.detail', ident=row.id) }}">{{ row.so_van_ban }}</a> · {{ row.ngay_van_ban|ngay }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}

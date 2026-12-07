@@ -1,4 +1,33 @@
 """Các trường chứng từ theo Bảng 2.7 và Hình 1.1–1.14."""
+# Khóa này đã được dùng trong chứng từ đã lưu.
+BAN_THAN_FIELD = "III. Quá trình học tập, rèn luyện và công tác"
+BAN_THAN_LABEL = "III. Tình hình kinh tế, chính trị, quá trình công tác của bản thân"
+BAN_THAN_GUIDE = "Nêu thời gian, kết quả học tập, rèn luyện phấn đấu từ nhỏ đến thời điểm nhập ngũ."
+BAN_THAN_DETAILS = "Nêu riêng tình hình kinh tế của bản thân (nghề nghiệp, việc làm, nguồn thu nhập) và quá trình tham gia tổ chức, sinh hoạt chính trị nếu có. Ghi rõ nội dung theo từng thời kỳ của bản khai."
+POLITICAL_RESULT = "Kết luận tiêu chuẩn chính trị"
+EXEMPT_REASON = "Lý do ghi trên quyết định"
+SCREENING_RESULT = "Kết quả sơ tuyển"
+EXAM_TIME = "Thời gian dự kiến khám"
+EXAM_PLACE = "Địa điểm dự kiến khám"
+
+
+def field_label(field):
+    return {BAN_THAN_FIELD: BAN_THAN_LABEL, "Mẫu đơn": "Loại đơn"}.get(field, field)
+
+
+TEN_MAU = {
+    "MB01": "Căn cước công dân",
+    "MB02": "Giấy triệu tập",
+    "MB03": "Sơ yếu lý lịch nghĩa vụ quân sự",
+    "MB04": "Giấy chứng nhận đăng ký nghĩa vụ quân sự",
+    "MB05": "Đơn xin tạm hoãn gọi nhập ngũ",
+    "MB06": "Đơn tình nguyện nhập ngũ",
+    "MB07": "Phiếu sức khỏe nghĩa vụ quân sự",
+    "MB08": "Báo cáo công dân đủ điều kiện nhập ngũ",
+    "MB09": "Lệnh gọi nhập ngũ",
+    "MB10": "Báo cáo công dân đang phục vụ tại ngũ",
+}
+
 FORMS = {
     "0101": ("Danh sách đăng ký theo kế hoạch",
         'Kế hoạch đăng ký|'
@@ -50,7 +79,7 @@ FORMS = {
         'Số con|'
         'Số anh chị em, số trai gái, thứ tự trong gia đình|'
         'II. Tình hình kinh tế, chính trị của từng thân nhân qua các thời kỳ|'
-        'III. Quá trình học tập, rèn luyện và công tác|'
+        f'{BAN_THAN_FIELD}|'
         'Ngày khai và chữ ký công dân|'
         'IV. Nhận xét và đề nghị của chính quyền cấp xã|'
         'Trưởng công an hoặc cơ quan, tổ chức, doanh nghiệp ký|'
@@ -93,7 +122,8 @@ FORMS = {
         'Ý kiến xác nhận của cơ sở y tế|'
         'Người khai và ngày khai|'
         'Kết luận sơ tuyển|'
-        'Tình trạng hồ sơ'),
+        'Tình trạng hồ sơ|'
+        f'{SCREENING_RESULT}|{EXAM_TIME}|{EXAM_PLACE}'),
     "0203": ("Giấy triệu tập khám",
         'Căn cứ|'
         'Thời gian có mặt|'
@@ -172,10 +202,12 @@ FORMS = {
     "0303": ("Quyết định của cấp tỉnh",
         'Hồ sơ đề nghị|'
         'Nội dung quyết định|'
-        'Ngày hiệu lực'),
+        'Ngày hiệu lực|'
+        f'{EXEMPT_REASON}'),
     "0304": ("Xác minh lý lịch",
         'Cơ quan xác minh|'
-        'Nội dung xác nhận'),
+        'Nội dung xác nhận|'
+        f'{POLITICAL_RESULT}'),
     "0305": ("Biên bản xét duyệt của Hội đồng",
         'Kết quả đã xác nhận|'
         'Nội dung biên bản'),
@@ -209,22 +241,22 @@ FORMS = {
 # Bảng 2.7. Mã ba cấp phân biệt hai đơn tại URL 03.01.
 TRANSFERS = {
     "0101": ("01.01.01", "Kế hoạch của Chỉ huy trưởng", "Chủ tịch UBND cấp xã"),
-    "0102": ("01.01.02", "Quyết định gọi đăng ký của Chủ tịch UBND cấp xã", "Công dân · MB02"),
-    "0103": ("01.01.03", "Hồ sơ công dân và chứng nhận của cơ quan đăng ký", "Công dân · MB04"),
+    "0102": ("01.01.02", "Quyết định gọi đăng ký của Chủ tịch UBND cấp xã", "Giấy triệu tập gửi công dân"),
+    "0103": ("01.01.03", "Hồ sơ công dân và chứng nhận của cơ quan đăng ký", "Giấy chứng nhận gửi công dân"),
     "0104": ("01.01.04", "Khai báo bổ sung và xác nhận cư trú", "Hồ sơ công dân"),
     "0105": ("01.01.05", "Yêu cầu rà soát, quyết định của cơ quan có thẩm quyền", "Chỉ huy trưởng"),
-    "0201": ("02.02.01", "Quyết định gọi sơ tuyển của Chủ tịch UBND cấp xã", "Công dân · MB02"),
+    "0201": ("02.02.01", "Quyết định gọi sơ tuyển của Chủ tịch UBND cấp xã", "Giấy triệu tập gửi công dân"),
     "0202": ("02.02.02", "Tự khai của công dân và kết luận của tổ sơ tuyển", "Hồ sơ sức khỏe"),
-    "0203": ("02.02.03", "Quyết định gọi khám của Chủ tịch UBND cấp xã", "Công dân · MB02"),
-    "0204": ("02.02.04", "Kết luận của hội đồng khám sức khỏe", "Hồ sơ sức khỏe · MB07"),
+    "0203": ("02.02.03", "Quyết định gọi khám của Chủ tịch UBND cấp xã", "Giấy triệu tập gửi công dân"),
+    "0204": ("02.02.04", "Kết luận của hội đồng khám sức khỏe", "Hồ sơ sức khỏe"),
     "0205": ("02.02.05", "Kết quả phúc tra do đơn vị cung cấp", "Hồ sơ sức khỏe"),
     "0301": ("01.03.01 / 03.03.01", "Đơn và tài liệu do công dân nộp", "Hồ sơ tình nguyện hoặc tạm hoãn"),
     "0302": ("03.03.02", "Đề nghị đã xác nhận của Hội đồng NVQS cấp xã", "Hội đồng NVQS cấp tỉnh"),
     "0303": ("03.03.03", "Quyết định đã ban hành của cấp tỉnh", "Hồ sơ xét duyệt và hồ sơ công dân"),
     "0304": ("03.03.04", "Xác nhận lý lịch của cơ quan có trách nhiệm", "Hồ sơ lý lịch"),
-    "0305": ("03.03.05", "Biên bản xét duyệt đã được Hội đồng xác nhận", "Hồ sơ xét duyệt và báo cáo MB08"),
+    "0305": ("03.03.05", "Biên bản xét duyệt đã được Hội đồng xác nhận", "Hồ sơ xét duyệt và báo cáo đủ điều kiện nhập ngũ"),
     "0401": ("04.04.01", "Danh sách đã được cấp tỉnh phê duyệt", "Hồ sơ đợt tuyển quân"),
-    "0402": ("04.04.02", "Quyết định đã ban hành của Chủ tịch UBND cấp xã", "Công dân · MB09"),
-    "0403": ("04.04.03", "Biên bản giao nhận, xác nhận thực tế của đơn vị", "Hồ sơ công dân và báo cáo MB10"),
-    "0404": ("04.04.02", "Lệnh bổ sung đã ban hành", "Công dân · MB09"),
+    "0402": ("04.04.02", "Quyết định đã ban hành của Chủ tịch UBND cấp xã", "Lệnh gọi gửi công dân"),
+    "0403": ("04.04.03", "Biên bản giao nhận, xác nhận thực tế của đơn vị", "Hồ sơ công dân và báo cáo tình hình tại ngũ"),
+    "0404": ("04.04.02", "Lệnh bổ sung đã ban hành", "Lệnh gọi gửi công dân"),
 }

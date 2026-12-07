@@ -1,22 +1,30 @@
 {% extends "base.html" %}
-{% block heading %}<div class="page-head"><h1>{{ title }}</h1><p>Số {{ row.so_van_ban }} · {{ row.ngay_van_ban|ngay }}</p></div>{% endblock %}
+{% block heading %}<div class="page-head"><h1>{{ title }}</h1>
+  <p>Số {{ row.so_van_ban }} · {{ row.ngay_van_ban|ngay }}
+  {% if has('QHS') and people|length == 1 %} · <a href="{{ url_for('ho_so_chi_tiet', ma_cd=people[0].ma_cd, dot=row.ma_dot) }}">{{ people[0].ho_ten }}</a>{% endif %}</p>
+</div>{% endblock %}
 {% block content %}
 <section class="card">
   <div class="inline">
-    {% if row.ma_cn == "0103" %}<a class="btn" href="{{ url_for('printing.mb04', ma_cd=people[0].ma_cd) }}">Mở giấy chứng nhận MB04</a>{% endif %}
+    {% include "_phien_ban.html" %}
+    {% if draft_exam %}<a class="btn" href="{{ draft_exam }}">Xem và in giấy gọi khám trình ký</a>{% endif %}
+    {% if row.ma_cn == "0103" and has('01.01') %}
+    <a class="btn sec" href="{{ url_for('m01.sua_cong_dan', dot=row.ma_dot, ve='dang_ky') }}">Thêm công dân tiếp theo</a>
+    {% endif %}
+    {% if row.ma_cn == "0103" %}<a class="btn" href="{{ url_for('printing.mb04', ma_cd=people[0].ma_cd) }}">Xem và in giấy chứng nhận</a>{% endif %}
     {% if row.ten_tep %}<a class="btn sec" href="{{ url_for('chungtu.file', ident=row.id) }}">Tải tệp đã nộp</a>{% endif %}
   </div>
   {% from "_nguon_chung_tu.html" import received %}
   {{ received(row) }}
 </section>
-{% from "_bang_cong_dan.html" import bang with context %}
-<section class="card"><h2>{{ 'Công dân trong danh sách' if row.ma_cn == '0101' else 'Công dân trên chứng từ' }}</h2>
-  {{ bang(people, show_address=row.ma_cn == '0101') }}
-</section>
-<details class="card dossier-section" open>
-  <summary>Nội dung đã lưu</summary>
+{% if people|length != 1 or row.ma_cn in ('0101', '0105', '0401') %}
+  {% from "_bang_cong_dan.html" import bang with context %}
+  <section class="card"><h2>Công dân trong danh sách</h2>{{ bang(people) }}</section>
+{% endif %}
+<section class="card">
+  <h2>Nội dung đã lưu</h2>
   <dl class="facts grid2">
-  {% for field, value in data.items() if value %}<div><dt>{{ field }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  {% for field, value in data.items() if value and not field.startswith('_') %}<div><dt>{{ field_label(field) }}</dt><dd class="source-text">{{ value|nhan if field == 'Mẫu đơn' else value }}</dd></div>{% endfor %}
   </dl>
-</details>
+</section>
 {% endblock %}

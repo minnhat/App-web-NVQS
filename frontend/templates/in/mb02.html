@@ -3,28 +3,30 @@
 {% block heading %}<div class="no-print">{{ super() }}</div>{% endblock %}
 {% block sub %}Giấy triệu tập · {{ gt.so_giay }}{% endblock %}
 {% block content %}
-{% if not source %}
-<section class="card receipt-origin" aria-labelledby="legacy-summons">
-  <h2 id="legacy-summons">Giấy triệu tập lưu sẵn · {{ gt.so_giay }}</h2>
-  <p class="muted">Bản ghi từ dữ liệu cũ. Hồ sơ này thiếu văn bản nguồn để in MB02.</p>
-  <table data-no-filter><tbody>
-    <tr><th scope="row">Mục đích</th><td>{{ muc_dich }}</td></tr>
-    <tr><th scope="row">Công dân</th><td>{% if has('QHS') %}<a href="{{ url_for('ho_so_chi_tiet', ma_cd=gt.ma_cd) }}">{{ gt.ho_ten }}</a>{% else %}{{ gt.ho_ten }}{% endif %}</td></tr>
-    <tr><th scope="row">Ngày ký</th><td>{{ gt.ngay_ky|ngay }}</td></tr>
-    <tr><th scope="row">Thời gian có mặt</th><td>{{ gt.thoi_gian_co_mat|ngay_gio }}</td></tr>
-    <tr><th scope="row">Địa điểm</th><td>{{ gt.dia_diem }}</td></tr>
-    <tr><th scope="row">Người ký trong bản ghi</th><td>{{ gt.nguoi_ky }}</td></tr>
-  </tbody></table>
+<section class="card no-print document-actions" aria-label="Thao tác giấy triệu tập">
+  <div class="inline">
+  {% if edit_url %}<a class="btn {{ 'sec' if source else '' }}" href="{{ edit_url }}">{{ 'Sửa thông tin trước khi in' if source else 'Sửa giấy triệu tập' }}</a>{% endif %}
+  {% if source %}
+    {{ nut_in("MB02", "In bản trình ký" if prepared else "In giấy triệu tập") }}
+    {% set edit_url = none %}{% include "_phien_ban.html" %}
+    {% if source.ten_tep %}<a href="{{ url_for('chungtu.file', ident=source.id) }}">Tải văn bản nguồn</a>{% endif %}
+  {% endif %}
+  {% if register_url %}<a href="{{ register_url }}">Đăng ký lần đầu</a>
+  {% elif has('QHS') %}<a href="{{ url_for('ho_so_chi_tiet', ma_cd=gt.ma_cd) }}">Hồ sơ công dân</a>{% endif %}
+  </div>
+  {% if prepared %}<p class="muted">Bản trình ký của bộ phận y tế. Sau khi ký, Trợ lý Quân lực lưu giấy đã ban hành.</p>
+  {% elif source %}<p class="muted">Mẫu bên dưới là bản xem trước. Bấm In để chọn máy in hoặc Lưu dưới dạng PDF trong trình duyệt.</p>{% endif %}
 </section>
-{% else %}
+{% if source and not prepared %}
 {% from "_nguon_chung_tu.html" import received %}
 {{ received(source) }}
-{{ nut_in("MB02") }}
-{% if source.ten_tep %}<a class="no-print" href="{{ url_for('chungtu.file', ident=source.id) }}">Tải tệp đã nộp</a>{% endif %}
-<div class="print-page">
-  {{ quoc_hieu(source.co_quan,'',source.so_van_ban,ngay_ky,"") }}
+{% endif %}
+{% if source or draft %}
+<div class="print-page{% if draft %} no-print{% endif %}" aria-label="Bản xem trước giấy triệu tập">
+  {% if draft %}<p class="msg canh center"><strong>Bản xem trước · Chưa đối chiếu văn bản nguồn</strong><br>Bấm Sửa giấy triệu tập để điều chỉnh và bổ sung văn bản nguồn trước khi in.</p>{% endif %}
+  {{ quoc_hieu(source.co_quan if source else "Cơ quan chưa xác nhận",'',gt.so_giay,ngay_ky,"") }}
   <div class="title">GIẤY TRIỆU TẬP<br><span class="title-sub">{{ muc_dich }}{% if gt.nam_tuyen_quan %} – tuyển quân năm {{ gt.nam_tuyen_quan }}{% endif %}</span></div>
-<p class="center"><b>{{ source.chuc_danh|upper }}</b></p><p class="source-text">{{ fields['Căn cứ'] }}</p>  <p class="center"><b>TRIỆU TẬP:</b></p>
+<p class="center"><b>{{ source.chuc_danh|upper if source else "CHỨC DANH CHƯA XÁC NHẬN" }}</b></p><p class="source-text">{{ fields.get('Căn cứ', '') }}</p>  <p class="center"><b>TRIỆU TẬP:</b></p>
   <p>Công dân: <b>{{ gt.ho_ten }}</b><br>
      Sinh ngày: {{ gt.ngay_sinh|ngay }}; Số CCCD: {{ gt.so_cccd }}<br>
      Nơi ở hiện nay: {{ gt.noi_thuong_tru }} ({{ gt.ten_thon }})<br>
@@ -33,11 +35,11 @@
   <p><b>Thời gian: {% if tg %}{{ '%02d'|format(tg.hour) }} giờ {{ '%02d'|format(tg.minute) }} phút ngày {{ tg.day }} tháng {{ tg.month }} năm {{ tg.year }}{% elif source %}{{ fields['Thời gian có mặt'] }}{% endif %}</b><br>
      <b>Địa điểm: {{ gt.dia_diem }}</b></p>
   <p>Yêu cầu công dân có mặt đúng thời gian, địa điểm ghi trên giấy triệu tập.</p>
-  <p><b><i>* Lưu ý:</i></b> Khi đến, công dân cần mang theo đầy đủ các loại giấy tờ sau:</p>
-  <ol>{% for x in giay_to %}<li>{{ x }};</li>{% endfor %}</ol>
+  {% if giay_to %}<p><b><i>* Lưu ý:</i></b> Khi đến, công dân cần mang theo đầy đủ các loại giấy tờ sau:</p>
+  <ol>{% for x in giay_to %}<li>{{ x }};</li>{% endfor %}</ol>{% endif %}
   <div class="sign">
-    <div class="left"><i><b>Nơi nhận:</b></i><br>{{ fields['Nơi nhận'] }}</div>
-    <div><b>{{ source.chuc_danh|upper }}</b><br><i>(Ký, ghi rõ họ tên, đóng dấu)</i><br><br><br><b>{{ gt.nguoi_ky }}</b></div>
+    <div class="left"><i><b>Nơi nhận:</b></i><br>{{ fields.get('Nơi nhận', '') }}</div>
+    <div><b>{{ source.chuc_danh|upper if source else "Chưa xác nhận" }}</b><br><i>(Ký, ghi rõ họ tên, đóng dấu)</i><br><br><br><b>{{ gt.nguoi_ky if source else "" }}</b></div>
   </div>
 </div>
 {% endif %}
