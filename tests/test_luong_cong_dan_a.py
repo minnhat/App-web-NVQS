@@ -25,7 +25,8 @@ def test_registration_to_serving_and_reports(as_user, conn, monkeypatch):
     missing = post(clerk, "/nguon/0103", registration)
     assert "thiếu ngay_khai" in missing.get_data(as_text=True)
     assert not conn.execute("SELECT 1 FROM GIAYCHUNGNHAN WHERE ma_cd=?", (cid,)).fetchone()
-    registration.update(sk_ngay_khai="2026-12-02", sk_tien_su_gd="Không", sk_tien_su_bt="Tự khai đồng thời")
+    registration.update(sk_ngay_khai="2026-12-02", sk_tien_su_gd="Không", sk_tien_su_bt="Tự khai đồng thời",
+                        sk_tinh="Tỉnh ghi khi đăng ký", sk_ho_ten_bo="Họ tên bố do A khai")
     accepted = post(clerk, "/nguon/0103", registration, follow=False)
     assert accepted.status_code == 302
     assert "Xem và in giấy chứng nhận" in clerk.get(accepted.location).get_data(as_text=True)
@@ -35,7 +36,8 @@ def test_registration_to_serving_and_reports(as_user, conn, monkeypatch):
 
     query = f"?dot={DOT}&ma_cd={cid}"
     medical = as_user("N3")
-    assert "Tự khai đồng thời" in medical.get("/chung-tu/doi-chieu/0202" + query).get_data(as_text=True)
+    intake = medical.get("/chung-tu/doi-chieu/0202" + query).get_data(as_text=True)
+    assert "Tự khai đồng thời" in intake and "Tỉnh ghi khi đăng ký" in intake and "Họ tên bố do A khai" in intake
     screening = save(medical, "0202", cid, **{SCREENING_RESULT: "Đạt", EXAM_TIME: "2026-12-23T08:00",
                                             EXAM_PLACE: "Điểm khám thử"})
     receipt_id = screening.rsplit("/", 1)[1]

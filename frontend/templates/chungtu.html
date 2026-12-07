@@ -164,17 +164,11 @@
     {% endif %}
   {% endfor %}
   {% if registration_health_fields %}
-    <fieldset class="receipt-section">
-      <legend>Phiếu tự khai sức khỏe</legend>
-      <div class="grid2">
-      {% for field, label in registration_health_fields.items() %}
-        <label>{{ label }}
-          {% if field == 'ngay_khai' %}<input type="date" name="sk_{{ field }}" data-from-profile max="{{ hom_nay.isoformat() }}" value="{{ values.get('sk_' ~ field, '') }}" required>
-          {% else %}<textarea name="sk_{{ field }}" data-from-profile rows="2" maxlength="1000"{% if field in ('tien_su_gd','tien_su_bt') %} required{% endif %}>{{ values.get('sk_' ~ field, '') }}</textarea>{% endif %}
-        </label>
-      {% endfor %}
-      </div>
-    </fieldset>
+    {% from "_phieu_tu_khai.html" import phieu_tu_khai with context %}
+    <section class="receipt-section" aria-labelledby="phieu-tu-khai">
+      <h2 id="phieu-tu-khai">Phiếu tự khai sức khỏe · Phần I</h2>
+      {{ phieu_tu_khai('sk_', values) }}
+    </section>
     <details class="receipt-section">
       <summary>Đính kèm phiếu lý lịch đã ký nếu có</summary>
       <label>Bản chụp phiếu lý lịch <input type="file" name="tep" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"></label>

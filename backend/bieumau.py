@@ -12,7 +12,8 @@ EXAM_PLACE = "Địa điểm dự kiến khám"
 
 
 def field_label(field):
-    return {BAN_THAN_FIELD: BAN_THAN_LABEL, "Mẫu đơn": "Loại đơn"}.get(field, field)
+    return {BAN_THAN_FIELD: BAN_THAN_LABEL, "Mẫu đơn": "Loại đơn",
+            "Ý kiến xác nhận của cơ sở y tế": "Xác nhận tiền sử bệnh của y tế cơ sở"}.get(field, field)
 
 
 TEN_MAU = {

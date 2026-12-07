@@ -1,13 +1,15 @@
 """M02 – Quản lý tuyển chọn sức khỏe (bước 2, 3, 9): 02.01 – 02.05. KS03, KS06, KS09, KS11."""
 from __future__ import annotations
 from datetime import timedelta
+import base64
+import io
 import json
 import sqlite3
 import uuid
-from flask import Blueprint, abort, flash, redirect, request, url_for
+from flask import Blueprint, abort, flash, redirect, request, send_file, url_for
 from backend.chungtu import receive
 from backend import core, nhapnguon, screening
-from backend.kiemsoat import chon_dot, get_db, need, page
+from backend.kiemsoat import chon_dot, get_db, has, need, page
 from backend.printing import MUC_DICH, _cha_me
 bp = Blueprint("m02", __name__, url_prefix="/suc-khoe")
 SO_NGAY_CONG_KHAI = 20  # khoản 6 Điều 40: công khai kết quả phân loại sức khỏe
@@ -38,7 +40,8 @@ def f0201():
             upload = request.files.get("tep_excel") if excel else None
             if excel and not upload:
                 raise ValueError("Chọn tệp tự khai sức khỏe.")
-            created = nhapnguon.save_health_reports(db, dot["ma_dot"], upload, request.form.get("ma_cd"), request.form)
+            created = nhapnguon.save_health_reports(db, dot["ma_dot"], upload, request.form.get("ma_cd"), request.form,
+                                                    request.files.get("anh_4x6"))
         except (ValueError, sqlite3.IntegrityError) as exc:
             db.rollback()
             flash(str(exc) if isinstance(exc, ValueError) else "Chưa lưu phiếu tự khai. Kiểm tra dữ liệu trước khi gửi lại.", "loi")
@@ -52,10 +55,29 @@ def f0201():
         "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) ORDER BY v.id DESC",
         (dot["ma_dot"],),
     ).fetchall()
+    people = [{**profile, "ma_cd": cid, "fill": nhapnguon.health_prefill(profile, reports.get(cid, {}).get("fields", {}))}
+              for cid, profile in nhapnguon.health_profiles(db).items()]
     return page("m02/tu_khai.html", d=dot, dots=_dots(db), reports=reports.values(), statuses=statuses,
-                result_labels=screening.RESULT_LABELS, fields=nhapnguon.SELF_REPORT,
-                headings=nhapnguon.SHEETS["Tu khai suc khoe"], key=uuid.uuid4(), old_papers=old_papers,
-                people=db.execute("SELECT ma_cd,ho_ten,ngay_sinh FROM CONGDAN ORDER BY ho_ten,ma_cd").fetchall())
+                result_labels=screening.RESULT_LABELS, health_groups=nhapnguon.HEALTH_GROUPS,
+                health_identity=nhapnguon.HEALTH_IDENTITY, health_pledge=nhapnguon.HEALTH_PLEDGE,
+                headings=nhapnguon.HEALTH_COLUMNS, key=uuid.uuid4(), old_papers=old_papers, people=people)
+
+
+@bp.get("/tu-khai/<int:ident>/<ma_cd>/anh")
+def anh_tu_khai(ident, ma_cd):
+    if not (has("02.01") or has("02.02")):
+        abort(403)
+    row = get_db().execute(
+        "SELECT json_extract(c.ban_chup,'$.anh_4x6') AS photo FROM CT_CHUNGTU c JOIN CHUNGTU v USING(id) "
+        "WHERE c.id=? AND c.ma_cd=? AND v.ma_cn IN (?,'0103')",
+        (ident, ma_cd, nhapnguon.HEALTH_SOURCE),
+    ).fetchone()
+    if not row or not row["photo"]:
+        abort(404)
+    photo = json.loads(row["photo"])
+    response = send_file(io.BytesIO(base64.b64decode(photo["data"])), mimetype=photo["mime"], max_age=0)
+    response.cache_control.no_store = True
+    return response
 
 
 @bp.route("/0202", methods=["GET", "POST"])

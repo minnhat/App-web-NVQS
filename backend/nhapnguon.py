@@ -1,4 +1,5 @@
 """Nhập bộ hồ sơ đăng ký từ một tệp Excel theo B05, B07, B07.1 và phần tự khai MB07."""
+import base64
 import hashlib
 import io
 import json
@@ -26,13 +27,30 @@ BIOGRAPHY = ("so_cccd", "ngay_khai", "dan_toc", "ton_giao", "noi_o_hien_tai", "t
              "noi_lam_viec", "qua_trinh_ban_than")
 RELATIVES = ("ho_ten", "nam_sinh", "nghe_nghiep", "tinh_hinh")
 FAMILY = (("cha", "Cha"), ("me", "Mẹ"), ("vo_chong", "Vợ/chồng"))
-SELF_REPORT = {"tien_su_gd": "Tiền sử gia đình", "tien_su_bt": "Tiền sử bản thân",
-               "ngay_khai": "Ngày khai tự khai", "cho_o_gia_dinh": "Chỗ ở hiện nay của gia đình",
-               "cam_doan": "Cam đoan của người khai"}
+HEALTH_SHEET = "Tu khai suc khoe"
+LEGACY_HEALTH = {"tien_su_gd": "Tiền sử gia đình", "tien_su_bt": "Tiền sử bản thân",
+                 "ngay_khai": "Ngày khai tự khai", "cho_o_gia_dinh": "Chỗ ở hiện nay của gia đình",
+                 "cam_doan": "Cam đoan của người khai"}
+HEALTH_IDENTITY = {"ho_ten": "Họ và tên", "ngay_sinh": "Ngày, tháng, năm sinh", "so_cccd": "Số CCCD"}
+HEALTH_GROUPS = {
+    "Sơ yếu lý lịch": {
+        "tinh": "Tỉnh", "huyen": "Huyện", **HEALTH_IDENTITY, "gioi_tinh": "Giới tính",
+        "nghe_nghiep": "Nghề nghiệp", "dan_toc": "Dân tộc", "ho_ten_bo": "Họ và tên bố",
+        "nam_sinh_bo": "Năm sinh của bố", "ho_ten_me": "Họ và tên mẹ", "nam_sinh_me": "Năm sinh của mẹ",
+        "noi_thuong_tru": "Nơi đăng ký thường trú", "cho_o_gia_dinh": LEGACY_HEALTH["cho_o_gia_dinh"],
+    },
+    "Tiền sử bệnh tật": {key: LEGACY_HEALTH[key] for key in ("tien_su_gd", "tien_su_bt")},
+    "Cam đoan và ký tên": {"cam_doan": LEGACY_HEALTH["cam_doan"], "ngay_khai": LEGACY_HEALTH["ngay_khai"],
+                          "nguoi_khai": "Người khai ký tên"},
+}
+SELF_REPORT = {column: label for group in HEALTH_GROUPS.values() for column, label in group.items()}
+HEALTH_COLUMNS = ("so_cccd", *LEGACY_HEALTH, *(key for key in SELF_REPORT if key not in LEGACY_HEALTH and key != "so_cccd"))
+HEALTH_REQUIRED = ("ngay_khai", "tien_su_gd", "tien_su_bt")
+HEALTH_PLEDGE = "Tôi xin cam đoan khai đúng lý lịch và tiền sử bệnh của tôi."
 SHEETS = {
     "Ho so": CITIZEN,
     "Ly lich": BIOGRAPHY + tuple(f"{key}_{col}" for key, _ in FAMILY for col in RELATIVES),
-    "Tu khai suc khoe": ("so_cccd", *SELF_REPORT),
+    HEALTH_SHEET: HEALTH_COLUMNS,
 }
 
 
@@ -65,13 +83,18 @@ def read_workbook(raw, sheets=None):
             if (sheet.max_column or 0) > len(headers) or (sheet.max_row or 0) > MAX_ROWS + 1:
                 raise ValueError(f"{title} vượt số cột của mẫu hoặc có hơn {MAX_ROWS} dòng.")
             rows = sheet.iter_rows(max_col=len(headers))
-            if tuple(cell_value(cell) for cell in next(rows, ())) != headers:
+            provided = tuple(cell_value(cell) for cell in next(rows, ()))
+            legacy = ("so_cccd", *LEGACY_HEALTH)
+            if provided != headers and not (title == HEALTH_SHEET and provided[:len(legacy)] == legacy
+                                             and not any(provided[len(legacy):])):
                 raise ValueError(f"Tiêu đề trang tính {title} cần giữ đúng như mẫu.")
             entries = tables[title] = {}
             for number, row in enumerate(rows, 2):
                 if number > MAX_ROWS + 1:
                     raise ValueError(f"{title} có hơn {MAX_ROWS} dòng.")
                 values = dict(zip(headers, map(cell_value, row)))
+                if any(value and not heading for value, heading in zip(values.values(), provided)):
+                    raise ValueError(f"{title}, dòng {number}: có dữ liệu dưới cột chưa đặt tiêu đề.")
                 if not any(values.values()):
                     continue
                 cccd = values["so_cccd"]
@@ -104,6 +127,74 @@ def validate_row(title, number, values, required):
                     raise ValueError()
             except ValueError as exc:
                 raise ValueError(f"{title}, dòng {number}: {column} cần là ngày hợp lệ dạng YYYY-MM-DD.") from exc
+
+
+def health_profiles(db):
+    profiles = {}
+    for row in db.execute(
+        "SELECT c.ma_cd,c.ho_ten,c.ngay_sinh,c.so_cccd,c.gioi_tinh,c.nghe_nghiep,c.noi_thuong_tru,l.dan_toc "
+        "FROM CONGDAN c LEFT JOIN LYLICH l USING(ma_cd) ORDER BY c.ho_ten,c.ma_cd"
+    ):
+        profiles[row["ma_cd"]] = {key: row[key] or "" for key in row.keys() if key != "ma_cd"}
+        if row["gioi_tinh"] == "Nu":
+            profiles[row["ma_cd"]]["gioi_tinh"] = "Nữ"
+    return profiles
+
+
+def health_form_values(form, prefix=""):
+    return {key: form.get(prefix + key, "").strip() for key in SELF_REPORT}
+
+
+def health_prefill(profile, existing, prefix=""):
+    return {prefix + key: (profile.get(key, "") if key in HEALTH_IDENTITY else
+                           existing.get(label) or profile.get(key, "")) for key, label in SELF_REPORT.items()}
+
+
+def screening_prefill(report):
+    values = {label: report.get(label, "") for label in (
+        "Giới tính", "Nghề nghiệp", "Dân tộc", "Chỗ ở hiện nay của gia đình",
+        "Tiền sử gia đình", "Tiền sử bản thân", "Cam đoan của người khai",
+    )}
+    for label, parts in {
+        "Tỉnh, huyện theo phiếu": ("Tỉnh", "Huyện"),
+        "Họ tên bố và năm sinh": ("Họ và tên bố", "Năm sinh của bố"),
+        "Họ tên mẹ và năm sinh": ("Họ và tên mẹ", "Năm sinh của mẹ"),
+        "Người khai và ngày khai": ("Người khai ký tên", "Ngày khai tự khai"),
+    }.items():
+        values[label] = " · ".join(report[part] for part in parts if report.get(part))
+    return values
+
+
+def health_snapshot(values, profile, number=1, title="Phiếu tự khai sức khỏe"):
+    validate_row(title, number, values, HEALTH_REQUIRED)
+    for key in HEALTH_IDENTITY:
+        if values.get(key) and values[key].casefold() != profile[key].casefold():
+            raise ValueError(f"{title}, dòng {number}: {HEALTH_IDENTITY[key]} khác hồ sơ công dân.")
+    for key in ("nam_sinh_bo", "nam_sinh_me"):
+        value = values.get(key)
+        if value and (not re.fullmatch(r"[0-9]{4}", value) or not 1900 <= int(value) <= core.today().year):
+            raise ValueError(f"{title}, dòng {number}: {SELF_REPORT[key]} chưa hợp lệ.")
+    if values.get("gioi_tinh") and values["gioi_tinh"].casefold() not in ("nam", "nữ", "nu"):
+        raise ValueError(f"{title}, dòng {number}: giới tính cần là Nam hoặc Nữ.")
+    result = {label: values.get(key) or profile.get(key, "") for key, label in SELF_REPORT.items()}
+    if result["Giới tính"].casefold() == "nu":
+        result["Giới tính"] = "Nữ"
+    return result
+
+
+def read_health_photo(upload):
+    if not upload:
+        return None
+    raw = upload.read(512 * 1024 + 1)
+    if len(raw) > 512 * 1024:
+        raise ValueError("Ảnh 4 × 6 cm phải nhỏ hơn hoặc bằng 512 KB.")
+    if raw.startswith(b"\x89PNG\r\n\x1a\n") and raw.endswith(b"IEND\xaeB`\x82"):
+        mime = "image/png"
+    elif raw.startswith(b"\xff\xd8\xff") and raw.endswith(b"\xff\xd9"):
+        mime = "image/jpeg"
+    else:
+        raise ValueError("Ảnh 4 × 6 cm cần là tệp JPG hoặc PNG.")
+    return {"mime": mime, "data": base64.b64encode(raw).decode("ascii")}
 
 
 def add_citizen(db, data):
@@ -160,10 +251,9 @@ def save_workbook(db, dot, upload):
     thon = {r[0] for r in db.execute("SELECT ma_thon FROM THON")}
     for cccd, (number, citizen) in tables["Ho so"].items():
         ll_number, bio = tables["Ly lich"][cccd]
-        sk_number, health = tables["Tu khai suc khoe"][cccd]
+        sk_number, health = tables[HEALTH_SHEET][cccd]
         validate_row("Ho so", number, citizen, ("ho_ten","ngay_sinh","gioi_tinh","quoc_tich","noi_thuong_tru","ma_thon"))
         validate_row("Ly lich", ll_number, bio, ("ngay_khai", "dan_toc"))
-        validate_row("Tu khai suc khoe", sk_number, health, ("ngay_khai", "tien_su_gd", "tien_su_bt"))
         citizen["gioi_tinh"] = {"nam": "Nam", "nu": "Nu", "nữ": "Nu"}.get(citizen["gioi_tinh"].casefold())
         if not citizen["gioi_tinh"] or citizen["ma_thon"] not in thon:
             raise ValueError(f"Ho so, dòng {number}: kiểm tra giới tính và mã thôn trong mẫu.")
@@ -177,7 +267,7 @@ def save_workbook(db, dot, upload):
         add_biography(db, cid, bio)
         document = {
             "ho_so": citizen, "ly_lich": bio,
-            "tu_khai": {label: health[column] for column, label in SELF_REPORT.items()},
+            "tu_khai": health_snapshot(health, {**citizen, "dan_toc": bio["dan_toc"]}, sk_number, HEALTH_SHEET),
         }
         db.execute("INSERT INTO CT_CHUNGTU VALUES (?,?,?)", (ident, cid, json.dumps(document, ensure_ascii=False)))
     log("Nhập hồ sơ", "CHUNGTU", {"id": ident, "ma_dot": dot, "so_cong_dan": len(tables["Ho so"])})
@@ -188,13 +278,14 @@ def save_workbook(db, dot, upload):
 def self_report_records(db, dot):
     reports = {}
     for row in db.execute(
-        "SELECT c.ma_cd,c.ban_chup,p.ho_ten,t.ten_thon,n.ten_nd,v.id,v.ngay_nhan "
+        "SELECT c.ma_cd,json_extract(c.ban_chup,'$.tu_khai') AS tu_khai,"
+        "json_type(c.ban_chup,'$.anh_4x6')='object' AS has_photo,p.ho_ten,t.ten_thon,n.ten_nd,v.id,v.ngay_nhan "
         "FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) JOIN CONGDAN p USING(ma_cd) "
         "JOIN THON t USING(ma_thon) JOIN NGUOIDUNG n USING(ma_nd) "
         "WHERE v.ma_cn IN (?,?,'0103') AND v.ma_dot=? "
         "AND json_type(c.ban_chup,'$.tu_khai')='object' ORDER BY v.id", (SOURCE_CODE, HEALTH_SOURCE, dot),
     ):
-        reports[row["ma_cd"]] = {**dict(row), "fields": json.loads(row["ban_chup"])["tu_khai"]}
+        reports[row["ma_cd"]] = {**dict(row), "fields": json.loads(row["tu_khai"])}
     return reports
 
 
@@ -202,9 +293,9 @@ def latest_self_reports(db, dot):
     return {cid: row["fields"] for cid, row in self_report_records(db, dot).items()}
 
 
-def save_health_reports(db, dot, upload, citizen_id, form):
+def save_health_reports(db, dot, upload, citizen_id, form, photo_upload=None):
     raw, filename = None, None
-    title = "Tu khai suc khoe"
+    title = HEALTH_SHEET
     if upload:
         if not upload.filename.lower().endswith(".xlsx"):
             raise ValueError("Chọn tệp Excel .xlsx.")
@@ -212,7 +303,7 @@ def save_health_reports(db, dot, upload, citizen_id, form):
         rows = read_workbook(raw, {title: SHEETS[title]})[title]
         key = "tu-khai:" + dot + ":" + hashlib.sha256(raw).hexdigest()
     else:
-        values = {field: form.get(field, "").strip() for field in SELF_REPORT}
+        values = health_form_values(form)
         try:
             token = uuid.UUID(form.get("khoa_gui", ""))
         except ValueError as exc:
@@ -224,13 +315,18 @@ def save_health_reports(db, dot, upload, citizen_id, form):
         db.rollback()
         return False
     people = {}
+    profiles = health_profiles(db)
+    photo = read_health_photo(photo_upload) if not upload else None
     for identity, (number, data) in rows.items():
-        validate_row(title, number, data, ("ngay_khai", "tien_su_gd", "tien_su_bt"))
         column = "so_cccd" if upload else "ma_cd"
         citizen = db.execute(f"SELECT ma_cd FROM CONGDAN WHERE {column}=?", (identity,)).fetchone()
         if not citizen:
             raise ValueError(f"Dòng {number}: chưa tìm thấy hồ sơ công dân. Hãy tiếp nhận hồ sơ đăng ký trước.")
-        people[citizen["ma_cd"]] = {"tu_khai": {label: data[field] for field, label in SELF_REPORT.items()}}
+        cid = citizen["ma_cd"]
+        snapshot = {"tu_khai": health_snapshot(data, profiles[cid], number, title)}
+        if photo:
+            snapshot["anh_4x6"] = photo
+        people[cid] = snapshot
     now = core.now_str()
     ident = db.execute(
         "INSERT INTO CHUNGTU(ma_cn,so_van_ban,ngay_van_ban,ngay_nhan,co_quan,chuc_danh,nguoi_ky,ma_dot,"

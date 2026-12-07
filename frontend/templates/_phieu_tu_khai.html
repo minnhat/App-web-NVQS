@@ -1,0 +1,45 @@
+{% macro phieu_tu_khai(prefix, values) %}
+{% for title, fields in health_groups.items() %}
+<fieldset class="receipt-section">
+  <legend>{{ title }}</legend>
+  {% if loop.first %}
+  <label>Ảnh 4 × 6 cm trên phiếu
+    <input type="file" name="{{ prefix }}anh_4x6" data-health-field accept="image/jpeg,image/png">
+    <small class="hint">JPG hoặc PNG, tối đa 512 KB.</small>
+  </label>
+  {% endif %}
+  <div class="grid2">
+    {% for key, label in fields.items() %}
+    {% set name = prefix ~ key %}
+    {% set value = values.get(name, '') %}
+    {% if key == 'cam_doan' %}
+    <label class="full"><input type="checkbox" name="{{ name }}" value="{{ health_pledge }}"
+      data-from-profile data-health-field{% if value == health_pledge %} checked{% endif %}> {{ health_pledge }}</label>
+    {% elif key in ('tien_su_gd', 'tien_su_bt') %}
+    <label>{{ label }}
+      <textarea name="{{ name }}" data-from-profile data-health-field rows="2" maxlength="1000" required>{{ value }}</textarea>
+    </label>
+    {% elif key == 'gioi_tinh' %}
+    <label>{{ label }}
+      <select name="{{ name }}" data-from-profile data-health-field>
+        <option value="">Chọn giới tính</option>
+        {% for sex in ('Nam', 'Nữ') %}<option{% if value == sex %} selected{% endif %}>{{ sex }}</option>{% endfor %}
+      </select>
+    </label>
+    {% else %}
+    <label>{{ 'Ngày khai' if key == 'ngay_khai' else label }}
+      <input name="{{ name }}" type="{{ 'date' if key in ('ngay_khai', 'ngay_sinh') else 'text' }}"
+        data-from-profile data-health-field value="{{ value }}"
+        {% if key in health_identity %}readonly{% endif %}
+        {% if key == 'ngay_khai' %}max="{{ hom_nay.isoformat() }}" required{% endif %}
+        {% if key in ('nam_sinh_bo', 'nam_sinh_me') %}inputmode="numeric" pattern="[0-9]{4}" maxlength="4"{% elif key not in ('ngay_khai', 'ngay_sinh') %}maxlength="1000"{% endif %}>
+    </label>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% if loop.last %}
+    <p class="muted">Ghi họ tên theo chữ ký trên phiếu. Hai mục xác nhận của địa phương và y tế cơ sở được ghi tại bước sơ tuyển.</p>
+  {% endif %}
+</fieldset>
+{% endfor %}
+{% endmacro %}
