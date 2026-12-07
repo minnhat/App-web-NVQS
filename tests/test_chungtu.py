@@ -8,6 +8,10 @@ from backend.chungtu import META, OPTIONS
 from conftest import post
 
 PREFIX = {"01":"nguon","02":"suc-khoe","03":"xet-duyet","04":"goi-nhap-ngu"}
+# KS09: giấy triệu tập, lệnh gọi giao trước ít nhất 15 ngày (ngày văn bản mặc định 03/12/2026)
+GIAO_TRUOC_15 = ("0102", "0201", "0203", "0402", "0404")
+# Seed: công dân đợt 2027 đã có đủ xác nhận (đăng ký, tuổi, khám loại 1 – 3, chính trị đạt, trình độ văn hóa)
+DU_XAC_NHAN = "CD0010"
 
 
 def role(code):
@@ -25,7 +29,7 @@ def payload(code,cid):
     values.update(fields,ma_cd=cid,khoa_gui=str(uuid.uuid4()),ngay_nhan="2026-12-04",ngay_van_ban="2026-12-03",dot="DOT2027")
     if code=="0401":
         values["tep"]=(io.BytesIO(b"approved list"),"approved.txt")
-    if code == "0203":
+    if code in GIAO_TRUOC_15:
         values["Thời gian có mặt"] = "2026-12-20T07:30"
     if code == "0202":
         values.update({EXAM_TIME: "", EXAM_PLACE: ""})
@@ -42,7 +46,36 @@ def baseline_screening(conn, cid, result=None, dot="DOT2027"):
     conn.commit()
 
 
+def chuan_bi(client, code, cid):
+    """Tiền đề nghiệp vụ cho văn bản mới (KS09, Bảng 4.6): seed đã lưu sẵn giấy đăng ký (B06) cho mọi công dân,
+    nên lập giấy đăng ký mới thì bỏ giấy lưu sẵn; ghi kết quả khám cần giấy gọi khám trong đợt."""
+    if not isinstance(cid, str) or not cid:
+        return
+    db = core.connect(client.application.config["DATABASE"])
+    try:
+        if code == "0102" and not db.execute("SELECT 1 FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) "
+                                             "WHERE v.ma_cn='0102' AND c.ma_cd=?", (cid,)).fetchone():
+            db.execute("DELETE FROM GIAYTRIEUTAP WHERE ma_cd=? AND loai_giay='DANG_KY'", (cid,))
+        if code == "0204" and not db.execute(
+                "SELECT 1 FROM GIAYTRIEUTAP WHERE ma_cd=? AND ma_dot='DOT2027' AND loai_giay='KHAM_SK' "
+                "UNION SELECT 1 FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_cn='0203' AND c.ma_cd=?",
+                (cid, cid)).fetchone():
+            db.execute("INSERT INTO GIAYTRIEUTAP VALUES (?, 'KHAM_SK', ?, 'DOT2027', '2026-11-20', 'Chủ tịch kiểm thử', "
+                       "'2026-12-05 07:30:00', 'Trạm y tế', 1, 'ND01', 'Cán bộ kiểm thử')", ("GTT-KT-" + cid, cid))
+        db.commit()
+    finally:
+        db.close()
+
+
+def lenh_goc(client, cid="CD0137", so="LG-GOC"):
+    """Lệnh gọi gốc đã lưu trong đợt để lệnh bổ sung tham chiếu (KS10)."""
+    save(client, "0401", cid)
+    save(client, "0402", cid, so_van_ban=so)
+    return so
+
+
 def save(client,code,cid,**overrides):
+    chuan_bi(client, code, cid)
     url = "/"+PREFIX[code[:2]]+"/"+code
     r = post(client,url,{**payload(code,cid),**overrides},follow=False)
     assert r.status_code==302 and "/chung-tu/" in r.location, r.get_data(as_text=True)[-800:]
@@ -54,12 +87,19 @@ def test_source_roundtrip(code,as_user,conn):
     if code in ("0202", "0203"):
         baseline_screening(conn, "CD0138", "DAT" if code == "0203" else None)
     c=as_user(role(code))
-    loc=save(c,code,"CD0138")
+    extra = {}
+    if code == "0402":
+        save(c, "0401", "CD0138")
+    if code == "0404":
+        extra["Số lệnh liên quan"] = lenh_goc(c)
+    if code == "0305":
+        extra["Kết quả đã xác nhận"] = "Không đủ điều kiện"
+    loc=save(c,code,"CD0138",**extra)
     assert c.get(loc).status_code==200
     mode = "&mau=MB05" if code == "0301" else ""
     listing = c.get("/" + PREFIX[code[:2]] + "/" + code + "?dot=DOT2027" + mode).get_data(as_text=True)
     assert 'href="' + loc + '"' in listing
-    row=conn.execute("SELECT v.*,c.ma_cd FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id)").fetchone()
+    row=conn.execute("SELECT v.*,c.ma_cd FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_cn=?",(code,)).fetchone()
     assert row["ma_cn"]==code and row["ma_cd"]=="CD0138" and row["nguoi_ky"]=="Nguồn xác nhận"
     assert as_user("N4").get(loc).status_code==403
     assert as_user("N4").get(loc+"/tep").status_code==403

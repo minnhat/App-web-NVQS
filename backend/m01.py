@@ -9,7 +9,7 @@ from flask import Blueprint, abort, flash, redirect, request, send_file, url_for
 from backend.bieumau import BAN_THAN_DETAILS, BAN_THAN_GUIDE
 from backend.chungtu import edit_url, receive
 from backend import core, hoso, lylich, nhapnguon
-from backend.kiemsoat import chon_dot, form_str, get_db, has, log, need, page
+from backend.kiemsoat import chon_dot, form_str, get_db, has, log, need, page, thay_doi
 bp = Blueprint("m01", __name__, url_prefix="/nguon")
 
 
@@ -54,8 +54,9 @@ def _them_cong_dan(db):
                (ma, data["so_cccd"], data["ho_ten"], data["ngay_sinh"], ("Nu" if form_str("gioi_tinh", "Nam") == "Nữ" else "Nam"), form_str("quoc_tich","Việt Nam"),data["que_quan"] or None,
                 data["noi_thuong_tru"], data["nghe_nghiep"] or None, data["trinh_do_vh"] or None,
                 data["ma_thon"], tinh_trang))
-    log("Thêm", "CONGDAN", {"ma_cd": ma, "so_cccd": data["so_cccd"], "tinh_trang": tinh_trang,
-                            "ma_th": data["ma_th"] or None, "can_cu": th["can_cu"] if th else None})
+    log("Thêm", "CONGDAN", {"ma_cd": ma, "sau": {"ho_ten": data["ho_ten"], "tinh_trang": tinh_trang,
+                                                "ma_th": data["ma_th"] or None,
+                                                "can_cu": th["can_cu"] if th else None}})
     db.commit()
     flash(f"Đã lưu hồ sơ công dân {ma}.", "ok")
 
@@ -141,7 +142,9 @@ def sua_ly_lich(ma_cd):
                     lylich.save_relatives(db, ma_ll, relatives)
                     if relatives:
                         log("Sửa", "CT_LYLICH", {"ma_cd": ma_cd})
-            log("Thêm" if new else "Sửa", "CT_LYLICH" if relative_mode else "LYLICH", {"ma_cd": ma_cd})
+            truoc = (dict(relative) if relative is not None else None) if relative_mode else (dict(bio) if bio else None)
+            log("Thêm" if new else "Sửa", "CT_LYLICH" if relative_mode else "LYLICH",
+                {"ma_cd": ma_cd, "thay_doi": thay_doi(truoc, data)})
             db.commit()
             flash("Đã lưu thông tin lý lịch.", "ok")
             return redirect(url_for("ho_so_chi_tiet", ma_cd=ma_cd, _anchor="ly-lich"))
@@ -205,7 +208,9 @@ def sua_cong_dan(ma_cd):
                 ma_cd = nhapnguon.add_citizen(db, data)
                 if dot_code:
                     db.execute("INSERT INTO HOSO_DOT(ma_dot,ma_cd) VALUES(?,?)", (dot_code, ma_cd))
-            log("Sửa" if person else "Thêm", "CONGDAN", {"ma_cd": ma_cd, "ma_dot": dot_code})
+            log("Sửa" if person else "Thêm", "CONGDAN",
+                {"ma_cd": ma_cd, "ma_dot": dot_code,
+                 "thay_doi": thay_doi(dict(person) if person else None, data)})
             db.commit()
             flash("Đã cập nhật thông tin công dân." if person else "Đã thêm hồ sơ công dân.", "ok")
             if from_registration:

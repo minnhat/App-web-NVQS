@@ -64,7 +64,7 @@ def test_mb02_legacy_preview_then_attach_and_correct_source(as_user, conn, so):
     assert 'name="giay_goc" value="' + number + '"' in html and legacy["dia_diem"] in html
     data = {**payload("0203", legacy["ma_cd"]), "dot": dot, "giay_goc": number, "so_van_ban": number,
             "Căn cứ": "Căn cứ trên văn bản gốc", "Địa điểm": "Địa điểm đã xác nhận",
-            "Thời gian có mặt": "2026-12-15T07:30", "co_quan": "Ủy ban nhân dân xã kiểm thử",
+            "Thời gian có mặt": "2026-12-20T07:30", "co_quan": "Ủy ban nhân dân xã kiểm thử",
             "chuc_danh": "Chủ tịch", "nguoi_ky": "Người ký kiểm thử"}
     assert "Cần đính kèm văn bản nguồn" in post(client, form, data).get_data(as_text=True)
     result = post(client, form, {**data, "tep": (io.BytesIO(b"source"), "van-ban.pdf")}, follow=False)
@@ -113,6 +113,7 @@ def test_signed_documents_link_to_next_work_with_the_same_citizen_and_round(as_u
     summons = save(client, "0102", cid)
     summons_html = client.get(summons).get_data(as_text=True)
     assert f'href="/nguon/0103?dot=DOT2027&amp;ma_cd={cid}">Đăng ký lần đầu</a>' in summons_html
+    save(client, "0401", cid)
     order = save(client, "0402", cid, so_van_ban="LENH-KIEM-TRA")
     next_step = f"/goi-nhap-ngu/0403?dot=DOT2027&ma_cd={cid}&so_lenh=LENH-KIEM-TRA"
     assert next_step.replace("&", "&amp;") in client.get(order).get_data(as_text=True)
@@ -177,6 +178,7 @@ def test_export_allowlist_after_source_receipt(as_user):
     from test_chungtu import save
 
     c = as_user("N1")
+    save(c, "0401", "CD0138")
     for code, official in (("0101", None), ("0102", "MB02"), ("0103", None),
                            ("0301", None), ("0402", "MB09"), ("0403", None)):
         url = save(c, code, "CD0138")

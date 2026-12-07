@@ -11,7 +11,7 @@ from flask import Blueprint, abort, flash, g, redirect, request, send_file, url_
 from backend import core, lylich, nhapnguon, rights, screening, thongke
 from backend.bieumau import (BAN_THAN_DETAILS, BAN_THAN_FIELD, BAN_THAN_GUIDE, EXAM_PLACE, EXAM_TIME,
                              FORMS, POLITICAL_RESULT, SCREENING_RESULT, TEN_MAU, TRANSFERS, field_label)
-from backend.kiemsoat import chon_dot, get_db, has, log, page
+from backend.kiemsoat import chon_dot, get_db, has, log, page, thay_doi
 
 bp = Blueprint("chungtu", __name__, url_prefix="/chung-tu")
 META = dict(so_van_ban="Số văn bản hoặc số tiếp nhận", ngay_van_ban="Ngày văn bản",
@@ -24,7 +24,7 @@ OPTIONS = {"Nội dung quyết định":["Tạm hoãn","Miễn","Không chấp t
 
 REQUIRED_FIELDS = {"0102":["Thời gian có mặt","Địa điểm"],"0201":["Thời gian có mặt","Địa điểm"],
                                "0203":["Thời gian có mặt","Địa điểm"],"0402":["Thời gian có mặt","Địa điểm"],
-                               "0404":["Thời gian có mặt","Địa điểm","Căn cứ"],"0204":["Phân loại theo kết luận"],
+                               "0404":["Số lệnh liên quan","Thời gian có mặt","Địa điểm","Căn cứ"],"0204":["Phân loại theo kết luận"],
                                "0202":[SCREENING_RESULT],"0205":["Kết luận phúc tra"],"0302":["Đề nghị đã xác nhận"],
                                "0303":["Nội dung quyết định","Ngày hiệu lực"],"0304":["Nội dung xác nhận"],
                                "0305":["Nội dung biên bản"],"0301":["Kính gửi","Lý do hoặc nguyện vọng"]}
@@ -59,6 +59,12 @@ REVIEW_SECTIONS = {
     "0205": ("suc-khoe",),
 }
 BATCH_CODES = {"0101", "0105", "0401"}
+# KS09 (Bảng 4.5; kiem_15 ở f0201, f0203, f0402, f0404): giấy triệu tập, lệnh gọi giao trước ít nhất 15 ngày
+GIAO_TRUOC_15 = {"0102", "0201", "0203", "0402", "0404"}
+ORDER_CODES = ("0402", "0404")
+# Chương 11: nhật ký không ghi bệnh sử, lý lịch, lý do riêng tư; chỉ ghi kết luận và thông tin văn bản nguồn
+SENSITIVE_CODES = {"0103", "0202", "0204", "0205", "0301", "0304"}
+AUDIT_MAX = 480
 SUMMONS_TYPES = {"0102": "DANG_KY", "0201": "SO_TUYEN", "0203": "KHAM_SK"}
 LEGACY_SUMMONS_KEY = "_giay_trieu_tap_luu_san"
 CITIZEN_FIELDS = {"Họ tên khai sinh": "ho_ten", "Giới tính": "gioi_tinh",
@@ -266,6 +272,80 @@ def check_review_criteria(db, dot, cid):
         raise ValueError("Chưa thể xác nhận đủ điều kiện: " + ", ".join(missing) + ".")
 
 
+def check_delivery_time(code, meta, data):
+    """KS09: thời gian có mặt cách ngày văn bản ít nhất 15 ngày."""
+    arrival = core.parse_datetime(data["Thời gian có mặt"])
+    issued = date.fromisoformat(meta["ngay_van_ban"])
+    if not arrival or (arrival.date() - issued).days < core.SO_NGAY_GIAO_TRUOC:
+        what = "Ngày khám" if code == "0203" else "Thời gian có mặt"
+        raise ValueError(f"Kiểm tra thời gian có mặt. {what} phải cách ngày văn bản ít nhất "
+                         f"{core.SO_NGAY_GIAO_TRUOC} ngày (giấy triệu tập, lệnh gọi giao trước 15 ngày).")
+
+
+def check_duplicate_document(db, code, dot, cid):
+    """KS09: không lập trùng giấy triệu tập, lệnh gọi cho cùng công dân trong đợt; sửa thì lập phiên bản mới."""
+    codes = ORDER_CODES if code in ORDER_CODES else (code,)
+    marks = ",".join("?" for _ in codes)
+    found = db.execute(
+        f"SELECT 1 FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_cn IN ({marks}) AND v.ma_dot=? "
+        "AND c.ma_cd=? AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id)",
+        (*codes, dot, cid)).fetchone()
+    if not found and code in SUMMONS_TYPES:
+        found = db.execute("SELECT 1 FROM GIAYTRIEUTAP WHERE ma_cd=? AND loai_giay=? AND (ma_dot=? OR ma_dot IS NULL)",
+                           (cid, SUMMONS_TYPES[code], dot)).fetchone()
+    if not found and code in ORDER_CODES:
+        found = db.execute("SELECT 1 FROM LENHGOI WHERE ma_cd=? AND ma_dot=?", (cid, dot)).fetchone()
+    if found:
+        what = "lệnh gọi nhập ngũ" if code in ORDER_CODES else "giấy triệu tập loại này"
+        raise ValueError(f"Công dân đã có {what} trong đợt. Mở văn bản đã lưu để cập nhật phiên bản, không lập trùng.")
+
+
+def check_supplementary_order(db, dot, number, prev_id):
+    """KS10: lệnh bổ sung tham chiếu lệnh gốc đã lưu trong đợt; mỗi lệnh gốc chỉ có một lệnh bổ sung hiện hành."""
+    original = db.execute(
+        "SELECT 1 FROM CHUNGTU v WHERE v.ma_cn IN ('0402','0404') AND v.ma_dot=? AND v.so_van_ban=? "
+        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) "
+        "UNION SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh=?", (dot, number, dot, number)).fetchone()
+    if not original:
+        raise ValueError("Số lệnh liên quan không khớp lệnh gọi nào đã lưu trong đợt.")
+    used = db.execute(
+        "SELECT 1 FROM CHUNGTU v WHERE v.ma_cn='0404' AND v.ma_dot=? AND json_extract(v.noi_dung,'$.\"Số lệnh liên quan\"')=? "
+        "AND v.id IS NOT ? AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) "
+        "UNION SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh_thay=?",
+        (dot, number, prev_id, dot, number)).fetchone()
+    if used:
+        raise ValueError("Lệnh gốc này đã có lệnh bổ sung. Mở lệnh bổ sung đã lưu để cập nhật phiên bản.")
+
+
+def audit_payload(db, code, ident, dot, version, prev, meta, data, ids, status_before):
+    """KS04: giá trị trước, sau của văn bản nguồn và tình trạng công dân; che nội dung riêng tư (chương 11)."""
+    result_field = HISTORY_RESULT.get(code)
+    hidden = {k for k in data if k != result_field} if code in SENSITIVE_CODES else set()
+    before_meta = {k: prev[k] for k in META} if prev else None
+    before_data = json.loads(prev["noi_dung"]) if prev else None
+    if not prev:
+        # Văn bản mới: nội dung đầy đủ đã lưu nguyên trạng ở CHUNGTU; nhật ký giữ số, ngày, người ký và kết luận
+        meta = {k: meta[k] for k in ("so_van_ban", "ngay_van_ban", "nguoi_ky")}
+        data = {result_field: data[result_field]} if result_field in data else {}
+    status = {}
+    for cid, old in status_before.items():
+        new = db.execute("SELECT tinh_trang FROM CONGDAN WHERE ma_cd=?", (cid,)).fetchone()[0]
+        if new != old:
+            status[cid] = {"truoc": old, "sau": new}
+    payload = {"id": ident, "ma_dot": dot, "phien_ban": version, "truoc_id": prev["id"] if prev else None,
+               "ma_cd": ids[0] if len(ids) == 1 else None, "so_cong_dan": len(ids) if len(ids) > 1 else None,
+               "tinh_trang": status}
+    if prev:
+        payload["thay_doi"] = {**thay_doi(before_meta, meta), **thay_doi(before_data, data, hidden)}
+    else:
+        payload["sau"] = {**meta, **data}
+    if len(json.dumps(payload, ensure_ascii=False, default=str)) > AUDIT_MAX:
+        # B20.noidung tối đa 500 ký tự: giữ tên trường thay đổi, giá trị chi tiết tra ở phiên bản trước, sau
+        key = "thay_doi" if prev else "sau"
+        payload[key] = sorted(payload[key])
+    return payload
+
+
 def handover_source(db, cid):
     return db.execute(
         "SELECT n.ten_nd,v.nguoi_ky,v.so_van_ban AS number,json_extract(v.noi_dung,'$.Ngày sự kiện') AS day, "
@@ -401,25 +481,31 @@ def receive(code):
             if not ids or len(ids) != len(set(ids)) or (code not in ("0101","0401","0105") and len(ids)!=1):
                 raise ValueError("Kiểm tra danh sách công dân trên văn bản.")
             digital_members = (set(ids) & nhapnguon.latest_self_reports(db, dot["ma_dot"]).keys()
-                               if code in ("0204", "0305", "0401", "0402", "0403") else set())
+                               if code == "0403" else set())
             if code == "0203" and not (prev or legacy_summons):
                 if ids[0] not in screening.eligible_for_exam(db, dot["ma_dot"]):
                     raise ValueError("Chỉ lưu giấy gọi khám cho công dân đạt sơ tuyển trong đợt và đủ điều kiện gọi.")
-                arrival = core.parse_datetime(data["Thời gian có mặt"])
-                if not arrival or (arrival.date() - date.fromisoformat(meta["ngay_van_ban"])).days < 15:
-                    raise ValueError("Kiểm tra thời gian có mặt. Ngày khám phải cách ngày văn bản ít nhất 15 ngày.")
+            if code in GIAO_TRUOC_15 and not legacy_summons:
+                check_delivery_time(code, meta, data)
+            if code in GIAO_TRUOC_15 and not (prev or legacy_summons):
+                check_duplicate_document(db, code, dot["ma_dot"], ids[0])
+            if code == "0404":
+                check_supplementary_order(db, dot["ma_dot"], data["Số lệnh liên quan"], prev["id"] if prev else None)
+            # Bảng 4.6: điều kiện áp dụng cho mọi hồ sơ, kể cả hồ sơ có từ trước khi có phiếu tự khai điện tử
             if code == "0305" and data["Kết quả đã xác nhận"] == "Đủ điều kiện":
-                if digital_members:
-                    check_review_criteria(db, dot, ids[0])
-            if code == "0204" and not prev and digital_members:
+                check_review_criteria(db, dot, ids[0])
+            if code == "0204" and not prev:
                 if ids[0] not in screening.called_for_exam(db, dot["ma_dot"]):
                     raise ValueError("Hồ sơ chưa có giấy gọi khám đã ban hành trong đợt này.")
-            if code == "0401" and digital_members:
+            discrepancy = None
+            if code == "0401":
+                # Bảng 4.6 bước 6: danh sách cấp tỉnh phê duyệt là văn bản gốc; lệch với kết quả Hội đồng thì báo
+                # sai lệch để cán bộ đối chiếu, không tự bỏ người khỏi danh sách
                 from backend.m05 import bao_cao_mb08
                 reviewed = {row["ma_cd"] for row in bao_cao_mb08(db, dot)["ds"]}
-                if not digital_members <= reviewed:
-                    raise ValueError("Danh sách có công dân chưa được Hội đồng xác nhận đủ điều kiện trong đợt.")
-            if code == "0402" and not prev and digital_members:
+                if missing := [cid for cid in ids if cid not in reviewed]:
+                    discrepancy = len(missing)
+            if code == "0402" and not prev:
                 from backend.m03 import approved_candidates
                 if ids[0] not in {row["ma_cd"] for row in approved_candidates(db, dot["ma_dot"])}:
                     raise ValueError("Hồ sơ chưa có trong danh sách đã phê duyệt của đợt.")
@@ -497,6 +583,8 @@ def receive(code):
             original = db.execute("SELECT tep FROM CHUNGTU WHERE id=?", (prev["id"],)).fetchone()[0] if keep_file and not file else None
             ident = db.execute("INSERT INTO CHUNGTU(ma_cn,so_van_ban,ngay_van_ban,ngay_nhan,co_quan,chuc_danh,nguoi_ky,ma_dot,phien_ban,truoc_id,khoa_gui,noi_dung,ten_tep,tep,ma_nd,tg_ghi) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (code,*meta.values(),dot["ma_dot"],version,prev["id"] if prev else None,key,json.dumps(data,ensure_ascii=False),file.filename if file else prev["ten_tep"] if keep_file else None,file.read() if file else original,g.user["ma_nd"],core.now_str())).lastrowid
+            status_before = {cid: row[0] for cid in ids
+                             if (row := db.execute("SELECT tinh_trang FROM CONGDAN WHERE ma_cd=?", (cid,)).fetchone())}
             for cid in ids:
                 person = db.execute("SELECT c.ma_cd,c.ho_ten,c.ngay_sinh,c.so_cccd,c.que_quan,c.noi_thuong_tru,t.ten_thon,c.trinh_do_vh FROM CONGDAN c JOIN THON t USING(ma_thon) WHERE ma_cd=?", (cid,)).fetchone()
                 if not person:
@@ -552,8 +640,12 @@ def receive(code):
                                (year, recorded["unit"], cid, year))
             if code=="0204":
                 log("Duyệt","PHIEUSUCKHOE",{"ma_dot":dot["ma_dot"],"id":ident})
-            log("Sửa" if prev else "Thêm","CHUNGTU",{"id":ident,"ma_dot":dot["ma_dot"]})
+            log("Sửa" if prev else "Thêm", "CHUNGTU",
+                audit_payload(db, code, ident, dot["ma_dot"], version, prev, meta, data, ids, status_before))
             db.commit()
+            if discrepancy:
+                flash(f"Sai lệch cần đối chiếu: {discrepancy} công dân trong danh sách phê duyệt chưa có kết quả "
+                      "đủ điều kiện được Hội đồng xác nhận trong đợt.", "canh")
             if prev:
                 flash("Đã cập nhật chứng từ. Bạn có thể tra lại bản trước.", "ok")
                 if code == "0103" and request.args.get("in_gcn") == "1":

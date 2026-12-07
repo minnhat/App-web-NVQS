@@ -1,6 +1,6 @@
 import io
 
-from test_chungtu import save
+from test_chungtu import DU_XAC_NHAN, save
 
 
 def test_registration_and_approval_follow_dates_and_scope(as_user, conn):
@@ -63,7 +63,7 @@ def test_review_and_health_dashboards_count_permitted_receipt_versions(as_user, 
     original = save(council, "0304", "CD0138", ngay_van_ban="2025-02-14", ngay_nhan="2025-02-14")
     save(council, "0304", "CD0138", ngay_van_ban="2025-06-01", ngay_nhan="2025-06-01",
          truoc_id=original.rsplit("/", 1)[1])
-    save(council, "0305", "CD0137", ngay_van_ban="2025-03-02", ngay_nhan="2025-03-02")
+    save(council, "0305", DU_XAC_NHAN, ngay_van_ban="2025-03-02", ngay_nhan="2025-03-02")
     year = council.get("/?nam=2025").get_data(as_text=True)
     assert "Thống kê xét duyệt" in year and "Thống kê sức khỏe" not in year
     assert 'data-chart-total="2"' in year and "<figcaption>Chứng từ theo loại</figcaption>" in year
