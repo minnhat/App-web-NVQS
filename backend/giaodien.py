@@ -16,18 +16,18 @@ from backend import rights
 
 # Phân hệ → (tên hiển thị không kèm số, biểu tượng trong static/icons.svg, chủ đề màu)
 NHOM_GD = {
-    "01": ("Quản lý nguồn nhập ngũ", "nguon", "g01"),
-    "02": ("Tuyển chọn sức khỏe", "suckhoe", "g02"),
-    "03": ("Xét duyệt tiêu chuẩn", "xetduyet", "g03"),
-    "04": ("Gọi nhập ngũ, giao nhận quân", "giaoquan", "g04"),
-    "05": ("Báo cáo", "baocao", "g05"),
+    "01": ("Quản lý hồ sơ công dân", "nguon", "g01"),
+    "02": ("Quản lý hồ sơ sức khỏe", "suckhoe", "g02"),
+    "03": ("Quản lý hồ sơ xét duyệt", "xetduyet", "g03"),
+    "04": ("Quản lý hồ sơ nhập ngũ", "giaoquan", "g04"),
+    "05": ("Báo cáo", "baocao", "g05"),   # chủ đề màu cho mục dùng chung (tra cứu hồ sơ)
     "07": ("Phân tích, giám sát", "isr", "g07"),
     "00": ("Quản trị hệ thống", "quantri", "g00"),
 }
 _MAC_DINH = ("", "nguon", "g01")
 SO_MAU_AVATAR = 8
-_MA_CN = re.compile(r"\b(\d{2}\.\d{2})\b")
-_MA_DAU = re.compile(r"^\s*\d{2}\.\d{2}\.?\s*(?:[ISR] – )?")  # mã chức năng, chữ I/S/R của mô hình ISR
+_MA_CN = re.compile(r"\b(\d{2}\.\d{2}(?:\.\d{2})?)\b")   # 01.01.03 (Bảng 2.2); 00.01, 07.01 giữ hai cấp
+_MA_DAU = re.compile(r"^\s*\d{2}\.\d{2}(?:\.\d{2})?\.?\s*(?:[ISR] – )?")  # mã chức năng, chữ I/S/R của mô hình ISR
 _MA_MAU = re.compile(r"\s*\(MB\d{2}\)")  # số hiệu mẫu biểu trong tên chức năng của dữ liệu cũ
 # Mã giải pháp kiểm soát (KS01 – KS13) trong thông báo: người dùng không cần thấy; giữ ở data-ks để đối chiếu
 _KS = re.compile(r"KS\d{2}")

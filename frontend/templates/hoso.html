@@ -40,7 +40,7 @@
 {% if rows %}
 <div class="roster-command-bar" data-roster-actions hidden>
   <button class="btn small" type="button" data-roster-open disabled>Mở hồ sơ</button>
-  {% if has('01.01') %}<button class="btn small sec" type="button" data-roster-edit disabled>Sửa hồ sơ</button>{% endif %}
+  {% if has('01.01.01') %}<button class="btn small sec" type="button" data-roster-edit disabled>Sửa hồ sơ</button>{% endif %}
   {% if d and can_remove %}
   <form method="post" data-roster-remove hidden>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
@@ -58,7 +58,7 @@
   {% set dossier = url_for('ho_so_chi_tiet', ma_cd=r.ma_cd, dot=d.ma_dot if d else 'all') %}
   {% set record = results[r.ma_cd] %}
   <tr data-roster-row="{{ r.ma_cd }}" data-name="{{ r.ho_ten }}" data-open="{{ dossier }}"
-    {% if has('01.01') %}data-edit="{{ url_for('m01.sua_cong_dan', ma_cd=r.ma_cd, dot=d.ma_dot if d else 'all', ve='danh_sach') }}"{% endif %}
+    {% if has('01.01.01') %}data-edit="{{ url_for('m01.sua_cong_dan', ma_cd=r.ma_cd, dot=d.ma_dot if d else 'all', ve='danh_sach') }}"{% endif %}
     {% if r.ma_cd in can_remove %}data-remove="{{ url_for('m01.go_khoi_dot', ma_cd=r.ma_cd) }}"{% endif %}>
   <td class="roster-index"><a class="roster-stt" href="{{ dossier }}" aria-label="Chọn dòng {{ loop.index }}, {{ r.ho_ten }}">{{ loop.index }}</a></td>
   <td>{{ the_cd(r.ho_ten, r.ma_cd, dossier) }}</td>

@@ -301,7 +301,7 @@ def register_routes(app: Flask):
             source += " AND c.ma_cd IN (SELECT ma_cd FROM members)"
             params["dot"] = dot["ma_dot"]
             params["history"] = False
-            if kiemsoat.has("01.01"):
+            if kiemsoat.has("01.01.01"):
                 can_remove = hoso.manual_members(db, dot["ma_dot"]) - hoso.period_evidence(db, dot["ma_dot"], include_history=True)
         for index, word in enumerate(core.text_search(filters["q"]).split()):
             key = f"word{index}"
@@ -341,7 +341,7 @@ def register_routes(app: Flask):
             return render_template("loi.html", ma=404, cn=None, thong_bao="Không có công dân này."), 404
         sections, person, counts = hoso.details(db, cd, role)
         serving = None
-        if kiemsoat.has("05.02"):
+        if kiemsoat.has("04.05.02"):
             from backend.m05 import bao_cao_mb10
             serving = bao_cao_mb10(db, core.today(), ma_cd=ma_cd)["theo_doi"]
         return render_template("hoso_chitiet.html", cn=None, cd=cd, sections=sections, person=person, counts=counts,

@@ -13,9 +13,9 @@ from backend.kiemsoat import get_db, has, khong_quyen, log, page
 bp = Blueprint("printing", __name__, url_prefix="/in")
 
 # Chức năng lập từng loại văn bản (Bảng 2.2): người có quyền chức năng đó mới được in
-CN_GIAY = {"DANG_KY": "01.02", "SO_TUYEN": "02.01", "KHAM_SK": "02.03"}
-CN_GCN = "01.03"
-CN_LENH = ("04.02", "04.04")
+CN_GIAY = {"DANG_KY": "01.01.02", "SO_TUYEN": "02.02.01", "KHAM_SK": "02.02.03"}
+CN_GCN = "01.01.03"
+CN_LENH = ("04.04.02",)   # gồm cả lệnh gọi bổ sung
 MUC_DICH = {
     "DANG_KY": "Đăng ký nghĩa vụ quân sự lần đầu",
     "SO_TUYEN": "Sơ tuyển sức khỏe nghĩa vụ quân sự",
@@ -69,9 +69,10 @@ def mb02(so_giay: str):
     chan = _quyen(CN_GIAY[gt["loai_giay"]])
     if chan:
         return chan
-    from backend.chungtu import linked_summons
+    from backend.chungtu import SUMMONS_TYPES, linked_summons
 
-    linked = linked_summons(db, g.cn.ma.replace(".", ""), so_giay)
+    code = {kind: ma_cn for ma_cn, kind in SUMMONS_TYPES.items()}[gt["loai_giay"]]
+    linked = linked_summons(db, code, so_giay)
     if linked:
         return redirect(url_for("chungtu.detail", ident=linked["id"]))
     return page("in/mb02.html", ten_xa=core.TEN_XA,

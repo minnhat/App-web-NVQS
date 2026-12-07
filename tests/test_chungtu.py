@@ -150,7 +150,7 @@ def test_registration_uses_existing_identity_and_role_specific_forms(as_user, co
     saved = json.loads(conn.execute("SELECT noi_dung FROM CHUNGTU").fetchone()[0])
     citizen = conn.execute("SELECT ho_ten,gioi_tinh FROM CONGDAN WHERE ma_cd='CD0138'").fetchone()
     assert saved["Họ tên khai sinh"] == citizen[0] and saved["Giới tính"] == citizen[1]
-    html = c.get("/xet-duyet/0301?mau=MB06").get_data(as_text=True)
+    html = c.get("/nguon/don-tinh-nguyen").get_data(as_text=True)
     assert 'name="Sức khỏe hiện tại"' in html and 'name="Tài liệu kèm theo"' not in html
     c = as_user("N3")
     html = c.get("/suc-khoe/0204").get_data(as_text=True)

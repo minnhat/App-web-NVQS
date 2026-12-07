@@ -79,7 +79,7 @@ def test_review_and_health_dashboards_count_permitted_receipt_versions(as_user, 
     assert "Thống kê sức khỏe" in health and "Thống kê xét duyệt" not in health
     assert 'data-chart-total="1"' in health and 'data-metric="1">1</dd>' in health
 
-    conn.execute("DELETE FROM PHANQUYEN WHERE ma_nhom='N2' AND ma_quyen='Q0304'")
+    conn.execute("DELETE FROM PHANQUYEN WHERE ma_nhom='N2' AND ma_quyen='Q030304'")
     conn.commit()
     limited = as_user("N2").get("/?nam=2025").get_data(as_text=True)
     assert "Kết quả xác minh" not in limited and 'data-chart-total="1"' in limited

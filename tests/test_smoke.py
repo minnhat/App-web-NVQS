@@ -85,7 +85,7 @@ def test_post_co_quyen_khong_loi_500(app, as_user, nhom):
 @pytest.mark.parametrize("nhom", NHOM)
 def test_menu_chi_hien_chuc_nang_duoc_cap(as_user, nhom):
     html = as_user(nhom).get("/").get_data(as_text=True)
-    menu = set(re.findall(r'class="menu-item[^"]*" href="[^"]*" data-ma="(\d\d\.\d\d)"', html))
+    menu = set(re.findall(r'class="menu-item[^"]*" href="[^"]*" data-ma="(\d\d\.\d\d(?:\.\d\d)?)"', html))
     assert menu == {cn.ma for cn in rights.CHUC_NANG if _duoc(nhom, cn)}
 
 

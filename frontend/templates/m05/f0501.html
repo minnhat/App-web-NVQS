@@ -4,7 +4,7 @@
 {% block content %}
 <div class="no-print">
 {% include "_chon_dot.html" %}
-{% if has("03.05") %}<p class="inline"><a href="{{ url_for('m03.f0305', dot=d.ma_dot) }}">Về danh sách đã xét duyệt</a><a href="{{ url_for('m03.lenh_trinh_ky', dot=d.ma_dot) }}">Soạn lệnh trình ký</a></p>{% endif %}
+{% if has("03.03.05") %}<p class="inline"><a href="{{ url_for('m03.f0305', dot=d.ma_dot) }}">Về danh sách đã xét duyệt</a><a href="{{ url_for('m03.lenh_trinh_ky', dot=d.ma_dot) }}">Soạn lệnh trình ký</a></p>{% endif %}
 {% if bc.sai_ma %}<div class="msg loi" data-ks="KS08 KS12" data-ma="{{ bc.sai_ma|join(' ') }}">{{ bc.sai_ten|length }} kết quả xét duyệt hoặc khám sức khỏe bị sửa ngoài quy trình (sai mã kiểm tra), không đưa vào báo cáo: {{ bc.sai_ten|join(', ') }}.</div>{% endif %}
 <form method="post" class="card inline">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">

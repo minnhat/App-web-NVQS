@@ -1,4 +1,4 @@
-"""M01 – Quản lý nguồn nhập ngũ (bước 1): 01.01 – 01.05. KS03, KS04, KS09, KS11."""
+"""M01 – Quản lý hồ sơ công dân (bước 1, tiếp nhận đơn): 01.01.01 – 01.01.05; 01.03.01. KS03, KS04, KS09, KS11."""
 from __future__ import annotations
 import io
 import json
@@ -13,8 +13,15 @@ from backend.kiemsoat import chon_dot, form_str, get_db, has, log, need, page, t
 bp = Blueprint("m01", __name__, url_prefix="/nguon")
 
 
+@bp.route("/don-tinh-nguyen", methods=["GET", "POST"])
+@need("01.03.01")
+def don_tinh_nguyen():
+    """01.03.01 Lưu đơn tình nguyện (MB06): lưu riêng trong hồ sơ công dân, không thay thủ tục đăng ký (Bảng 2.7)."""
+    return receive("0301", mau="MB06")
+
+
 @bp.route("/0101", methods=["GET", "POST"])
-@need("01.01")
+@need("01.01.01")
 def f0101():
     if request.method == "POST" and "so_cccd" in request.form:
         _them_cong_dan(get_db())
@@ -62,13 +69,13 @@ def _them_cong_dan(db):
 
 
 @bp.route("/0102", methods=["GET", "POST"])
-@need("01.02")
+@need("01.01.02")
 def f0102():
     return receive("0102")
 
 
 @bp.route("/0103", methods=["GET", "POST"])
-@need("01.03")
+@need("01.01.03")
 def f0103():
     return receive("0103")
 
@@ -81,7 +88,7 @@ BIOGRAPHY_LENGTHS = {
 
 
 @bp.route("/ly-lich/<ma_cd>", methods=["GET", "POST"])
-@need("01.03")
+@need("01.01.03")
 def sua_ly_lich(ma_cd):
     db = get_db()
     person = db.execute("SELECT ma_cd,ho_ten FROM CONGDAN WHERE ma_cd=?", (ma_cd,)).fetchone()
@@ -159,11 +166,11 @@ def sua_ly_lich(ma_cd):
 
 @bp.route("/cong-dan/them", defaults={"ma_cd": None}, methods=["GET", "POST"])
 @bp.route("/cong-dan/<ma_cd>/sua", methods=["GET", "POST"])
-@need("01.01")
+@need("01.01.01")
 def sua_cong_dan(ma_cd):
     db = get_db()
     origin = request.values.get("ve", "")
-    from_registration = origin == "dang_ky" and has("01.03")
+    from_registration = origin == "dang_ky" and has("01.01.03")
     dot = chon_dot(db) if request.values.get("dot") and request.values.get("dot") != "all" else None
     if from_registration and not dot:
         dot = core.dot_hien_tai(db)
@@ -231,7 +238,7 @@ def sua_cong_dan(ma_cd):
 
 
 @bp.post("/cong-dan/<ma_cd>/go-khoi-dot")
-@need("01.01")
+@need("01.01.01")
 def go_khoi_dot(ma_cd):
     db = get_db()
     if not request.form.get("dot"):
@@ -252,25 +259,25 @@ def go_khoi_dot(ma_cd):
 
 
 @bp.route("/0104", methods=["GET", "POST"])
-@need("01.04")
+@need("01.01.04")
 def f0104():
     return receive("0104")
 
 
 @bp.route("/0105", methods=["GET", "POST"])
-@need("01.05")
+@need("01.01.05")
 def f0105():
     return receive("0105")
 
 @bp.route("/bo-ho-so", methods=["GET", "POST"])
-@need("01.01")
+@need("01.01.01")
 def nhap_bo_ho_so():
     return nhapnguon.screen()
 
 
 @bp.get("/bo-ho-so/<int:ident>")
 @bp.get("/bo-ho-so/<int:ident>/tep", endpoint="tep_bo_ho_so")
-@need("01.01")
+@need("01.01.01")
 def xem_bo_ho_so(ident):
     db = get_db()
     source = db.execute("SELECT * FROM CHUNGTU WHERE id=? AND ma_cn=?", (ident, nhapnguon.SOURCE_CODE)).fetchone()

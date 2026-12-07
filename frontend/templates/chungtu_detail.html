@@ -8,7 +8,7 @@
   <div class="inline">
     {% include "_phien_ban.html" %}
     {% if draft_exam %}<a class="btn" href="{{ draft_exam }}">Xem và in giấy gọi khám trình ký</a>{% endif %}
-    {% if row.ma_cn == "0103" and has('01.01') %}
+    {% if row.ma_cn == "0103" and has('01.01.01') %}
     <a class="btn sec" href="{{ url_for('m01.sua_cong_dan', dot=row.ma_dot, ve='dang_ky') }}">Thêm công dân tiếp theo</a>
     {% endif %}
     {% if row.ma_cn == "0103" %}<a class="btn" href="{{ url_for('printing.mb04', ma_cd=people[0].ma_cd) }}">Xem và in giấy chứng nhận</a>{% endif %}

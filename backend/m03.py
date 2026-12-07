@@ -1,6 +1,6 @@
-"""M03 – Xét duyệt tiêu chuẩn nhập ngũ (bước 4, 5): 03.01 – 03.05. KS05, KS06, KS07, KS08, KS11."""
+"""M03 – Xét duyệt tiêu chuẩn nhập ngũ (bước 4, 5): 03.03.01 – 03.03.05. KS05, KS06, KS07, KS08, KS11."""
 from __future__ import annotations
-from flask import Blueprint, abort, flash, request
+from flask import Blueprint, abort, flash, redirect, request, url_for
 from backend import core
 from backend.chungtu import receive
 from backend.kiemsoat import chon_dot, form_str, get_db, need, page
@@ -9,31 +9,38 @@ bp = Blueprint("m03", __name__, url_prefix="/xet-duyet")
 
 
 @bp.route("/0301", methods=["GET", "POST"])
-@need("03.01")
 def f0301():
-    return receive("0301")
+    """03.03.01 Lưu đơn xin tạm hoãn (MB05). Đơn tình nguyện lưu riêng ở 01.03.01 (M01)."""
+    if request.values.get("mau") == "MB06":   # liên kết cũ của trang đơn chung
+        return redirect(url_for("m01.don_tinh_nguyen", **request.args.to_dict(flat=True)), code=307)
+    return _don_tam_hoan()
+
+
+@need("03.03.01")
+def _don_tam_hoan():
+    return receive("0301", mau="MB05")
 
 
 @bp.route("/0302", methods=["GET", "POST"])
-@need("03.02")
+@need("03.03.02")
 def f0302():
     return receive("0302")
 
 
 @bp.route("/0303", methods=["GET", "POST"])
-@need("03.03")
+@need("03.03.03")
 def f0303():
     return receive("0303")
 
 
 @bp.route("/0304", methods=["GET", "POST"])
-@need("03.04")
+@need("03.03.04")
 def f0304():
     return receive("0304")
 
 
 @bp.route("/0305", methods=["GET", "POST"])
-@need("03.05")
+@need("03.03.05")
 def f0305():
     return receive("0305")
 
@@ -85,7 +92,7 @@ DRAFT_REQUIRED = {"co_quan", "chuc_danh", "ngay_ky", "noi_thuong_tru", "thoi_gia
 
 
 @bp.route("/lenh-trinh-ky", methods=["GET", "POST"])
-@need("03.05")
+@need("03.03.05")
 def lenh_trinh_ky():
     db = get_db()
     dot = chon_dot(db)

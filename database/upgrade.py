@@ -5,6 +5,7 @@ from pathlib import Path
 MIGRATIONS = (
     "001_chung_tu.sql",
     "002_ho_so_dot.sql",
+    "003_ma_ba_cap.sql",
 )
 
 

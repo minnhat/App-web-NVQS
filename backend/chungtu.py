@@ -158,7 +158,7 @@ def field_groups(code, fields):
 
 
 def edit_url(code, ident, dot, mode=None):
-    endpoint = rights.BY_MA[code[:2] + "." + code[2:]].endpoint
+    endpoint = rights.BY_MA[rights.cn_chung_tu(code, mode)].endpoint
     return url_for(endpoint, dot=dot, sua=ident, mau=mode)
 
 
@@ -188,7 +188,7 @@ def linked_summons(db, code, number):
 def doi_chieu(code):
     if code not in REVIEW_SECTIONS:
         abort(404)
-    if not has("QHS") or not has(code[:2] + "." + code[2:]):
+    if not has("QHS") or not has(rights.cn_chung_tu(code)):
         abort(403)
     from backend import hoso
 
@@ -367,7 +367,8 @@ def linked_order(db, dot, cid, number):
     ).fetchone()
 
 
-def receive(code):
+def receive(code, mau=None):
+    """Tiếp nhận chứng từ loại code; mau cố định loại đơn 0301 (MB06 ở 01.03.01, MB05 ở 03.03.01)."""
     db = get_db()
     dot = chon_dot(db)
     if dot is None:
@@ -393,9 +394,9 @@ def receive(code):
         flash("Chứng từ này đã có bản cập nhật. Hãy mở phiên bản hiện tại để sửa.", "loi")
         return redirect(url_for(request.endpoint, dot=dot["ma_dot"]))
     prior_data = json.loads(editing["noi_dung"]) if editing else {}
-    mode = prior_data.get("Mẫu đơn", request.values.get("mau", "MB05")) if code == "0301" else None
-    if code == "0301" and mode not in OPTIONS["Mẫu đơn"]:
-        mode = "MB05"
+    mode = mau if code == "0301" else None
+    if code == "0301" and (mode not in OPTIONS["Mẫu đơn"] or (editing and prior_data.get("Mẫu đơn") != mode)):
+        abort(404)   # mỗi loại đơn chỉ mở, sửa trong chức năng của nó
     if request.method == "POST":
         try:
             db.execute("BEGIN IMMEDIATE")
@@ -414,6 +415,8 @@ def receive(code):
             old_members = receipt_members(db, prev["id"]) if prev else []
             meta = {k: request.form.get(k, "").strip() for k in META}
             data = {k: request.form.get(k, "").strip() for k in fields}
+            if code == "0301":
+                data["Mẫu đơn"] = mode   # loại đơn theo chức năng được cấp quyền, không theo trường ẩn của form
             fresh_intake = code == "0103" and not prev and request.form.get("tiep_nhan_day_du") == "1"
             if fresh_intake:
                 registered_on = data["Ngày đăng ký"] or core.today().isoformat()
@@ -848,12 +851,13 @@ def detail(ident):
     code = row[0]
     if code in (nhapnguon.SOURCE_CODE, nhapnguon.HEALTH_SOURCE):
         abort(404)
-    if not has(code[:2]+"."+code[2:]):
-        abort(403)
     row = db.execute(
         "SELECT v.*,n.ten_nd AS nguoi_nhap FROM CHUNGTU v JOIN NGUOIDUNG n USING(ma_nd) WHERE v.id=?",
         (ident,),
     ).fetchone()
+    form_type = json.loads(row["noi_dung"]).get("Mẫu đơn") if code == "0301" else None
+    if not has(rights.cn_chung_tu(code, form_type)):
+        abort(403)
     if request.endpoint=="chungtu.file":
         if row["tep"] is None:
             abort(404)
@@ -872,12 +876,12 @@ def detail(ident):
 
         label = SUMMONS_TYPES.get(code)
         register_url = None
-        if code == "0102" and has("01.03") and not newer:
+        if code == "0102" and has("01.01.03") and not newer:
             registered = db.execute("SELECT 1 FROM GIAYCHUNGNHAN WHERE ma_cd=?", (p["ma_cd"],)).fetchone()
             if not registered:
                 register_url = url_for("m01.f0103", dot=row["ma_dot"], ma_cd=p["ma_cd"])
         delivery_url = None
-        if order and has("04.03") and not newer:
+        if order and has("04.04.03") and not newer:
             delivery_url = url_for("m04.f0403", dot=row["ma_dot"], ma_cd=p["ma_cd"], so_lenh=row["so_van_ban"])
         return _in(
             "in/mb09.html" if order else "in/mb02.html", "CHUNGTU",

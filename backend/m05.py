@@ -1,4 +1,4 @@
-"""M05 – Báo cáo (số liệu cho bước 10): 05.01 MB08, 05.02 MB10. KS04, KS08, KS12."""
+"""M05 – Báo cáo (số liệu cho bước 10): 03.05.01 MB08, 04.05.02 MB10. KS04, KS08, KS12."""
 from __future__ import annotations
 
 from calendar import monthrange
@@ -19,7 +19,7 @@ NGAY_CUOI_THANG = {3: 31, 6: 30, 9: 30, 12: 31}
 
 # ---------------------------------------------------------------- 05.01 MB08
 @bp.route("/0501", methods=["GET", "POST"])
-@need("05.01")
+@need("03.05.01")
 def f0501():
     """MB08: chỉ gồm kết quả đủ điều kiện Hội đồng đã thông qua, đúng mã kiểm tra (KS08, KS12)."""
     db = get_db()
@@ -127,7 +127,7 @@ def review_list(db, dot):
 
 # ---------------------------------------------------------------- 05.02 MB10
 @bp.route("/0502", methods=["GET", "POST"])
-@need("05.02")
+@need("04.05.02")
 def f0502():
     """MB10: trạng thái phục vụ được xác nhận đến thời điểm cuối kỳ."""
     db = get_db()

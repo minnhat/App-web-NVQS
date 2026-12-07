@@ -2,7 +2,7 @@
 import json
 import re
 
-from backend import core, kiemsoat, nhapnguon, views
+from backend import core, kiemsoat, nhapnguon, rights, views
 from flask import url_for
 
 from backend.bieumau import BAN_THAN_FIELD, BAN_THAN_LABEL, EXEMPT_REASON, FORMS, POLITICAL_RESULT, field_label
@@ -243,7 +243,7 @@ def receipt_entry(row, masked):
         for title, rows in groups:
             if title == "Bản thân công dân":
                 rows.insert(0, (BAN_THAN_LABEL, "Chưa có nội dung khai"))
-    can_open = kiemsoat.has(code[:2] + "." + code[2:])
+    can_open = kiemsoat.has(rights.cn_chung_tu(code, data.get("Mẫu đơn")))
     return dict(title=views.NHAN.get(data.get("Mẫu đơn"), FORMS[code][0]),
                 date=views.f_ngay(row["ngay_van_ban"]), number=display_value(row["so_van_ban"], masked),
                 result=display_value(views.f_nhan(data.get(HISTORY_RESULT.get(code))), masked),
@@ -298,7 +298,7 @@ def details(db, citizen, role):
                     title="Tự khai sức khỏe đã nộp", date=views.f_ngay(health.get("Ngày khai tự khai")),
                     dot=views.f_ten_dot(row["ma_dot"]), ma_dot=row["ma_dot"],
                     groups=groups, photo_url=photo_url,
-                    screening_dot=row["ma_dot"] if kiemsoat.has("02.02") else None))
+                    screening_dot=row["ma_dot"] if kiemsoat.has("02.02.02") else None))
         if code in by_code:
             by_code[code].append(receipt_entry(row, masked))
         elif code in (nhapnguon.SOURCE_CODE, nhapnguon.HEALTH_SOURCE):
@@ -314,12 +314,12 @@ def details(db, citizen, role):
                 sections["ly-lich"]["entries"].append(dict(
                     title="Lý lịch trong bộ hồ sơ Excel", date=views.f_ngay(row["ngay_nhan"]), groups=groups,
                     section_order=3, original_import=True,
-                    import_id=row["id"] if kiemsoat.has("01.01") else None))
+                    import_id=row["id"] if kiemsoat.has("01.01.01") else None))
 
     if not health_only:
         biographies = record(db, "LYLICH", ma_cd, "ngay_khai DESC")
         registration_saved = any(entry.get("edit_url") for entry in by_code["0103"])
-        if kiemsoat.has("01.03"):
+        if kiemsoat.has("01.01.03"):
             sections["ly-lich"]["edit_url"] = url_for("m01.sua_ly_lich", ma_cd=ma_cd)
             sections["ly-lich"]["has_biography"] = bool(biographies or registration_saved)
         for bio in biographies:
@@ -335,7 +335,7 @@ def details(db, citizen, role):
             sections["ly-lich"]["entries"].append(entry)
         for cert in record(db, "GIAYCHUNGNHAN", ma_cd, "ngay_cap DESC"):
             entry = legacy_entry(cert, "Giấy chứng nhận đăng ký", CERTIFICATE, masked, date_key="ngay_cap", number_key="so_gcn")
-            entry["certificate"] = kiemsoat.has("01.03")
+            entry["certificate"] = kiemsoat.has("01.01.03")
             sections["ly-lich"]["entries"].append(entry)
         sections["ly-lich"]["entries"].sort(key=lambda entry: entry.get("section_order", 2))
         for table, title, extra in (("DONTAMHOAN", "Đơn xin tạm hoãn gọi nhập ngũ", {"ly_do": "Lý do", "giay_to_kem": "Giấy tờ kèm theo"}),
@@ -352,7 +352,7 @@ def details(db, citizen, role):
             for row in record(db, table, ma_cd, order):
                 entry = legacy_entry(row, title, labels, masked, date_key=date_key, number_key=number_key)
                 if table == "GIAYTRIEUTAP":
-                    permission = next((f"{code[:2]}.{code[2:]}" for code, kind in SUMMONS_TYPES.items()
+                    permission = next((rights.cn_chung_tu(code) for code, kind in SUMMONS_TYPES.items()
                                        if kind == row["loai_giay"]), None)
                     if permission and kiemsoat.has(permission):
                         entry["preview_url"] = url_for("printing.mb02", so_giay=row["so_giay"], xem=1)

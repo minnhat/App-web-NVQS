@@ -72,9 +72,9 @@ def test_ks02_nhom_nghiep_vu_khong_vao_quan_tri(as_user):
 
 def test_ks02_menu_chi_hien_chuc_nang_duoc_cap(as_user):
     html = as_user("N4").get("/").get_data(as_text=True)
-    assert 'data-ma="00.01"' in html and "Quản lý tài khoản" in html and "01.01" not in html
+    assert 'data-ma="00.01"' in html and "Quản lý tài khoản" in html and "01.01.01" not in html
     html = as_user("N3").get("/").get_data(as_text=True)
-    assert "00.01" not in html and "03.05" not in html
+    assert "00.01" not in html and "03.03.05" not in html
 
 
 def test_quan_tri_vao_duoc_moi_trang(as_user):

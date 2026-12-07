@@ -26,15 +26,15 @@ def test_dot_cu_da_qua_buoc_giao_quan(conn):
 
 
 def test_lien_ket_chi_gom_chuc_nang_duoc_cap(conn):
-    buoc = tongquan.tien_do(conn, core.dot(conn, DOT), lambda ma: ma in {"02.04"})
-    assert [cn.ma for b in buoc for cn in b["chuc_nang"]] == ["02.04"]
+    buoc = tongquan.tien_do(conn, core.dot(conn, DOT), lambda ma: ma in {"02.02.04"})
+    assert [cn.ma for b in buoc for cn in b["chuc_nang"]] == ["02.02.04"]
 
 
 def test_viec_can_lam_theo_buoc_hien_tai_va_quyen(conn):
-    buoc = tongquan.tien_do(conn, core.dot(conn, DOT), lambda ma: ma in {"03.04", "02.04", "05.01"})
+    buoc = tongquan.tien_do(conn, core.dot(conn, DOT), lambda ma: ma in {"03.03.04", "02.02.04", "03.05.01"})
     viec = [cn.ma for cn in tongquan.viec_can_lam(buoc)]
-    assert viec[:1] == ["03.04"]        # bước 4 đang làm đứng đầu
-    assert "05.01" not in viec          # bước 10 chưa tới
+    assert viec[:1] == ["03.03.04"]        # bước 4 đang làm đứng đầu
+    assert "03.05.01" not in viec          # bước 10 chưa tới
 
 
 def test_trang_chu_n1_co_tien_do_va_canh_bao_de_doc(as_user):
@@ -47,12 +47,12 @@ def test_trang_chu_n1_co_tien_do_va_canh_bao_de_doc(as_user):
 
 def test_trang_chu_n3_khong_lo_chuc_nang_khong_duoc_cap(as_user):
     html = as_user("N3").get("/").get_data(as_text=True)
-    assert "03.05" not in html and "02.04" in html
+    assert "03.03.05" not in html and "02.02.04" in html
 
 
 def test_trang_chu_n4_khong_co_so_lieu_nghiep_vu(as_user):
     html = as_user("N4").get("/").get_data(as_text=True)
-    assert 'class="steps"' not in html and "Đã đăng ký" not in html and "01.01" not in html
+    assert 'class="steps"' not in html and "Đã đăng ký" not in html and "01.01.01" not in html
 
 
 def test_trang_chu_ngay_hien_thi_dang_viet_nam(as_user):
@@ -86,7 +86,7 @@ MA_HIEN_THI = re.compile(r">[^<]*\b(?:\d{2}\.\d{2}|MB\d{2}|KS\d{2}|bước\s+\d+
 
 def test_menu_va_dau_trang_khong_hien_ma(as_user):
     html = as_user("N1").get("/suc-khoe/0201?dot=DOT2027").get_data(as_text=True)
-    assert "<title>Lập giấy triệu tập sơ tuyển sức khỏe" in html and 'data-ma="02.01"' in html
+    assert "<title>Lập giấy triệu tập sơ tuyển sức khỏe" in html and 'data-ma="02.02.01"' in html
     assert not MA_HIEN_THI.search(html)
     assert 'class="hero-ico"' in html and "Bước 2/10" not in html
 
@@ -99,8 +99,10 @@ def test_trang_chu_khong_hien_ma_chuc_nang(as_user):
 
 
 def test_ghi_chu_co_ma_doi_thanh_ten_chuc_nang_co_lien_ket(as_user):
-    html = as_user("N1").get("/goi-nhap-ngu/0403").get_data(as_text=True)
-    assert 'href="/goi-nhap-ngu/0404"' in html and 'href="/xet-duyet/0305"' not in html
+    html = as_user("N1").get("/goi-nhap-ngu/0402").get_data(as_text=True)
+    # lệnh gọi bổ sung thuộc 04.04.02 (Bảng 2.2): mở từ trang quản lý lệnh gọi, không còn mục menu riêng
+    assert 'href="/goi-nhap-ngu/0404' in html and 'href="/xet-duyet/0305"' not in html
+    assert not MA_HIEN_THI.search(html)
 
 
 def test_the_cong_dan_escape_va_mau_on_dinh(app):

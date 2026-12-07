@@ -1,4 +1,4 @@
-"""M02 – Quản lý tuyển chọn sức khỏe (bước 2, 3, 9): 02.01 – 02.05. KS03, KS06, KS09, KS11."""
+"""M02 – Quản lý tuyển chọn sức khỏe (bước 2, 3, 9): 02.02.01 – 02.02.05. KS03, KS06, KS09, KS11."""
 from __future__ import annotations
 from datetime import timedelta
 import base64
@@ -25,14 +25,14 @@ def _dots(db):
 
 
 @bp.route("/0201", methods=["GET", "POST"])
-@need("02.01")
+@need("02.02.01")
 def f0201():
     """02.02.01 (BP1): lưu giấy triệu tập sơ tuyển đã ban hành theo quyết định gọi sơ tuyển (Bảng 2.7, 4.6)."""
     return receive("0201")
 
 
 @bp.route("/0202/tu-khai", methods=["GET", "POST"])
-@need("02.02")
+@need("02.02.02")
 def tu_khai():
     """02.02.02 (BP3): ghi phần tự khai của công dân trên phiếu sức khỏe trước khi kết luận sơ tuyển (Bảng 2.1 gom)."""
     db = get_db()
@@ -65,7 +65,7 @@ def tu_khai():
 
 @bp.get("/tu-khai/<int:ident>/<ma_cd>/anh")
 def anh_tu_khai(ident, ma_cd):
-    if not (has("02.01") or has("02.02")):
+    if not (has("02.02.01") or has("02.02.02")):
         abort(403)
     row = get_db().execute(
         "SELECT json_extract(c.ban_chup,'$.anh_4x6') AS photo FROM CT_CHUNGTU c JOIN CHUNGTU v USING(id) "
@@ -81,13 +81,13 @@ def anh_tu_khai(ident, ma_cd):
 
 
 @bp.route("/0202", methods=["GET", "POST"])
-@need("02.02")
+@need("02.02.02")
 def f0202():
     return receive("0202")
 
 
 @bp.get("/0202/<int:ident>/trinh-ky")
-@need("02.02")
+@need("02.02.02")
 def giay_kham_trinh_ky(ident):
     db = get_db()
     dot = chon_dot(db)
@@ -110,19 +110,19 @@ def giay_kham_trinh_ky(ident):
 
 
 @bp.route("/0203", methods=["GET", "POST"])
-@need("02.03")
+@need("02.02.03")
 def f0203():
     return receive("0203")
 
 
 @bp.route("/0204", methods=["GET", "POST"])
-@need("02.04")
+@need("02.02.04")
 def f0204():
     return receive("0204")
 
 
 @bp.get("/0204/cong-khai")
-@need("02.04")
+@need("02.02.04")
 def f0204_cong_khai():
     db = get_db()
     d = chon_dot(db)
@@ -172,6 +172,6 @@ def cong_khai(db, d) -> dict:
 
 
 @bp.route("/0205", methods=["GET", "POST"])
-@need("02.05")
+@need("02.02.05")
 def f0205():
     return receive("0205")

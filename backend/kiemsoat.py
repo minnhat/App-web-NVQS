@@ -42,7 +42,7 @@ def quyen() -> set[str]:
 
 
 def has(ma_cn: str) -> bool:
-    """ma_cn là mã chức năng ('03.05') hoặc mã quyền ('QHS')."""
+    """ma_cn là mã chức năng ('03.03.05') hoặc mã quyền ('QHS')."""
     code = ma_cn if ma_cn.startswith("Q") else rights.ma_quyen(ma_cn)
     return code in quyen()
 

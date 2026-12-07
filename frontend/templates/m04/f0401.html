@@ -17,7 +17,7 @@
       <td>{{ r.tt_xet_duyet|nhan }}{% if r.so_qd_ds_tinh %} <span class="muted">{{ r.so_qd_ds_tinh }}</span>{% endif %}</td>
       <td><label class="sr-only" for="dien-{{ r.ma_cd }}">Diện gọi của {{ r.ho_ten }}</label>
         <select id="dien-{{ r.ma_cd }}" name="dien_{{ r.ma_cd }}"><option value="">Không gọi</option>{% for k in dien %}<option value="{{ k }}"{% if r.dien_goi == k %} selected{% endif %}>{{ k|nhan }}</option>{% endfor %}</select></td></tr>
-    {% else %}<tr><td colspan="5" class="muted">Chưa có công dân đủ điều kiện được Hội đồng thông qua ({{ cn_lk('03.05') }}).</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="5" class="muted">Chưa có công dân đủ điều kiện được Hội đồng thông qua ({{ cn_lk('03.03.05') }}).</td></tr>{% endfor %}
   </table>
   <div class="bulk-bar">
     {% set qd = rows|map(attribute='so_qd_ds_tinh')|select|first %}

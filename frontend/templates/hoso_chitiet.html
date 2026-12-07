@@ -34,8 +34,8 @@
   </details>
   {% endif %}
   <div class="form-actions">
-    {% if has("01.01") %}<a class="btn sec" href="{{ url_for('m01.sua_cong_dan', ma_cd=cd.ma_cd, dot=dossier_dot) }}">Sửa thông tin công dân</a>{% endif %}
-    {% if has("01.03") and cd.tinh_trang == "TRONG_DIEN" %}
+    {% if has("01.01.01") %}<a class="btn sec" href="{{ url_for('m01.sua_cong_dan', ma_cd=cd.ma_cd, dot=dossier_dot) }}">Sửa thông tin công dân</a>{% endif %}
+    {% if has("01.01.03") and cd.tinh_trang == "TRONG_DIEN" %}
     <a class="btn" href="{{ url_for('m01.f0103', ma_cd=cd.ma_cd, dot=dossier_dot if dossier_dot != 'all' else none) }}">Nhập phiếu đăng ký lần đầu</a>
     {% endif %}
   </div>
