@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import uuid
@@ -5,7 +6,7 @@ import uuid
 from openpyxl import Workbook
 
 from backend.bieumau import SCREENING_RESULT
-from backend.nhapnguon import HEALTH_SOURCE, SHEETS
+from backend.nhapnguon import HEALTH_PLEDGE, HEALTH_SOURCE, LEGACY_HEALTH, SHEETS
 from conftest import post
 from test_chungtu import payload, save
 
@@ -21,13 +22,16 @@ def manual(client, citizen, history="Tiền sử cá nhân đã khai"):
                                 "tien_su_bt": history}, follow=False)
 
 
-def xlsx(*ids):
+def xlsx(*ids, legacy=False):
     book = Workbook()
     tab = book.active
     tab.title = "Tu khai suc khoe"
-    tab.append(SHEETS[tab.title])
+    columns = ("so_cccd", *LEGACY_HEALTH) if legacy else SHEETS[tab.title]
+    tab.append(columns)
     for cccd in ids:
-        tab.append((cccd, "Không", "Theo phiếu đã nộp", "2026-12-02", "", ""))
+        row = {"so_cccd": cccd, "tien_su_gd": "Không", "tien_su_bt": "Theo phiếu đã nộp",
+               "ngay_khai": "2026-12-02", "nguoi_khai": "Người khai trên Excel", "tinh": "Tỉnh trên Excel"}
+        tab.append([row.get(column) for column in columns])
     raw = io.BytesIO()
     book.save(raw)
     raw.seek(0)
@@ -45,6 +49,8 @@ def test_health_pipeline_checks_role_round_and_current_self_report(as_user, conn
     cccd = conn.execute("SELECT so_cccd FROM CONGDAN WHERE ma_cd=?", (second,)).fetchone()[0]
     batch = post(clerk, INTAKE, {"dot": DOT, "cach_nhap": "excel", "tep_excel": (xlsx(cccd), "tu-khai.xlsx")})
     assert "Đã tiếp nhận tự khai" in batch.get_data(as_text=True)
+    saved = conn.execute("SELECT ban_chup FROM CT_CHUNGTU WHERE ma_cd=? ORDER BY id DESC LIMIT 1", (second,)).fetchone()
+    assert json.loads(saved["ban_chup"])["tu_khai"]["Tỉnh"] == "Tỉnh trên Excel"
     assert conn.execute("SELECT count(*) FROM CHUNGTU WHERE ma_cn=?", (HEALTH_SOURCE,)).fetchone()[0] == 2
     medical = as_user("N3")
     assert medical.get(INTAKE).status_code == medical.get(CALL).status_code == 403
@@ -71,3 +77,38 @@ def test_health_workbook_is_atomic_for_unknown_cccd(as_user, conn):
                                      "tep_excel": (xlsx(cccd, "000000000001"), "tu-khai.xlsx")})
     assert "chưa tìm thấy hồ sơ công dân" in response.get_data(as_text=True)
     assert conn.execute("SELECT count(*) FROM CHUNGTU WHERE ma_cn=?", (HEALTH_SOURCE,)).fetchone()[0] == 0
+
+
+def test_full_mb07_intake_preserves_photo_and_displays_declaration_to_medical(as_user, conn):
+    citizen = "CD0138"
+    image = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2TkAAAAASUVORK5CYII=")
+    clerk = as_user("N1")
+    form = clerk.get(INTAKE + "?dot=" + DOT).get_data(as_text=True)
+    assert 'name="ho_ten_bo"' in form and 'name="nam_sinh_me"' in form and 'name="anh_4x6"' in form
+    fields = {"dot": DOT, "cach_nhap": "ca_nhan", "khoa_gui": str(uuid.uuid4()), "ma_cd": citizen,
+              "ngay_khai": "2026-12-02", "tien_su_gd": "Không", "tien_su_bt": "Theo giấy đã nộp",
+              "ho_ten_bo": "Bố theo phiếu", "nam_sinh_bo": "1971", "ho_ten_me": "Mẹ theo phiếu",
+              "nam_sinh_me": "1974", "tinh": "Tỉnh theo phiếu", "huyen": "Huyện theo phiếu",
+              "noi_thuong_tru": "Thường trú theo phiếu", "nguoi_khai": "Người ký trên phiếu", "cam_doan": HEALTH_PLEDGE}
+    invalid = post(clerk, INTAKE, {**fields, "nam_sinh_me": "20", "anh_4x6": (io.BytesIO(image), "anh.png")})
+    assert "Năm sinh của mẹ chưa hợp lệ" in invalid.get_data(as_text=True)
+    assert conn.execute("SELECT count(*) FROM CHUNGTU WHERE ma_cn=?", (HEALTH_SOURCE,)).fetchone()[0] == 0
+    assert post(clerk, INTAKE, {**fields, "anh_4x6": (io.BytesIO(image), "anh.png")}, follow=False).status_code == 302
+    entry = conn.execute("SELECT id,ban_chup FROM CT_CHUNGTU WHERE ma_cd=? ORDER BY id DESC LIMIT 1", (citizen,)).fetchone()
+    health = json.loads(entry["ban_chup"])["tu_khai"]
+    assert health["Họ và tên bố"] == "Bố theo phiếu" and health["Nơi đăng ký thường trú"] == "Thường trú theo phiếu"
+    photo_url = f'/suc-khoe/tu-khai/{entry["id"]}/{citizen}/anh'
+    yte = as_user("N3")
+    context = yte.get(f"/chung-tu/doi-chieu/0202?dot={DOT}&ma_cd={citizen}").get_data(as_text=True)
+    assert "Người ký trên phiếu" in context and "Huyện theo phiếu" in context and photo_url in context
+    photo = yte.get(photo_url)
+    assert photo.data == image and photo.content_type == "image/png" and photo.cache_control.no_store
+    assert as_user("N2").get(photo_url).status_code == 403
+
+
+def test_legacy_six_column_health_excel_still_imports(as_user, conn):
+    cccd = conn.execute("SELECT so_cccd FROM CONGDAN WHERE ma_cd='CD0138'").fetchone()[0]
+    clerk = as_user("N1")
+    response = post(clerk, INTAKE, {"dot": DOT, "cach_nhap": "excel",
+                                   "tep_excel": (xlsx(cccd, legacy=True), "tu-khai-cu.xlsx")})
+    assert "Đã tiếp nhận tự khai" in response.get_data(as_text=True)

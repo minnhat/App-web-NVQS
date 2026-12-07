@@ -11,6 +11,7 @@
       <summary>{{ entry.title }}{% if entry.date %} · {{ entry.date }}{% endif %}
         {% if entry.result %}<span class="badge">{{ entry.result }}</span>{% endif %}</summary>
       <div class="profile-entry-body">
+        {% if entry.photo_url %}<p><img src="{{ entry.photo_url }}" alt="Ảnh 4 × 6 cm trên phiếu" width="80" loading="lazy"></p>{% endif %}
         {% for title, rows in entry.groups if rows %}
         {% if title %}<h3>{{ title }}</h3>{% endif %}
         <dl class="profile-fields">{% for label, value in rows %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>

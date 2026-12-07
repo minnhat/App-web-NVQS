@@ -14,7 +14,7 @@ import sqlite3
 from datetime import timedelta
 
 from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, session, url_for
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from backend import core, hoso
 from backend import kiemsoat
@@ -49,13 +49,23 @@ def create_app(config: dict | None = None) -> Flask:
     register_routes(app)
     for name in MODULES:
         app.register_blueprint(importlib.import_module(f"backend.{name}").bp)
+    app.register_error_handler(CSRFError, handle_csrf_error)
     app.register_error_handler(404, lambda e: (render_template("loi.html", ma=404, cn=None,
                                                                thong_bao="Không tìm thấy trang."), 404))
     return app
 
 
 # ---------------------------------------------------------------- phiên đăng nhập
-OPEN_ENDPOINTS = {"dang_nhap", "static"}
+OPEN_ENDPOINTS = {"dang_nhap", "dang_xuat", "static"}
+
+
+def handle_csrf_error(error):
+    if request.endpoint != "dang_xuat":
+        return error.get_response()
+    if not session.get("ma_nd"):
+        return redirect(url_for("dang_nhap"), code=303)
+    flash("Trang đã hết hiệu lực. Vui lòng bấm Đăng xuất lại.", "loi")
+    return redirect(url_for("trang_chu"), code=303)
 
 
 def load_user():
@@ -167,7 +177,7 @@ def register_routes(app: Flask):
             db.execute("UPDATE NHATKY_DANGNHAP SET tg_dangxuat = ? WHERE ma_dangnhap = ?", (core.now_str(), ma_dn))
             db.commit()
         session.clear()
-        return redirect(url_for("dang_nhap"))
+        return redirect(url_for("dang_nhap"), code=303)
 
     @app.route("/doi-mat-khau", methods=["GET", "POST"])
     def doi_mat_khau():

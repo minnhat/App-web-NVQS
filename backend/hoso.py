@@ -284,13 +284,20 @@ def details(db, citizen, role):
     for row in sources:
         code = row["ma_cn"]
         if code in ("0103", nhapnguon.SOURCE_CODE, nhapnguon.HEALTH_SOURCE) and role in ("N1", "N3"):
-            health = json.loads(row["ban_chup"]).get("tu_khai")
+            snapshot = json.loads(row["ban_chup"])
+            health = snapshot.get("tu_khai")
             if health:
                 self_reports += 1
+                groups = [(title, field_rows(health, {label: "Ngày khai" if key == "ngay_khai" else label
+                                                     for key, label in fields.items()}, masked))
+                          for title, fields in nhapnguon.HEALTH_GROUPS.items()]
+                photo_url = None
+                if snapshot.get("anh_4x6"):
+                    photo_url = url_for("m02.anh_tu_khai", ident=row["id"], ma_cd=ma_cd)
                 sections["suc-khoe"]["entries"].append(dict(
                     title="Tự khai sức khỏe đã nộp", date=views.f_ngay(health.get("Ngày khai tự khai")),
                     dot=views.f_ten_dot(row["ma_dot"]), ma_dot=row["ma_dot"],
-                    groups=[("", field_rows(health, {key: key for key in health}, masked))],
+                    groups=groups, photo_url=photo_url,
                     screening_dot=row["ma_dot"] if kiemsoat.has("02.02") else None))
         if code in by_code:
             by_code[code].append(receipt_entry(row, masked))

@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-from conftest import MAT_KHAU, login, logout, post
+from conftest import MAT_KHAU, csrf_token, login, logout, post
 
 QT = ["/quan-tri/tai-khoan", "/quan-tri/phan-quyen", "/quan-tri/nhat-ky-dang-nhap",
       "/quan-tri/nhat-ky-hoat-dong", "/quan-tri/danh-muc", "/quan-tri/sao-luu", "/quan-tri/toan-ven"]
@@ -179,6 +179,31 @@ def test_qhs_tra_cuu_ho_so(as_user):
 
 def test_dang_xuat_bang_get_bi_tu_choi(as_user):
     assert as_user("N1").get("/dang-xuat").status_code == 405
+
+
+def test_gui_lai_dang_xuat_sau_khi_phien_ket_thuc(as_user):
+    client = as_user("N1")
+    data = {"csrf_token": csrf_token(client, "/")}
+    for _ in range(2):
+        response = client.post("/dang-xuat", data=data)
+        assert response.status_code == 303 and response.location == "/dang-nhap"
+        assert client.get(response.location).status_code == 200
+
+
+def test_dang_xuat_tu_trang_cu_can_token_moi(as_user, conn):
+    client = as_user("N1")
+    with client.session_transaction() as current:
+        login_id = current["ma_dangnhap"]
+
+    response = client.post("/dang-xuat", data={"csrf_token": "token-cu"})
+    assert response.status_code == 303 and response.location == "/"
+    home = client.get(response.location)
+    assert "Vui lòng bấm Đăng xuất lại" in home.get_data(as_text=True)
+    assert conn.execute("SELECT tg_dangxuat FROM NHATKY_DANGNHAP WHERE ma_dangnhap=?", (login_id,)).fetchone()[0] is None
+
+    response = client.post("/dang-xuat", data={"csrf_token": csrf_token(client, "/")})
+    assert response.status_code == 303 and response.location == "/dang-nhap"
+    assert conn.execute("SELECT tg_dangxuat FROM NHATKY_DANGNHAP WHERE ma_dangnhap=?", (login_id,)).fetchone()[0]
 
 
 def test_trang_chu_an_canh_bao_va_so_lieu_khi_khong_co_quyen(as_user):

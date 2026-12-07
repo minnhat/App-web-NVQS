@@ -578,12 +578,21 @@
           if (checkboxRows[index]) { checkboxRows[index].hidden = hidden; }
         });
       });
-      function fill() {
+      function fill(changedCitizen) {
         if (select.multiple) { return; }
         var option = select.selectedOptions[0];
         var values = JSON.parse(option && option.dataset.fill || "{}");
+        if (changedCitizen) {
+          var photo = form.querySelector('input[type="file"][data-health-field]');
+          if (photo) { photo.value = ""; }
+        }
         form.querySelectorAll("[data-from-profile]").forEach(function (input) {
-          if (input.value && input.value !== input.dataset.autofilled) { return; }
+          var resetHealth = changedCitizen && input.hasAttribute("data-health-field");
+          if (input.type === "checkbox") {
+            if (resetHealth || !input.checked) { input.checked = values[input.name] === input.value; }
+            return;
+          }
+          if (!resetHealth && input.value && input.value !== input.dataset.autofilled) { return; }
           input.value = values[input.name] || "";
           input.dataset.autofilled = input.value;
         });
@@ -594,7 +603,7 @@
         } else {
           var evidence = form.elements.namedItem("tu_khai_hien_tai");
           if (evidence) { evidence.value = select.selectedOptions[0].dataset.intakeId || ""; }
-          fill();
+          fill(true);
         }
       });
       fill();

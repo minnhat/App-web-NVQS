@@ -141,10 +141,12 @@ def field_groups(code, fields):
             ("Khám lâm sàng", fields[11:-3], False),
         ]
     if code == "0202":
+        confirmation = fields.index("Xác nhận lý lịch của địa phương")
         conclusion = fields.index("Kết luận sơ tuyển")
         return [
             ("Kết luận sơ tuyển", fields[conclusion:], True),
-            ("Thông tin tự khai sức khỏe", fields[:conclusion], False),
+            ("Xác nhận trên phiếu", fields[confirmation:confirmation + 2], True),
+            ("Thông tin tự khai sức khỏe", fields[:confirmation] + fields[confirmation + 2:conclusion], False),
         ]
     return [("Thông tin tiếp nhận", fields, True)]
 
@@ -225,14 +227,20 @@ def save_registration_biography(db, cid, data, biography, declaration_date=""):
     return ident
 
 
-def registration_health(db, dot, cid):
-    fields = {key: request.form.get("sk_" + key, "").strip() for key in nhapnguon.SELF_REPORT}
+def registration_health(db, dot, cid, registration):
+    fields = nhapnguon.health_form_values(request.form, "sk_")
     existing = nhapnguon.latest_self_reports(db, dot).get(cid)
+    photo = nhapnguon.read_health_photo(request.files.get("sk_anh_4x6"))
     if not any(fields.values()) and existing:
+        declared = existing
+    else:
+        profile = nhapnguon.health_profiles(db)[cid]
+        for key, label in (("dan_toc", "Dân tộc"), ("nghe_nghiep", "Nghề nghiệp")):
+            profile[key] = registration[label] or profile[key]
+        declared = nhapnguon.health_snapshot(fields, profile)
+    if declared == existing and not photo:
         return None
-    nhapnguon.validate_row("Phiếu tự khai sức khỏe", 1, fields, ("ngay_khai", "tien_su_gd", "tien_su_bt"))
-    declared = {label: fields[key] for key, label in nhapnguon.SELF_REPORT.items()}
-    return declared if declared != existing else None
+    return {"tu_khai": declared, **({"anh_4x6": photo} if photo else {})}
 
 
 def check_review_criteria(db, dot, cid):
@@ -464,7 +472,7 @@ def receive(code):
                     if displayed_report and displayed_report != str(report["id"]):
                         raise ValueError("Phiếu tự khai vừa thay đổi. Mở lại hồ sơ để đối chiếu trước khi xác nhận.")
                     data["_tu_khai_id"] = report["id"]
-                    for label, value in report["fields"].items():
+                    for label, value in nhapnguon.screening_prefill(report["fields"]).items():
                         if label in data and not data[label]:
                             data[label] = value
             bio = None
@@ -482,7 +490,7 @@ def receive(code):
                     data["Giới tính"] = "Nữ"
                 bio = db.execute("SELECT * FROM LYLICH WHERE ma_cd=?", (ids[0],)).fetchone()
                 if fresh_intake:
-                    declared_health = registration_health(db, dot["ma_dot"], ids[0])
+                    declared_health = registration_health(db, dot["ma_dot"], ids[0], data)
                 if bio and not prev:
                     for field, column in BIOGRAPHY_FIELDS.items():
                         data[field] = data[field] or bio[column] or ""
@@ -534,7 +542,7 @@ def receive(code):
                                (status, cid))
                 snapshot = dict(person)
                 if declared_health is not None:
-                    snapshot["tu_khai"] = declared_health
+                    snapshot.update(declared_health)
                 db.execute("INSERT INTO CT_CHUNGTU VALUES (?,?,?)",(ident,cid,json.dumps(snapshot,ensure_ascii=False)))
                 if code == "0403" and data.get("_lenh_da_doi_chieu"):
                     recorded = handover_source(db, cid)
@@ -652,10 +660,10 @@ def receive(code):
         existing = {row[0] for row in db.execute("SELECT ma_cd FROM PHIEUSUCKHOE WHERE ma_dot=? AND ngay_khai IS NOT NULL",
                                                  (dot["ma_dot"],))}
         people = [person for person in people if person["ma_cd"] in reports or person["ma_cd"] in existing]
-        prefill_fields = set(nhapnguon.SELF_REPORT.values()) & set(fields)
+        prefill_fields = nhapnguon.screening_prefill({}).keys() & set(fields)
         for person in people:
             reported = reports.get(person["ma_cd"], {})
-            person["fill"] = reported.get("fields", {})
+            person["fill"] = nhapnguon.screening_prefill(reported.get("fields", {}))
             person["report_id"] = reported.get("id")
     if code == "0202" and selected_people:
         current_report = nhapnguon.self_report_records(db, dot["ma_dot"]).get(selected_people[0])
@@ -670,8 +678,8 @@ def receive(code):
         called = screening.called_for_exam(db, dot["ma_dot"])
         exam_queue = [person for person in people if person["ma_cd"] in called]
     if code == "0103" and not editing:
-        health_fields = nhapnguon.SELF_REPORT
         health_reports = nhapnguon.latest_self_reports(db, dot["ma_dot"])
+        health_profiles = nhapnguon.health_profiles(db)
         prefill_fields = CITIZEN_FIELDS.keys() | BIOGRAPHY_FIELDS.keys()
         biographies = {row["ma_cd"]: row for row in db.execute("SELECT * FROM LYLICH")}
         for person in people:
@@ -682,8 +690,8 @@ def receive(code):
             if bio:
                 person["fill"].update({field: bio[column] or "" for field, column in BIOGRAPHY_FIELDS.items()})
                 person["fill"]["ngay_khai_ly_lich"] = bio["ngay_khai"]
-            existing = health_reports.get(person["ma_cd"], {})
-            person["fill"].update({"sk_" + key: existing.get(label, "") for key, label in health_fields.items()})
+            cid = person["ma_cd"]
+            person["fill"].update(nhapnguon.health_prefill(health_profiles[cid], health_reports.get(cid, {}), "sk_"))
     source_stats = None
     registered_people = []
     dates = thongke.period() if code in ("0101", "0401") else None
@@ -721,6 +729,8 @@ def receive(code):
                 legacy_summons=legacy_summons,
                 relative_fields=lylich.RELATIVE_FIELDS, relative_rows=relative_rows, declaration_date=declaration_date,
                 registration_health_fields=nhapnguon.SELF_REPORT if code == "0103" and not editing else {},
+                health_groups=nhapnguon.HEALTH_GROUPS, health_identity=nhapnguon.HEALTH_IDENTITY,
+                health_pledge=nhapnguon.HEALTH_PLEDGE,
                 review_url=url_for("chungtu.doi_chieu", code=code, dot=dot["ma_dot"]) if code in REVIEW_SECTIONS and has("QHS") else None,
                 field_label=field_label, personal_field=BAN_THAN_FIELD, personal_guide=BAN_THAN_GUIDE,
                 personal_details=BAN_THAN_DETAILS, effect_fields=EFFECT_FIELDS.get(code, ()),

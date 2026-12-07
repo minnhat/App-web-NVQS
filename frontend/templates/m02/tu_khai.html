@@ -2,6 +2,7 @@
 {% block sub %}Phiếu đã tiếp nhận được chuyển đến Bộ phận y tế để đối chiếu và xác nhận sơ tuyển.{% endblock %}
 {% block content %}
 {% include "_chon_dot.html" %}
+{% from "_phieu_tu_khai.html" import phieu_tu_khai with context %}
 <details class="card dossier-section"{% if request.method == 'POST' %} open{% endif %}>
   <summary>Nhập tự khai sức khỏe</summary>
   <form class="receipt-form" method="post" enctype="multipart/form-data" data-receipt-form>
@@ -9,30 +10,30 @@
     <input type="hidden" name="dot" value="{{ d.ma_dot }}">
     <input type="hidden" name="khoa_gui" value="{{ request.form.get('khoa_gui') or key }}">
     <fieldset class="receipt-section">
-      <legend>Nhập từng người</legend>
+      <legend>Nhập từng người · Phần I. Sơ yếu lý lịch</legend>
       <label data-citizen-filter hidden>Tìm theo mã hoặc tên <input type="search" autocomplete="off"></label>
-      <label>Công dân <select name="ma_cd" data-citizens>
+      <label>Công dân <select name="ma_cd" data-citizens required>
         <option value="">Chọn công dân</option>
-        {% for person in people %}<option value="{{ person.ma_cd }}"{% if request.form.get('ma_cd') == person.ma_cd %} selected{% endif %}>{{ person.ho_ten }} · {{ person.ngay_sinh|ngay }} · {{ person.ma_cd }}</option>{% endfor %}
+        {% for person in people %}<option value="{{ person.ma_cd }}" data-fill="{{ person.fill|tojson|forceescape }}"{% if request.form.get('ma_cd') == person.ma_cd %} selected{% endif %}>{{ person.ho_ten }} · {{ person.ngay_sinh|ngay }} · {{ person.ma_cd }}</option>{% endfor %}
       </select></label>
-      <div class="grid2">
-      {% for field, label in fields.items() %}
-        <label>{{ label }}
-          {% if field == 'ngay_khai' %}<input type="date" name="{{ field }}" max="{{ hom_nay.isoformat() }}" value="{{ request.form.get(field, '') }}">
-          {% else %}<textarea name="{{ field }}" rows="2" maxlength="1000">{{ request.form.get(field, '') }}</textarea>{% endif %}
-        </label>
-      {% endfor %}
-      </div>
-      <button class="btn" name="cach_nhap" value="ca_nhan">Lưu phiếu tự khai</button>
     </fieldset>
-    <details class="receipt-section"{% if request.form.get('cach_nhap') == 'excel' %} open{% endif %}>
-      <summary>Nhập nhiều người từ Excel</summary>
-      <p>Trang tính <strong>Tu khai suc khoe</strong> dùng cùng các cột với bộ hồ sơ Excel. Mỗi CCCD phải có hồ sơ trong hệ thống.</p>
-      <p class="muted">{{ headings|join(', ') }}</p>
-      <label>Tệp Excel <input type="file" name="tep_excel" accept=".xlsx"></label>
-      <button class="btn" name="cach_nhap" value="excel">Lưu danh sách tự khai</button>
-    </details>
+    {{ phieu_tu_khai('', request.form) }}
+    <button class="btn" name="cach_nhap" value="ca_nhan">Lưu phiếu tự khai</button>
   </form>
+  <details class="receipt-section"{% if request.form.get('cach_nhap') == 'excel' %} open{% endif %}>
+    <summary>Nhập nhiều người từ Excel</summary>
+    <form method="post" enctype="multipart/form-data" class="receipt-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="dot" value="{{ d.ma_dot }}">
+      <p>Trang tính <strong>Tu khai suc khoe</strong> dùng cùng các cột với bộ hồ sơ Excel. Mỗi CCCD phải có hồ sơ trong hệ thống.</p>
+      <details>
+        <summary>Cột trong trang tính</summary>
+        <p><code>{{ headings|join(', ') }}</code></p>
+      </details>
+      <label>Tệp Excel <input type="file" name="tep_excel" accept=".xlsx" required></label>
+      <button class="btn" name="cach_nhap" value="excel">Lưu danh sách tự khai</button>
+    </form>
+  </details>
 </details>
 <section class="card">
   <h2>Tự khai đã tiếp nhận</h2>
