@@ -1,14 +1,25 @@
 {% extends "base.html" %}
 {% block sub %}Các danh sách dùng chung khi nhập liệu: thôn, tổ dân phố; chỉ tiêu khám sức khỏe; các trường hợp miễn, tạm hoãn theo luật.{% endblock %}
 {% block content %}
+{% macro actions(loai, ma, title) %}
+  <td><div class="inline">
+    <a class="btn small sec" href="{{ url_for('m06.f0005', loai=loai, sua=ma) }}">Sửa</a>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="loai" value="{{ loai }}"><input type="hidden" name="ma" value="{{ ma }}">
+      <button class="btn small sec" name="hanh_dong" value="xoa" data-hoi="Xóa mục {{ title }} khỏi danh mục?">Xóa</button>
+    </form>
+  </div></td>
+{% endmacro %}
 <section class="card">
   <h2 class="card-title">Danh mục đang dùng</h2>
+  <p class="muted">Có thể xóa mục chưa được sử dụng trong hồ sơ.</p>
   <table data-filter-fields="0:select;1:search;2:search">
-    <thead><tr><th>Nhóm danh mục</th><th>Mã</th><th>Tên hoặc nội dung</th><th>Căn cứ hoặc số hồ sơ</th></tr></thead>
+    <thead><tr><th>Nhóm danh mục</th><th>Mã</th><th>Tên hoặc nội dung</th><th>Căn cứ hoặc số hồ sơ</th><th>Thao tác</th></tr></thead>
     <tbody>
-    {% for t in thon %}<tr data-ma="{{ t.ma_thon }}"><td>Thôn, tổ dân phố</td><td>{{ t.ma_thon }}</td><td>{{ t.ten_thon }}</td><td>{{ t.so_cd }} công dân</td></tr>{% endfor %}
-    {% for t in ctsk %}<tr data-ma="{{ t.ma_ctsk }}"><td>Chỉ tiêu sức khỏe</td><td>{{ t.ma_ctsk }}</td><td>{{ t.ten_ctsk }}</td><td>—</td></tr>{% endfor %}
-    {% for t in th %}<tr data-ma="{{ t.ma_th }}"><td>{{ t.loai_th|nhan }}</td><td>{{ t.ma_th }}</td><td>{{ t.noi_dung }}</td><td>{{ t.can_cu }}</td></tr>{% endfor %}
+    {% for t in thon %}<tr data-ma="{{ t.ma_thon }}"><td>Thôn, tổ dân phố</td><td>{{ t.ma_thon }}</td><td>{{ t.ten_thon }}</td><td>{{ t.so_cd }} công dân</td>{{ actions('thon', t.ma_thon, t.ten_thon) }}</tr>{% endfor %}
+    {% for t in ctsk %}<tr data-ma="{{ t.ma_ctsk }}"><td>Chỉ tiêu sức khỏe</td><td>{{ t.ma_ctsk }}</td><td>{{ t.ten_ctsk }}</td><td>—</td>{{ actions('ctsk', t.ma_ctsk, t.ten_ctsk) }}</tr>{% endfor %}
+    {% for t in th %}<tr data-ma="{{ t.ma_th }}"><td>{{ t.loai_th|nhan }}</td><td>{{ t.ma_th }}</td><td>{{ t.noi_dung }}</td><td>{{ t.can_cu }}</td>{{ actions('th', t.ma_th, t.noi_dung) }}</tr>{% endfor %}
     </tbody>
   </table>
 </section>
@@ -16,14 +27,12 @@
 <div class="grid2">
 <section class="card">
   <h2 class="card-title">{{ ic('home') }} Thôn, tổ dân phố <span class="count-pill">{{ thon|length }}</span></h2>
-  <ul class="list-rows">{% for t in thon %}<li data-ma="{{ t.ma_thon }}"><span>{{ t.ten_thon }}</span><span class="muted">{{ t.so_cd }} công dân</span></li>{% endfor %}</ul>
   <form method="post" class="inline add-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="loai" value="thon"><label class="grow">Thêm thôn <input name="ten_thon" required maxlength="100" placeholder="Tên thôn hoặc tổ dân phố"></label>
     <button class="btn small">Thêm</button></form>
 </section>
 <section class="card">
   <h2 class="card-title">{{ ic('suckhoe') }} Chỉ tiêu khám sức khỏe <span class="count-pill">{{ ctsk|length }}</span></h2>
-  <ul class="list-rows">{% for t in ctsk %}<li data-ma="{{ t.ma_ctsk }}"><span>{{ t.ten_ctsk }}</span></li>{% endfor %}</ul>
   <form method="post" class="inline add-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="loai" value="ctsk"><label class="grow">Thêm chỉ tiêu <input name="ten_ctsk" required maxlength="60" placeholder="Ví dụ: Răng – hàm – mặt"></label>
     <button class="btn small">Thêm</button></form>

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_mau.html" import nut_in %}
+{% block heading %}<div class="page-head no-print"><h1>Soạn lệnh gọi nhập ngũ trình ký</h1></div>{% endblock %}
+{% block content %}
+<div class="no-print">
+  {% include "_chon_dot.html" %}
+  <section class="card">
+    <div class="title-row"><h2>Công dân trong danh sách đã phê duyệt</h2>
+      <a href="{{ url_for('m03.f0305', dot=d.ma_dot) }}">Về kết quả xét duyệt</a>
+    </div>
+    {% if candidates %}
+    <form method="get" class="inline">
+      <input type="hidden" name="dot" value="{{ d.ma_dot }}">
+      <label>Công dân <select name="ma_cd" required>
+      <option value="">Chọn công dân</option>
+      {% for row in candidates %}<option value="{{ row.ma_cd }}"{% if person and row.ma_cd == person.ma_cd %} selected{% endif %}>
+        {{ row.ho_ten }} · {{ row.ngay_sinh|ngay }} · {{ row.ten_thon }}
+      </option>{% endfor %}
+      </select></label>
+      <button class="btn sec">Mở thông tin công dân</button>
+    </form>
+    {% else %}<p class="muted">Đợt này chưa có danh sách đã phê duyệt để soạn lệnh.</p>{% endif %}
+  </section>
+  {% if person %}
+  <form method="post" action="{{ url_for('m03.lenh_trinh_ky', dot=d.ma_dot, ma_cd=person.ma_cd, _anchor='ban-in') }}" class="card receipt-form" id="sua-lenh">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="dot" value="{{ d.ma_dot }}">
+    <input type="hidden" name="ma_cd" value="{{ person.ma_cd }}">
+    <div><h2>{{ person.ho_ten }}</h2>
+      <p>{{ person.ngay_sinh|ngay }} · {{ person.ten_thon }} · Danh sách số {{ person.so_phe_duyet }}</p>
+      {% if has('QHS') %}<a href="{{ url_for('ho_so_chi_tiet', ma_cd=person.ma_cd) }}">Đối chiếu hồ sơ công dân</a>{% endif %}
+    </div>
+    <div class="grid2">
+      {% for name, (label, kind, limit) in fields.items() %}
+      <label{% if kind == 'textarea' %} class="full"{% endif %}>{{ label }}
+        {% if kind == 'textarea' %}
+        <textarea name="{{ name }}" rows="3" maxlength="{{ limit }}"{% if name in required %} required{% endif %}>{{ values.get(name) or '' }}</textarea>
+        {% else %}
+        <input type="{{ kind }}" name="{{ name }}" value="{{ values.get(name) or '' }}"{% if kind == 'text' %} maxlength="{{ limit }}"{% endif %}{% if name in required %} required{% endif %}>
+        {% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><button class="btn">Xem trước lệnh trình ký</button></div>
+  </form>
+  {% endif %}
+  <section id="ban-in"{% if not lg %} hidden{% endif %} class="card">
+    {% if lg %}<h2>Bản trình ký</h2>
+    <p>Kiểm tra mẫu bên dưới. Bấm In để chọn máy in hoặc lưu PDF. Sau khi ký, chuyển văn bản cho Trợ lý Quân lực để lưu.</p>
+    <div class="inline">{{ nut_in("MB09", "In bản trình ký") }}<a class="btn sec" href="#sua-lenh">Sửa thông tin</a></div>{% endif %}
+  </section>
+</div>
+{% if lg %}
+  {% set source = {'co_quan': lg.co_quan, 'chuc_danh': lg.chuc_danh, 'so_van_ban': lg.so_lenh or '……'} %}
+  {% set fields = {'Căn cứ': lg.can_cu} %}
+  {% set cha = lg.cha %}{% set me = lg.me %}
+  {% set trinh_ky = true %}
+  {% include "in/_noi_dung_lenh.html" %}
+{% endif %}
+{% endblock %}

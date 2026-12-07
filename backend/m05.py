@@ -1,6 +1,7 @@
 """M05 – Báo cáo (số liệu cho bước 10): 05.01 MB08, 05.02 MB10. KS04, KS08, KS12."""
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date
 import json
 
@@ -24,7 +25,7 @@ def f0501():
     db = get_db()
     d = chon_dot(db)
     if d is None:
-        flash("Chưa có đợt tuyển quân (K01).", "loi")
+        flash("Chưa có đợt tuyển quân.", "loi")
         return redirect(url_for("trang_chu"))
     bc = bao_cao_mb08(db, d)
     da_xuat = False
@@ -42,21 +43,32 @@ def _dots(db):
 
 
 def bao_cao_mb08(db, d) -> dict:
-    ds, sai = [], []
+    results, sai = {}, []
     for x in db.execute(
-            "SELECT x.*, c.ho_ten, c.ngay_sinh, c.trinh_do_vh, t.ten_thon, p.phan_loai_sk, p.ma_phieu, "
+            "SELECT x.*, c.ho_ten, c.ngay_sinh, c.trinh_do_vh, t.ten_thon,c.ma_thon,p.phan_loai_sk,p.ma_phieu, "
             "p.ma_kiem_tra psk_ma, "
             "EXISTS (SELECT 1 FROM DONTINHNGUYEN n WHERE n.ma_cd=x.ma_cd AND n.ma_dot=x.ma_dot) tinh_nguyen "
             "FROM XETDUYET x JOIN CONGDAN c ON c.ma_cd=x.ma_cd JOIN THON t ON t.ma_thon=c.ma_thon "
-            "LEFT JOIN PHIEUSUCKHOE p ON p.ma_cd=x.ma_cd AND p.ma_dot=x.ma_dot WHERE x.ma_dot=? AND x.du_dieu_kien=1 "
+            "LEFT JOIN PHIEUSUCKHOE p ON p.ma_cd=x.ma_cd AND p.ma_dot=x.ma_dot WHERE x.ma_dot=? AND x.du_dieu_kien IS NOT NULL "
             "AND x.tt_xet_duyet IN ('HD_THONG_QUA','TINH_PD') ORDER BY p.phan_loai_sk, c.ho_ten", (d["ma_dot"],)):
-        (ds if _dung_ma(db, x) else sai).append(x)
+        if _dung_ma(db, x):
+            results[x["ma_cd"]] = dict(x)
+        elif x["du_dieu_kien"]:
+            sai.append(x)
     da_kham = db.execute("SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND phan_loai_sk IS NOT NULL",
                          (d["ma_dot"],)).fetchone()[0]
-    for row in db.execute("SELECT v.noi_dung,c.ma_cd,c.ban_chup FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_cn='0305' AND v.ma_dot=? AND NOT EXISTS (SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id) ORDER BY v.ngay_van_ban,v.id",(d["ma_dot"],)):
-        ds = [r for r in ds if r["ma_cd"] != row["ma_cd"]]
-        if json.loads(row["noi_dung"])["Kết quả đã xác nhận"] == "Đủ điều kiện":
-            ds.append({**json.loads(row["ban_chup"]), "phan_loai_sk":"", "dien_goi":"", "tinh_nguyen":False})
+    for row in db.execute(
+        "SELECT v.id,v.so_van_ban,v.ngay_van_ban,v.noi_dung,c.ma_cd,c.ban_chup,p.ma_thon "
+        "FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) JOIN CONGDAN p USING(ma_cd) "
+        "WHERE v.ma_cn='0305' AND v.ma_dot=? AND NOT EXISTS (SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id) "
+        "ORDER BY v.ngay_van_ban,v.id", (d["ma_dot"],),
+    ):
+        verdict = json.loads(row["noi_dung"]).get("Kết quả đã xác nhận")
+        if verdict in ("Đủ điều kiện", "Không đủ điều kiện"):
+            results[row["ma_cd"]] = {**json.loads(row["ban_chup"]), "ma_thon": row["ma_thon"],
+                                     "ngay_xet": row["ngay_van_ban"], "du_dieu_kien": verdict == "Đủ điều kiện",
+                                     "so_bien_ban": row["so_van_ban"], "receipt_id": row["id"],
+                                     "phan_loai_sk": "", "dien_goi": "", "tinh_nguyen": False}
     health = {}
     volunteers = set()
     for r in db.execute("SELECT v.ma_cn,v.noi_dung,c.ma_cd FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_dot=? AND v.ma_cn IN ('0204','0301') AND NOT EXISTS(SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id) ORDER BY ngay_van_ban,v.id",(d["ma_dot"],)):
@@ -66,16 +78,51 @@ def bao_cao_mb08(db, d) -> dict:
         elif data["Mẫu đơn"]=="MB06":
             volunteers.add(r["ma_cd"])
     da_kham += len(set(health)-{r[0] for r in db.execute("SELECT ma_cd FROM PHIEUSUCKHOE WHERE ma_dot=? AND phan_loai_sk IS NOT NULL",(d["ma_dot"],))})
-    ds = [{**dict(x),"phan_loai_sk":health.get(x["ma_cd"],x["phan_loai_sk"]),"tinh_nguyen":x["tinh_nguyen"] or x["ma_cd"] in volunteers} for x in ds]
+    ds = [{**x,"phan_loai_sk":health.get(x["ma_cd"],x["phan_loai_sk"]),"tinh_nguyen":x["tinh_nguyen"] or x["ma_cd"] in volunteers}
+          for x in results.values() if x["du_dieu_kien"]]
     return {"ds": ds, "sai_ma": [x["ma_xd"] for x in sai], "sai_ten": [x["ho_ten"] for x in sai], "da_kham": da_kham,
-            "tinh_nguyen": sum(1 for x in ds if x["tinh_nguyen"])}
+            "tinh_nguyen": sum(1 for x in ds if x["tinh_nguyen"]), "ket_qua": list(results.values())}
 
 
 def _dung_ma(db, x) -> bool:
     """KS08, KS12: cả kết quả xét duyệt lẫn kết quả khám (phân loại sức khỏe in ra) phải đúng mã kiểm tra."""
-    if not core.xd_dung_ma(db, x) or x["ma_phieu"] is None:
+    if not core.xd_dung_ma(db, x):
         return False
-    return core.psk_dung_ma(db, {"ma_phieu": x["ma_phieu"], "ma_kiem_tra": x["psk_ma"]})
+    return not x["du_dieu_kien"] or (x["ma_phieu"] is not None
+            and core.psk_dung_ma(db, {"ma_phieu": x["ma_phieu"], "ma_kiem_tra": x["psk_ma"]}))
+
+
+def review_list(db, dot):
+    results = bao_cao_mb08(db, dot)["ket_qua"]
+    filters = {key: request.args.get(key, "").strip() for key in ("thon", "ket_qua", "tu_ngay", "den_ngay")}
+    start = core.parse_date(filters["tu_ngay"])
+    end = core.parse_date(filters["den_ngay"])
+    invalid = (bool(filters["tu_ngay"] and not start or filters["den_ngay"] and not end)
+               or bool(start and end and start > end))
+    filtered = []
+    if not invalid:
+        for row in results:
+            day = core.parse_date(row["ngay_xet"])
+            if filters["thon"] and row["ma_thon"] != filters["thon"]:
+                continue
+            if filters["ket_qua"] in ("0", "1") and int(row["du_dieu_kien"]) != int(filters["ket_qua"]):
+                continue
+            if (start and (not day or day < start)) or (end and (not day or day > end)):
+                continue
+            filtered.append(row)
+    filtered.sort(key=lambda row: (row["ngay_xet"] or "", row["ma_cd"]), reverse=True)
+    waiting = db.execute(
+        "SELECT p.ma_cd,p.ho_ten,t.ten_thon FROM CONGDAN p JOIN THON t USING(ma_thon) WHERE p.ma_cd IN ("
+        "SELECT ma_cd FROM PHIEUSUCKHOE WHERE ma_dot=? AND da_chot=1 AND phan_loai_sk IS NOT NULL "
+        "UNION SELECT c.ma_cd FROM CT_CHUNGTU c JOIN CHUNGTU v USING(id) WHERE v.ma_dot=? AND v.ma_cn='0204' "
+        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newest WHERE newest.truoc_id=v.id)) ORDER BY p.ho_ten",
+        (dot["ma_dot"], dot["ma_dot"]),
+    ).fetchall()
+    completed = {row["ma_cd"] for row in results}
+    return dict(rows=filtered, filters=filters, invalid=invalid,
+                waiting=[row for row in waiting if row["ma_cd"] not in completed],
+                villages=db.execute("SELECT * FROM THON ORDER BY ten_thon").fetchall(),
+                total=len(results), eligible=sum(bool(row["du_dieu_kien"]) for row in results))
 
 
 # ---------------------------------------------------------------- 05.02 MB10
@@ -117,15 +164,17 @@ def _ky_bao_cao(mac_dinh: bool = False) -> dict | None:
     return {"tu_nam":tu_nam,"den_nam":den_nam,"loai": loai, "nam": nam, "quy": quy, "cuoi_ky": date(nam, thang, NGAY_CUOI_THANG[thang])}
 
 
-def bao_cao_mb10(db, cuoi_ky: date, tu_nam=None, den_nam=None) -> dict:
+def bao_cao_mb10(db, cuoi_ky: date, tu_nam=None, den_nam=None, ma_cd=None) -> dict:
     """Tính theo lệnh gọi đã giao nhận (LENHGOI.kq_giao_nhan = DA_GIAO) và ngày giao nhận, không theo tình trạng
     hiện tại của công dân, để báo cáo kỳ cũ in lại vẫn cho cùng kết quả. Lệnh bị trả về (TRA_VE) không tính."""
     events = []
     thieu_ngay = []
+    params = (ma_cd,) if ma_cd else ()
     for row in db.execute(
         "SELECT c.ma_cd,c.ho_ten,c.ngay_sinh,t.ten_thon,l.so_lenh,l.ngay_giao_nhan,"
         "COALESCE(l.don_vi_nhan,c.don_vi_nhap_ngu) don_vi_nhap_ngu FROM LENHGOI l "
-        "JOIN CONGDAN c USING(ma_cd) JOIN THON t USING(ma_thon) WHERE l.kq_giao_nhan='DA_GIAO'"):
+        "JOIN CONGDAN c USING(ma_cd) JOIN THON t USING(ma_thon) WHERE l.kq_giao_nhan='DA_GIAO'" +
+        (" AND c.ma_cd=?" if ma_cd else ""), params):
         when = core.parse_date(row["ngay_giao_nhan"])
         if when is None:
             thieu_ngay.append(row["so_lenh"])
@@ -133,21 +182,31 @@ def bao_cao_mb10(db, cuoi_ky: date, tu_nam=None, den_nam=None) -> dict:
             events.append((when,0,dict(row),"Đã giao nhận",row["don_vi_nhap_ngu"],None))
     for row in db.execute(
         "SELECT v.id,v.noi_dung,c.ban_chup FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) "
-        "WHERE v.ma_cn='0403' AND NOT EXISTS(SELECT 1 FROM CHUNGTU next WHERE next.truoc_id=v.id)"):
+        "WHERE v.ma_cn='0403' AND NOT EXISTS(SELECT 1 FROM CHUNGTU next WHERE next.truoc_id=v.id)" +
+        (" AND c.ma_cd=?" if ma_cd else ""), params):
         data = json.loads(row["noi_dung"])
         when = date.fromisoformat(data["Ngày sự kiện"])
         if when <= cuoi_ky:
             events.append((when,row["id"],json.loads(row["ban_chup"]),data["Tình trạng xác nhận"],data["Đơn vị nhận"],data.get("Dự kiến xuất ngũ theo văn bản")))
-    serving = {}
+    serving, completed = {}, {}
     for when, _, person, state, unit, forecast in sorted(events,key=lambda item:(item[0],item[1])):
         cid = person["ma_cd"]
+        if state == "Đã thông báo":
+            continue
         if state in ("Xuất ngũ","Trả về"):
-            serving.pop(cid,None)
+            before = serving.pop(cid, None)
+            if before:
+                completed[cid] = {**before, "trang_thai": state, "ngay_ket_thuc": when}
             continue
         before = serving.get(cid,{})
         start = when if state=="Đã giao nhận" else before.get("ngay_nhap_ngu")
         serving[cid] = {**person,"ngay_nhap_ngu":start,"nam_nhap_ngu":start.year if start else "Chưa rõ",
                         "don_vi_nhap_ngu":unit or before.get("don_vi_nhap_ngu"),"trang_thai":state,"du_kien":forecast or before.get("du_kien")}
+    follow_up = (serving.get(ma_cd) or completed.get(ma_cd)) if ma_cd else None
+    if follow_up and not follow_up["du_kien"] and follow_up["ngay_nhap_ngu"] and not follow_up.get("ngay_ket_thuc"):
+        start = follow_up["ngay_nhap_ngu"]
+        year = start.year + 2
+        follow_up["moc_tham_chieu"] = date(year, start.month, min(start.day, monthrange(year, start.month)[1]))
     if tu_nam or den_nam:
         serving = {cid:r for cid,r in serving.items() if isinstance(r["nam_nhap_ngu"],int) and (tu_nam or 1900)<=r["nam_nhap_ngu"]<=(den_nam or 2100)}
     totals = {}
@@ -155,4 +214,4 @@ def bao_cao_mb10(db, cuoi_ky: date, tu_nam=None, den_nam=None) -> dict:
         year = person["nam_nhap_ngu"]
         totals[year] = totals.get(year,0)+1
     return {"ds":list(serving.values()),"tong_hop":[{"nam":y,"so":n,"du_kien":sorted({r["du_kien"] for r in serving.values() if r["nam_nhap_ngu"]==y and r["du_kien"]})} for y,n in sorted(totals.items(),key=lambda item:str(item[0]))],
-            "thieu_ngay":thieu_ngay}
+            "thieu_ngay":thieu_ngay, "theo_doi":follow_up}

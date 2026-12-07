@@ -60,11 +60,15 @@ def test_import_and_transfer_between_roles(as_user, conn):
     assert conn.execute("SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_cd=?", (cid,)).fetchone()[0] == 0
     assert n1.get("/suc-khoe/0202").status_code == 403
     assert n1.get("/xet-duyet/0305").status_code == 403
+    profile = n1.get("/ho-so/" + cid).get_data(as_text=True)
+    assert "Lý lịch trong bộ hồ sơ Excel" in profile and "Thân nhân thử" in profile
+    assert "Tự khai riêng trên tệp thử" in profile and "Tải bộ hồ sơ Excel đã nộp" in profile
 
     n3 = as_user("N3")
     assert n3.get(detail + "/tep").status_code == 403
     assert n3.get("/ket-qua-nhan").status_code == 403
-    assert "Tự khai riêng trên tệp thử" in n3.get("/ho-so/" + cid).get_data(as_text=True)
+    profile = n3.get("/ho-so/" + cid).get_data(as_text=True)
+    assert "Tự khai riêng trên tệp thử" in profile and "Thân nhân thử" not in profile
     save(n3, "0202", cid, **{"Kết luận sơ tuyển": "Đủ theo tổ sơ tuyển", "Tiền sử bản thân": ""})
     stored = conn.execute("SELECT noi_dung FROM CHUNGTU WHERE ma_cn='0202'").fetchone()[0]
     assert json.loads(stored)["Tiền sử bản thân"] == "Tự khai riêng trên tệp thử"

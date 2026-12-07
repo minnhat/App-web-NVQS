@@ -1,61 +1,110 @@
 {% extends "base.html" %}
-{% block heading %}<div class="page-head"><nav class="crumbs" aria-label="Vị trí"><a href="{{ url_for('ho_so') }}">Tra cứu hồ sơ</a><span aria-hidden="true">›</span><span>{{ cd.ho_ten }}</span></nav><div class="title-row"><h1>{{ cd.ho_ten }}</h1><span class="badge {{ 'err' if cd.tinh_trang == 'RA_KHOI_DS' else 'warn' if cd.tinh_trang in ('TRONG_DIEN', 'TAM_HOAN', 'MIEN') else 'ok' }}">{{ cd.tinh_trang|tt }}</span></div><p class="sub">Hồ sơ công dân – chỉ xem, không sửa</p></div>{% endblock %}
-{% block content %}
 {% from "_thongke.html" import cards %}
-{% set health_records = receipts|selectattr('code','in',('0202','0204','0205'))|list %}
-{% set order_records = receipts|selectattr('code','in',('0402','0404'))|list %}
-{% set review_records = receipts|selectattr('code','in',('0302','0303','0305'))|list %}
-{% set health_total = psk|length + health_records|length %}
-{% if yte %}
-  {{ cards([("Bản ghi sức khỏe", health_total), ("Tự khai đã nộp", initial_reports|length)]) }}
-{% else %}
-  {% set application_records = receipts|selectattr('code','equalto','0301')|list %}
-  {{ cards([("Đơn đã nhận", applications|length + application_records|length),
-            ("Bản ghi sức khỏe", health_total), ("Bản ghi xét duyệt", xd|length + review_records|length),
-            ("Lệnh gọi", lenh|length + order_records|length)]) }}
+{% macro field_table(rows) %}
+<dl class="profile-fields">
+  {% for label, value in rows %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+</dl>
+{% endmacro %}
+{% block title %}{{ cd.ho_ten }} – Hồ sơ công dân{% endblock %}
+{% block heading %}
+<div class="page-head">
+  <nav class="crumbs" aria-label="Vị trí"><a href="{{ url_for('ho_so', dot=dossier_dot) }}">Tra cứu hồ sơ</a><span aria-hidden="true">›</span><span>{{ cd.ho_ten }}</span></nav>
+  <div class="title-row">
+    <h1>{{ cd.ho_ten }}</h1>
+    <span class="badge {{ 'err' if cd.tinh_trang == 'RA_KHOI_DS' else 'warn' if cd.tinh_trang in ('TRONG_DIEN', 'TAM_HOAN', 'MIEN') else 'ok' }}">{{ cd.tinh_trang|tt }}</span>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{{ cards(counts) }}
+<section class="card profile-person" aria-labelledby="thong-tin-cong-dan">
+  <h2 class="card-title" id="thong-tin-cong-dan">Thông tin công dân</h2>
+  {{ field_table(person) }}
+  {% if status_source and status_source.description %}
+  <details class="receipt-extra">
+    <summary>Ai cập nhật tình trạng hồ sơ?</summary>
+    <p>{{ status_source.description }}</p>
+    {% if status_source.record %}
+    {% set proof = status_source.record %}
+    <p>Người ghi nhận: {{ proof.ten_nd }}{% if proof.nguoi_ky %} · Người ký: {{ proof.nguoi_ky }}{% endif %}
+      {% if proof.number %} · Số văn bản: {{ proof.number }}{% endif %}{% if proof.day %} · {{ proof.day|ngay }}{% endif %}</p>
+    {% elif user.ma_nhom in ('N1','N2') %}
+    <p class="muted">Hồ sơ hiện chưa có nguồn liên kết để hiển thị đích danh người cập nhật tình trạng này.</p>
+    {% endif %}
+  </details>
+  {% endif %}
+  <div class="form-actions">
+    {% if has("01.01") %}<a class="btn sec" href="{{ url_for('m01.sua_cong_dan', ma_cd=cd.ma_cd, dot=dossier_dot) }}">Sửa thông tin công dân</a>{% endif %}
+    {% if has("01.03") and cd.tinh_trang == "TRONG_DIEN" %}
+    <a class="btn" href="{{ url_for('m01.f0103', ma_cd=cd.ma_cd, dot=dossier_dot if dossier_dot != 'all' else none) }}">Nhập phiếu đăng ký lần đầu</a>
+    {% endif %}
+  </div>
+</section>
+{% if serving %}
+<section class="card" aria-labelledby="theo-doi-tai-ngu">
+  <h2 id="theo-doi-tai-ngu">Theo dõi tại ngũ</h2>
+  {{ field_table([('Trạng thái theo biên bản', serving.trang_thai),
+                  ('Đơn vị tiếp nhận', serving.don_vi_nhap_ngu or 'Chưa ghi'),
+                  ('Ngày nhập ngũ', serving.ngay_nhap_ngu|ngay or 'Chưa ghi'),
+                  ('Ngày dự kiến xuất ngũ theo văn bản', serving.du_kien|ngay or 'Chưa ghi')]) }}
+  {% if serving.ngay_ket_thuc %}<p>Ngày xác nhận kết thúc {{ serving.ngay_ket_thuc|ngay }}</p>
+  {% elif serving.moc_tham_chieu %}<p class="muted">Mốc tham chiếu 24 tháng {{ serving.moc_tham_chieu|ngay }}. Ngày xuất ngũ lấy theo xác nhận của cấp có thẩm quyền.</p>{% endif %}
+  <a href="{{ url_for('m05.f0502') }}">Mở báo cáo tại ngũ</a>
+</section>
 {% endif %}
-{% if has("01.03") and cd.tinh_trang == "TRONG_DIEN" %}
-<p><a class="btn" href="{{ url_for('m01.f0103',ma_cd=cd.ma_cd) }}">Nhập phiếu đăng ký lần đầu</a></p>
-{% endif %}
-<div class="card"><div class="grid2 facts">
-  <div><b>Ngày sinh:</b> {{ cd.ngay_sinh|ngay }}</div><div><b>Số CCCD:</b> {{ cd.so_cccd }}</div>
-  <div><b>Thôn:</b> {{ cd.ten_thon }}</div><div><b>Thường trú:</b> {{ cd.noi_thuong_tru }}</div>
-  <div><b>Trình độ VH:</b> {{ cd.trinh_do_vh or '' }}</div><div><b>Nghề nghiệp:</b> {{ cd.nghe_nghiep or '' }}</div>
-  <div><b>Tình trạng:</b> {{ cd.tinh_trang|tt }}</div>
-  <div><b>Nhập ngũ:</b> {{ cd.nam_nhap_ngu or '' }} {{ cd.don_vi_nhap_ngu or '' }}</div>
-</div></div>
-{% if initial_reports %}
-<details class="card"><summary>Tự khai sức khỏe đã nộp</summary>
-  {% for dot, values in initial_reports %}
-    <h3>{{ dot|ten_dot }} · {{ values['Ngày khai tự khai']|ngay }}</h3>
-    <p>Tiền sử gia đình: {{ values['Tiền sử gia đình'] }}</p>
-    <p>Tiền sử bản thân: {{ values['Tiền sử bản thân'] }}</p>
-    {% if has('02.02') %}<a href="{{ url_for('m02.f0202',dot=dot,ma_cd=cd.ma_cd) }}">Ghi sơ tuyển cho công dân này</a>{% endif %}
+
+{% for section in sections %}
+<details class="card dossier-section profile-section" id="{{ section.key }}"{% if loop.first %} open{% endif %}>
+  <summary><span class="profile-section-summary">
+    <span>{{ section.title }} <span class="count-pill">{{ section.entries|length }}</span></span>
+    {% if section.edit_url %}<a class="btn small sec" href="{{ section.edit_url }}">{{ 'Sửa lý lịch' if section.has_biography else 'Thêm lý lịch' }}</a>{% endif %}
+  </span></summary>
+  {% for entry in section.entries %}
+  <details class="profile-entry"{% if loop.first %} open{% endif %}>
+    <summary>
+      <strong>{{ entry.title }}{% if entry.number %} · {{ entry.number }}{% endif %}</strong>
+      <span class="profile-record-date">
+        {% if entry.dot %}Đợt {{ entry.dot }}{% endif %}
+        {% if entry.dot and entry.date %} · {% endif %}{{ entry.date or '' }}
+        {% if entry.version and entry.version > 1 %} · Phiên bản {{ entry.version }}{% endif %}
+        {% if entry.superseded %} · Bản trước{% endif %}
+        {% if entry.original_import %} · Bản nộp ban đầu{% endif %}
+      </span>
+      {% if entry.result %}<span class="badge">{{ entry.result }}</span>{% endif %}
+      {% if entry.receipt_id %}<a class="btn small sec" href="{{ url_for('chungtu.detail', ident=entry.receipt_id) }}">Mở chứng từ</a>{% endif %}
+      {% if entry.preview_url %}<a class="btn small sec" href="{{ entry.preview_url }}">Xem trước giấy triệu tập</a>{% endif %}
+    </summary>
+    <div class="profile-entry-body">
+      {% for title, rows in entry.groups if rows %}
+        {% if title %}<h3>{{ title }}</h3>{% endif %}
+        {{ field_table(rows) }}
+      {% endfor %}
+      {% if entry.relatives %}
+      <h3>II. Tình hình kinh tế, chính trị của từng thân nhân qua các thời kỳ</h3>
+      <table {% if entry.relatives|length > 4 %}data-filter-fields="1:search;2:select;3:search"{% else %}data-no-filter{% endif %}>
+        <thead><tr><th scope="col">STT</th><th scope="col">Họ và tên</th><th scope="col">Quan hệ</th><th scope="col">Năm sinh</th><th scope="col">Nghề nghiệp</th><th scope="col">Tình hình kinh tế, chính trị qua các thời kỳ</th></tr></thead>
+        <tbody>{% for row in entry.relatives %}<tr>{% for value in row %}<td>{{ value or '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+      {% endif %}
+      {% if entry.scores %}
+      <h3>Điểm khám theo chỉ tiêu</h3>
+      <table data-filter-fields="0:search;1:select;3:search">
+        <thead><tr><th scope="col">Chỉ tiêu</th><th scope="col">Điểm</th><th scope="col">Lý do</th><th scope="col">Người khám</th></tr></thead>
+        <tbody>{% for row in entry.scores %}<tr>{% for value in row %}<td>{{ value or '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+      {% endif %}
+      {% if entry.import_id or entry.screening_dot or entry.certificate %}
+      <p class="profile-links">
+        {% if entry.import_id %}<a href="{{ url_for('m01.tep_bo_ho_so', ident=entry.import_id) }}">Tải bộ hồ sơ Excel đã nộp</a>{% endif %}
+        {% if entry.screening_dot %}<a href="{{ url_for('m02.f0202', dot=entry.screening_dot, ma_cd=cd.ma_cd) }}">Ghi sơ tuyển cho công dân này</a>{% endif %}
+        {% if entry.certificate %}<a href="{{ url_for('printing.mb04', ma_cd=cd.ma_cd) }}">Mở giấy chứng nhận</a>{% endif %}
+      </p>
+      {% endif %}
+    </div>
+  </details>
+  {% else %}
+  <p class="muted">Chưa có bản ghi.</p>
   {% endfor %}
 </details>
-{% endif %}
-{% if receipts %}<details class="card dossier-section"><summary>Văn bản đã tiếp nhận · {{ receipts|length }}</summary>
-{% for v in receipts %}<p>{{ v.title }} · {% if v.open %}<a href="{{ url_for('chungtu.detail',ident=v.id) }}">{{ v.so_van_ban }}</a>{% else %}{{ v.so_van_ban }}{% endif %} · {{ v.result }}</p>{% endfor %}</details>{% endif %}
-{% if not yte %}{% if applications %}<details class="card dossier-section"><summary>Đơn đã nhận trước khi nâng cấp · {{ applications|length }}</summary><table><tr><th>Mẫu và số đơn</th><th>Ngày</th><th>Kính gửi</th><th>Nội dung</th><th>Thông tin kèm theo</th></tr>{% for a in applications %}<tr><td>{{ a.mau }} · {{ a.ma_don }}</td><td>{{ a.ngay_don|ngay }}</td><td>{{ a.kinh_gui }}</td><td>{{ a.nd }}</td><td>{{ a.kem or "" }}</td></tr>{% endfor %}</table></details>{% endif %}{% if ll %}<details class="card dossier-section"><summary>Lý lịch nghĩa vụ quân sự</summary><p>Khai {{ ll.ngay_khai|ngay }} · KL chính trị: {{ ll.kl_chinh_tri|nhan or 'chưa có' }}
-  {% if ll.nhan_xet_xa %}<br>Mục IV: {{ ll.nhan_xet_xa }} ({{ ll.nguoi_nhan_xet }}, {{ ll.ngay_nhan_xet|ngay }}){% endif %}</p></details>{% endif %}
-<details class="card dossier-section"><summary>Giấy triệu tập · {{ giay|length }}</summary>
-{% if giay %}
-<table data-filter-fields="0:search;1:select;2:select;3:date"><tr><th>Số</th><th>Loại</th><th>Đợt</th><th>Ngày ký</th><th>Có mặt</th></tr>
-{% for x in giay %}<tr><td>{{ x.so_giay }}</td><td>{{ x.loai_giay|nhan }}</td><td>{{ x.ma_dot|ten_dot }}</td><td>{{ x.ngay_ky|ngay }}</td><td>{{ x.thoi_gian_co_mat }}</td></tr>{% else %}<tr class="table-empty"><td colspan="9">Không có.</td></tr>{% endfor %}</table>{% else %}<p class="muted">Chưa có bản ghi.</p>{% endif %}</details>
-{% endif %}<details class="card dossier-section"><summary>Phiếu sức khỏe · {{ psk|length }}</summary>
-{% if psk %}
-<table data-filter-fields="0:select;1:select;2:select;4:select"><tr><th>Đợt</th><th>Sơ tuyển</th><th>Phân loại</th><th>Đã chốt</th><th>Phúc tra</th></tr>
-{% for x in psk %}<tr data-ma="{{ x.ma_phieu }}"><td>{{ x.ma_dot|ten_dot }}</td><td>{{ x.kl_so_tuyen|nhan }}</td><td>{{ x.phan_loai_sk or '' }}</td><td>{{ 'Có' if x.da_chot else '' }}</td><td>{{ x.kq_phuc_tra|nhan }}</td></tr>{% else %}<tr class="table-empty"><td colspan="9">Không có.</td></tr>{% endfor %}</table>{% else %}<p class="muted">Chưa có bản ghi.</p>{% endif %}</details>
-{% if not yte %}<details class="card dossier-section"><summary>Xét duyệt · {{ xd|length }}</summary>
-{% if xd %}
-<table data-filter-fields="0:select;1:search;2:select;4:select"><tr><th>Đợt</th><th>Tạm hoãn/miễn</th><th>Đủ ĐK</th><th>Lý do không đủ</th><th>Diện gọi</th></tr>
-{% for x in xd %}<tr data-ma="{{ x.ma_xd }}"><td>{{ x.ma_dot|ten_dot }}</td><td>{{ x.de_nghi_hd|nhan }} {{ x.tt_tam_hoan|nhan }}</td><td>{{ {1: 'Đủ', 0: 'Không'}.get(x.du_dieu_kien, '') }}</td><td>{{ x.ly_do_khong_du or '' }}</td><td>{{ x.dien_goi|nhan }}</td></tr>{% else %}<tr class="table-empty"><td colspan="9">Không có.</td></tr>{% endfor %}</table>{% else %}<p class="muted">Chưa có bản ghi.</p>{% endif %}</details>
-<details class="card dossier-section"><summary>Lệnh gọi nhập ngũ · {{ lenh|length }}</summary>
-{% if lenh %}
-<table data-filter-fields="0:search;1:select;2:search;3:select"><tr><th>Số lệnh</th><th>Đợt</th><th>Thay lệnh</th><th>Kết quả giao nhận</th></tr>
-{% for x in lenh %}<tr><td>{{ x.so_lenh }}</td><td>{{ x.ma_dot|ten_dot }}</td><td>{{ x.so_lenh_thay or '' }}</td><td>{{ x.kq_giao_nhan|nhan }}</td></tr>{% else %}<tr class="table-empty"><td colspan="9">Không có.</td></tr>{% endfor %}</table>{% else %}<p class="muted">Chưa có bản ghi.</p>{% endif %}</details>
-<details class="card dossier-section"><summary>Biến động · {{ bd|length }}</summary>
-{% if bd %}
-<table data-filter-fields="0:select;1:date;2:search"><tr><th>Loại</th><th>Ngày</th><th>Nơi đi/đến</th><th>Nội dung</th></tr>
-{% for x in bd %}<tr><td>{{ x.loai_bd|nhan }}</td><td>{{ x.ngay_bd|ngay }}</td><td>{{ x.noi_di_den or '' }}</td><td>{{ x.noi_dung or '' }}</td></tr>{% else %}<tr class="table-empty"><td colspan="9">Không có.</td></tr>{% endfor %}</table>{% else %}<p class="muted">Chưa có bản ghi.</p>{% endif %}</details>
-{% endif %}{% endblock %}
+{% endfor %}
+{% endblock %}

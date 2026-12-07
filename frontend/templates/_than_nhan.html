@@ -1,0 +1,31 @@
+{% macro row(relative, fields) %}
+<tr{% if not relative.stt %} data-new-relative{% endif %}>
+  {% for key, (label, limit) in fields.items() %}
+  <td>
+    {% if loop.first %}<input type="hidden" name="than_nhan_stt" value="{{ relative.stt or '' }}">{% endif %}
+    {% if key == 'tinh_hinh_kt_ct' %}
+    <textarea aria-label="{{ label }}" name="than_nhan_{{ key }}" maxlength="{{ limit }}" rows="2">{{ relative[key] or '' }}</textarea>
+    {% else %}
+    <input aria-label="{{ label }}" name="than_nhan_{{ key }}" maxlength="{{ limit }}" value="{{ relative[key] or '' }}"
+           {% if key == 'nam_sinh_tn' %}inputmode="numeric" pattern="[0-9]{4}"{% endif %}
+           {% if relative.stt and key in ('ho_ten_tn','quan_he') %}required{% endif %}>
+    {% endif %}
+  </td>
+  {% endfor %}
+  <td>{% if not relative.stt %}<button class="btn small sec" type="button" data-remove-relative hidden>Xóa dòng mới</button>{% endif %}</td>
+</tr>
+{% endmacro %}
+<fieldset class="receipt-section" data-relative-editor>
+  <legend>II. Tình hình kinh tế, chính trị của thân nhân</legend>
+  <input type="hidden" name="than_nhan_batch" value="1">
+  <div class="relative-editor">
+  <table data-no-filter>
+    <thead><tr>{% for label, limit in relative_fields.values() %}<th scope="col">{{ label }}</th>{% endfor %}<th scope="col">Thao tác</th></tr></thead>
+    <tbody>
+      {% for relative in relative_rows %}{{ row(relative, relative_fields) }}{% else %}{{ row({}, relative_fields) }}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <template>{{ row({}, relative_fields) }}</template>
+  <button type="button" class="btn small sec" data-add-relative hidden>Thêm thân nhân</button>
+</fieldset>

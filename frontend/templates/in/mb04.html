@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 {% from "_mau.html" import nut_in %}
 {% block heading %}<div class="no-print">{{ super() }}</div>{% endblock %}
-{% block sub %}In giấy chứng nhận đăng ký nghĩa vụ quân sự (MB04, Hình 1.7) số {{ gcn.so_gcn }}{% endblock %}
+{% block sub %}Giấy chứng nhận đăng ký nghĩa vụ quân sự số {{ gcn.so_gcn }}{% endblock %}
 {% block content %}
-{{ nut_in("MB04") }}
+<div class="card inline no-print document-actions">
+  {% if correction %}<a class="btn sec" href="{{ correction }}">Sửa trước khi in</a>{% endif %}
+  {{ nut_in("MB04", "In giấy chứng nhận") }}
+  {% if has('QHS') %}<a href="{{ url_for('ho_so_chi_tiet', ma_cd=gcn.ma_cd) }}">Hồ sơ công dân</a>{% endif %}
+</div>
 <div class="print-page the-gcn-wrap">
   <div class="the-gcn">
     <div class="hd">

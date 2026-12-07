@@ -1,15 +1,21 @@
-{% from "_thongke.html" import filters, cards, time_chart with context %}
-<section class="card operational-dashboard" aria-labelledby="dashboard-title">
+{% from "_thongke.html" import filters, cards, time_chart, ring_chart with context %}
+<section class="card operational-dashboard home-dashboard" aria-labelledby="dashboard-title">
   <h2 id="dashboard-title">{{ dashboard.title }}</h2>
   {{ filters(period) }}
   {{ cards(dashboard.cards) }}
+  {% if dashboard.rings %}
+  <div class="ring-charts">
+    {% for item in dashboard.rings %}{{ ring_chart(item) }}{% endfor %}
+  </div>
+  {% if dashboard.by_quarter and period.start[:4] != period.end[:4] %}<p class="muted">Cộng số liệu cùng quý của các năm trong khoảng đã chọn.</p>{% endif %}
+  {% endif %}
   {{ time_chart(dashboard.chart, "Biểu đồ theo thời gian") }}
   {% if dashboard.accounts %}
   <details class="dashboard-details" open>
     <summary>Tài khoản theo nhóm</summary>
     <table data-filter-title="Lọc số liệu tài khoản" data-filter-fields="0:select;1:select;2:select">
       <thead><tr><th scope="col">Vai trò</th><th scope="col">Hoạt động</th><th scope="col">Đã khóa</th></tr></thead>
-      <tbody>{% for role in dashboard.accounts %}<tr><th scope="row">{{ role.ma_nhom }} · {{ role.ten_nhom }}</th><td>{{ role.active }}</td><td>{{ role.locked }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for role in dashboard.accounts %}<tr><th scope="row">{{ role.ten_nhom }}</th><td>{{ role.active }}</td><td>{{ role.locked }}</td></tr>{% endfor %}</tbody>
     </table>
   </details>
   {% endif %}

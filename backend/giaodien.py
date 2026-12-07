@@ -1,7 +1,6 @@
 """Thành phần giao diện dùng chung: chủ đề màu, biểu tượng theo phân hệ, thẻ công dân, liên kết tên chức năng.
 
-Mã chức năng BFD (ví dụ "01.03") không hiển thị cho người dùng (quyết định ngày 05/12/2026); chỉ còn trong
-<title> và thuộc tính data-ma để đối chiếu với báo cáo. Chữ có mã (thông báo, ghi chú) được đổi thành tên chức năng.
+Mã chức năng BFD dùng trong xử lý nội bộ. Chữ có mã trong thông báo và ghi chú được đổi thành tên chức năng.
 """
 from __future__ import annotations
 

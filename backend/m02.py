@@ -2,16 +2,19 @@
 from __future__ import annotations
 from datetime import timedelta
 import json
-from flask import Blueprint, flash, redirect, url_for
+import sqlite3
+import uuid
+from flask import Blueprint, abort, flash, redirect, request, url_for
 from backend.chungtu import receive
-from backend import core
+from backend import core, nhapnguon, screening
 from backend.kiemsoat import chon_dot, get_db, need, page
+from backend.printing import MUC_DICH, _cha_me
 bp = Blueprint("m02", __name__, url_prefix="/suc-khoe")
 SO_NGAY_CONG_KHAI = 20  # khoản 6 Điều 40: công khai kết quả phân loại sức khỏe
 
 
 def _khong_co_dot():
-    flash("Chưa có đợt tuyển quân (K01). Quản trị thêm đợt trước khi thực hiện bước 2, 3.", "loi")
+    flash("Chưa có đợt tuyển quân. Đề nghị quản trị viên thêm đợt trước khi ghi kết quả sức khỏe.", "loi")
     return redirect(url_for("trang_chu"))
 
 
@@ -22,13 +25,66 @@ def _dots(db):
 @bp.route("/0201", methods=["GET", "POST"])
 @need("02.01")
 def f0201():
-    return receive("0201")
+    # Đường đính chính và dữ liệu giấy triệu tập từ phiên bản trước.
+    if any(request.values.get(key) for key in ("sua", "giay_goc", "truoc_id", "so_van_ban")):
+        return receive("0201")
+    db = get_db()
+    dot = chon_dot(db)
+    if not dot:
+        return _khong_co_dot()
+    if request.method == "POST":
+        try:
+            excel = request.form.get("cach_nhap") == "excel"
+            upload = request.files.get("tep_excel") if excel else None
+            if excel and not upload:
+                raise ValueError("Chọn tệp tự khai sức khỏe.")
+            created = nhapnguon.save_health_reports(db, dot["ma_dot"], upload, request.form.get("ma_cd"), request.form)
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            db.rollback()
+            flash(str(exc) if isinstance(exc, ValueError) else "Chưa lưu phiếu tự khai. Kiểm tra dữ liệu trước khi gửi lại.", "loi")
+        else:
+            flash("Đã tiếp nhận tự khai. Bộ phận y tế có thể mở để sơ tuyển." if created else "Dữ liệu đã được tiếp nhận.", "ok")
+            return redirect(url_for("m02.f0201", dot=dot["ma_dot"]))
+    reports = nhapnguon.self_report_records(db, dot["ma_dot"])
+    statuses = screening.screening_status(db, dot["ma_dot"], reports)
+    old_papers = db.execute(
+        "SELECT v.id,v.so_van_ban,v.ngay_van_ban FROM CHUNGTU v WHERE v.ma_cn='0201' AND v.ma_dot=? "
+        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) ORDER BY v.id DESC",
+        (dot["ma_dot"],),
+    ).fetchall()
+    return page("m02/tu_khai.html", d=dot, dots=_dots(db), reports=reports.values(), statuses=statuses,
+                result_labels=screening.RESULT_LABELS, fields=nhapnguon.SELF_REPORT,
+                headings=nhapnguon.SHEETS["Tu khai suc khoe"], key=uuid.uuid4(), old_papers=old_papers,
+                people=db.execute("SELECT ma_cd,ho_ten,ngay_sinh FROM CONGDAN ORDER BY ho_ten,ma_cd").fetchall())
 
 
 @bp.route("/0202", methods=["GET", "POST"])
 @need("02.02")
 def f0202():
     return receive("0202")
+
+
+@bp.get("/0202/<int:ident>/trinh-ky")
+@need("02.02")
+def giay_kham_trinh_ky(ident):
+    db = get_db()
+    dot = chon_dot(db)
+    if not dot:
+        abort(404)
+    candidate = next((row for row in screening.eligible_for_exam(db, dot["ma_dot"]).values()
+                      if row.get("receipt_id") == ident), None)
+    if not candidate or not candidate.get("exam_time") or not candidate.get("exam_place"):
+        abort(404)
+    person = db.execute(
+        "SELECT c.*,t.ten_thon FROM CONGDAN c JOIN THON t USING(ma_thon) WHERE ma_cd=?",
+        (candidate["ma_cd"],),
+    ).fetchone()
+    document = {**dict(person), "so_giay": "…………", "nam_tuyen_quan": dot["nam_tuyen_quan"],
+                "dia_diem": candidate["exam_place"], "nguoi_ky": ""}
+    source = {"co_quan": "Ủy ban nhân dân " + core.TEN_XA, "chuc_danh": "Chủ tịch"}
+    return page("in/mb02.html", gt=document, source=source, prepared=True, fields={},
+                muc_dich=MUC_DICH["KHAM_SK"], tg=core.parse_datetime(candidate["exam_time"]),
+                giay_to=[], ngay_ky=None, **_cha_me(db, person["ma_cd"]))
 
 
 @bp.route("/0203", methods=["GET", "POST"])

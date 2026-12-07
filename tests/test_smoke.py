@@ -52,7 +52,8 @@ def test_get_moi_route_theo_quyen(app, as_user, nhom):
         r = c.get(_url(app, cn))
         if _duoc(nhom, cn):
             assert r.status_code == 200, (nhom, cn.ma, r.status_code)
-            assert f"{cn.ma}." in r.get_data(as_text=True), (nhom, cn.ma)   # trang ghi mã chức năng BFD
+            current = rf'data-ma="{re.escape(cn.ma)}"\s+aria-current="page"'
+            assert re.search(current, r.get_data(as_text=True)), (nhom, cn.ma)
         else:
             assert r.status_code == 403, (nhom, cn.ma, r.status_code)
 

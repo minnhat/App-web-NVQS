@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block heading %}
+<div class="page-head"><h1>{{ 'Thêm' if new else 'Sửa' }} {{ 'thông tin thân nhân' if relative_mode else 'lý lịch nghĩa vụ quân sự' }}</h1><p>{{ person.ho_ten }}</p></div>
+{% endblock %}
+{% block content %}
+<form class="card receipt-form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if add_relative %}<input type="hidden" name="them_than_nhan" value="1">
+  {% elif relative_mode %}<input type="hidden" name="than_nhan" value="{{ number }}">{% endif %}
+  <div class="grid2">
+    {% for name, (label, limit) in fields.items() if name != 'qua_trinh_ban_than' and name != 'tinh_hinh_kt_ct' %}
+    <label>{{ label }}
+      <input name="{{ name }}" type="{{ 'date' if name.startswith('ngay_') else 'number' if name == 'nam_sinh_tn' else 'text' }}"
+             value="{{ data.get(name) or '' }}" maxlength="{{ limit }}"
+             {% if name in ('ngay_khai','dan_toc','ho_ten_tn','quan_he') %}required{% endif %}>
+    </label>
+    {% endfor %}
+  </div>
+  {% if not relative_mode %}{% include "_than_nhan.html" %}{% endif %}
+  {% set long_field = 'tinh_hinh_kt_ct' if relative_mode else 'qua_trinh_ban_than' %}
+  <label>{{ fields[long_field][0] }}
+    {% if not relative_mode %}<span class="hint" id="personal-guidance">{{ personal_guide }} {{ personal_details }}</span>{% endif %}
+    <textarea name="{{ long_field }}" rows="5" maxlength="{{ fields[long_field][1] }}"
+              {% if not relative_mode %}aria-describedby="personal-guidance"{% endif %}>{{ data.get(long_field) or '' }}</textarea>
+  </label>
+  <div class="form-actions"><button class="btn">{{ 'Thêm' if new else 'Cập nhật' }}</button>
+    <a class="btn sec" href="{{ url_for('ho_so_chi_tiet', ma_cd=person.ma_cd, _anchor='ly-lich') }}">Hủy</a></div>
+</form>
+{% endblock %}

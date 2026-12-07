@@ -4,6 +4,7 @@ import io
 import json
 import re
 import sqlite3
+import uuid
 from datetime import date, datetime
 from zipfile import BadZipFile, ZipFile
 
@@ -15,6 +16,7 @@ from backend import core
 from backend.kiemsoat import chon_dot, get_db, log, page
 
 SOURCE_CODE = "NHAP_NGUON"
+HEALTH_SOURCE = "TU_KHAI_SK"
 MAX_ROWS = 500
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 CITIZEN = ("so_cccd", "ho_ten", "ngay_sinh", "gioi_tinh", "quoc_tich", "que_quan", "noi_thuong_tru",
@@ -43,7 +45,9 @@ def cell_value(cell):
     return str(value).strip() if value is not None else ""
 
 
-def read_workbook(raw):
+def read_workbook(raw, sheets=None):
+    bundle = sheets is None
+    sheets = SHEETS if bundle else sheets
     # Giới hạn cả kích thước giải nén vì trình duyệt có thể gửi tệp nén rất nhỏ.
     try:
         with ZipFile(io.BytesIO(raw)) as archive:
@@ -54,7 +58,7 @@ def read_workbook(raw):
         raise ValueError("Chọn tệp .xlsx hợp lệ theo phần hướng dẫn ở màn hình nhập.") from exc
     tables = {}
     try:
-        for title, headers in SHEETS.items():
+        for title, headers in sheets.items():
             if title not in book.sheetnames:
                 raise ValueError(f"Thiếu trang tính {title}.")
             sheet = book[title]
@@ -78,8 +82,10 @@ def read_workbook(raw):
                 entries[cccd] = (number, values)
     finally:
         book.close()
-    ids = set(tables["Ho so"])
-    if not ids or any(set(entries) != ids for entries in tables.values()):
+    ids = set(next(iter(tables.values())))
+    if not ids and not bundle:
+        raise ValueError("Trang tự khai sức khỏe cần ít nhất một dòng công dân.")
+    if bundle and (not ids or any(set(entries) != ids for entries in tables.values())):
         raise ValueError("Ba trang tính phải có cùng danh sách CCCD, mỗi người một dòng trên mỗi trang.")
     return tables
 
@@ -179,14 +185,64 @@ def save_workbook(db, dot, upload):
     return ident, True
 
 
-def latest_self_reports(db, dot):
+def self_report_records(db, dot):
     reports = {}
     for row in db.execute(
-        "SELECT c.ma_cd,c.ban_chup FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) "
-        "WHERE v.ma_cn=? AND v.ma_dot=? ORDER BY v.id", (SOURCE_CODE, dot),
+        "SELECT c.ma_cd,c.ban_chup,p.ho_ten,t.ten_thon,n.ten_nd,v.id,v.ngay_nhan "
+        "FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) JOIN CONGDAN p USING(ma_cd) "
+        "JOIN THON t USING(ma_thon) JOIN NGUOIDUNG n USING(ma_nd) "
+        "WHERE v.ma_cn IN (?,?,'0103') AND v.ma_dot=? "
+        "AND json_type(c.ban_chup,'$.tu_khai')='object' ORDER BY v.id", (SOURCE_CODE, HEALTH_SOURCE, dot),
     ):
-        reports[row["ma_cd"]] = json.loads(row["ban_chup"])["tu_khai"]
+        reports[row["ma_cd"]] = {**dict(row), "fields": json.loads(row["ban_chup"])["tu_khai"]}
     return reports
+
+
+def latest_self_reports(db, dot):
+    return {cid: row["fields"] for cid, row in self_report_records(db, dot).items()}
+
+
+def save_health_reports(db, dot, upload, citizen_id, form):
+    raw, filename = None, None
+    title = "Tu khai suc khoe"
+    if upload:
+        if not upload.filename.lower().endswith(".xlsx"):
+            raise ValueError("Chọn tệp Excel .xlsx.")
+        raw, filename = upload.read(), upload.filename
+        rows = read_workbook(raw, {title: SHEETS[title]})[title]
+        key = "tu-khai:" + dot + ":" + hashlib.sha256(raw).hexdigest()
+    else:
+        values = {field: form.get(field, "").strip() for field in SELF_REPORT}
+        try:
+            token = uuid.UUID(form.get("khoa_gui", ""))
+        except ValueError as exc:
+            raise ValueError("Mở lại màn tiếp nhận phiếu tự khai rồi lưu lại.") from exc
+        key = f"tu-khai:{dot}:{token}"
+        rows = {citizen_id: (1, values)}
+    db.execute("BEGIN IMMEDIATE")
+    if db.execute("SELECT 1 FROM CHUNGTU WHERE khoa_gui=?", (key,)).fetchone():
+        db.rollback()
+        return False
+    people = {}
+    for identity, (number, data) in rows.items():
+        validate_row(title, number, data, ("ngay_khai", "tien_su_gd", "tien_su_bt"))
+        column = "so_cccd" if upload else "ma_cd"
+        citizen = db.execute(f"SELECT ma_cd FROM CONGDAN WHERE {column}=?", (identity,)).fetchone()
+        if not citizen:
+            raise ValueError(f"Dòng {number}: chưa tìm thấy hồ sơ công dân. Hãy tiếp nhận hồ sơ đăng ký trước.")
+        people[citizen["ma_cd"]] = {"tu_khai": {label: data[field] for field, label in SELF_REPORT.items()}}
+    now = core.now_str()
+    ident = db.execute(
+        "INSERT INTO CHUNGTU(ma_cn,so_van_ban,ngay_van_ban,ngay_nhan,co_quan,chuc_danh,nguoi_ky,ma_dot,"
+        "phien_ban,khoa_gui,noi_dung,ten_tep,tep,ma_nd,tg_ghi) VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,?)",
+        (HEALTH_SOURCE, "Phiếu tự khai sức khỏe", now[:10], now[:10], "Hồ sơ do công dân nộp", "Người khai",
+         "Theo từng phiếu", dot, key, "{}", filename, raw, g.user["ma_nd"], now),
+    ).lastrowid
+    db.executemany("INSERT INTO CT_CHUNGTU VALUES (?,?,?)",
+                   [(ident, cid, json.dumps(data, ensure_ascii=False)) for cid, data in people.items()])
+    log("Tiếp nhận", "CHUNGTU", {"id": ident, "ma_dot": dot, "so_cong_dan": len(people)})
+    db.commit()
+    return True
 
 
 def screen():

@@ -52,6 +52,16 @@
       <div><dt>Mật khẩu</dt><dd>{% if u.ngaydoimk %}Đổi lần cuối {{ u.ngaydoimk|ngay }}{% else %}Đang dùng mật khẩu tạm{% endif %}</dd></div>
       {% if u.tg_khoa %}<div><dt>Tạm khóa</dt><dd>Nhập sai mật khẩu {{ u.solansai }} lần, từ {{ u.tg_khoa|ngay_gio }}</dd></div>{% endif %}
     </dl>
+    <details class="add-panel">
+      <summary>Sửa thông tin</summary>
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ma_nd" value="{{ u.ma_nd }}">
+        <label>Họ và tên <input name="ten_nd" value="{{ u.ten_nd }}" required maxlength="50"></label>
+        <label>Chức vụ <input name="chucvu" value="{{ u.chucvu }}" required maxlength="50"></label>
+        <label>Số điện thoại <input name="sdt" value="{{ u.sdt }}" required maxlength="15" inputmode="tel" pattern="[0-9]{9,15}"></label>
+        <div><button class="btn small" name="hanh_dong" value="sua">Cập nhật</button></div>
+      </form>
+    </details>
     <form method="post" class="uc-actions">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ma_nd" value="{{ u.ma_nd }}">
       {% if u.tinhtrang == 'Hoạt động' and not u.tg_khoa %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block heading %}<div class="page-head"><h1>{{ 'Sửa thông tin công dân' if person else 'Thêm hồ sơ công dân' }}</h1>{% if person %}<p>{{ person.ho_ten }}</p>{% endif %}</div>{% endblock %}
+{% block content %}
+<form class="card receipt-form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if origin %}<input type="hidden" name="ve" value="{{ origin }}">{% endif %}
+  {% if d %}<input type="hidden" name="dot" value="{{ d.ma_dot }}"><p>Đợt tuyển quân {{ d.nam_tuyen_quan }}</p>{% endif %}
+  <div class="grid2">
+    {% for name, (label, limit) in fields.items() %}
+    <label>{{ label }} <input name="{{ name }}" type="{{ 'date' if name.startswith('ngay_') else 'text' }}"
+      maxlength="{{ limit }}" value="{{ data.get(name) or '' }}"{% if name in required %} required{% endif %}></label>
+    {% endfor %}
+    <label>Giới tính <select name="gioi_tinh" required>
+      <option value="Nam"{% if data.gioi_tinh == 'Nam' %} selected{% endif %}>Nam</option>
+      <option value="Nu"{% if data.gioi_tinh == 'Nu' %} selected{% endif %}>Nữ</option>
+    </select></label>
+    <label>Thôn, tổ dân phố <select name="ma_thon" required><option value="">Chọn thôn, tổ dân phố</option>{% for village in villages %}
+      <option value="{{ village.ma_thon }}"{% if data.ma_thon == village.ma_thon %} selected{% endif %}>{{ village.ten_thon }}</option>
+    {% endfor %}</select></label>
+  </div>
+  <div class="form-actions"><button class="btn">{{ 'Cập nhật' if person else 'Lưu và tiếp tục đăng ký' if from_registration else 'Thêm' }}</button>
+    <a class="btn sec" href="{{ back }}">Hủy</a></div>
+</form>
+{% endblock %}

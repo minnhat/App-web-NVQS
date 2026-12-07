@@ -16,6 +16,8 @@ python -m venv .venv
 
 Lệnh seed tạo mới `data/nvqs.db` và từ chối ghi đè tệp đã có. Với bộ dữ liệu riêng, đặt `$env:NVQS_DB` thành đường dẫn tuyệt đối tới DB trước khi chạy. Giữ khóa tương ứng ở `instance/secret.key` hoặc dùng cùng giá trị `NVQS_SECRET` như lần khởi tạo.
 
+Bạn có thể đặt `$env:NVQS_TEN_XA` thành tên đơn vị đầy đủ (gồm xã hoặc phường) trước khi chạy. Báo cáo do hệ thống lập để trống phần tên địa phương nếu chưa có cấu hình này.
+
 ## Mở lại hằng ngày
 
 Từ `Web_NVQS` chạy hai lệnh dưới đây. Máy đã có DB và khóa sẽ nâng cấp cấu trúc khi ứng dụng kết nối. Khi chuyển máy, đóng Flask rồi chép cả DB, khóa và các bản sao lưu cùng nhau.
@@ -26,6 +28,12 @@ Set-Location .\App-web-NVQS
 ```
 
 Mở http://127.0.0.1:5000. Tài khoản giả lập theo thứ tự N1–N4 là `troly`, `hoidong`, `yte`, `quantri`, dùng mật khẩu `Demo@2026`. Bấm Ctrl+C tại PowerShell để dừng. Giao diện, biểu tượng và phông hệ thống đều dùng tài nguyên cục bộ.
+
+## Nguồn giao diện
+
+- Ảnh đăng nhập `frontend/static/images/tien-tan-binh-2024.jpg` do Báo Quân đội nhân dân ghi nhận, đăng trong bài về ngày giao nhận quân 25/2/2024. Ảnh được căn khung bằng CSS. [Bài đăng trên Báo Điện tử Chính phủ](https://baochinhphu.vn/hom-nay-thanh-nien-30-dia-phuong-len-duong-nhap-ngu-102240225163543231.htm)
+- Phù hiệu nền xanh hình khiên `frontend/static/images/phu-hieu-quan-doi.svg` của Thongth4992 và LeenoDT, dùng nguyên bản SVG theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Nguồn trên Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sleeve_Insignia_of_People%27s_Army_of_Vietnam_%282020s%29_Vector_Version.svg)
+- CSS menu áp dụng mẫu đường phân cách và đánh dấu mục hiện hành từ USWDS Side navigation. Màu, khoảng cách và chữ được chỉnh trong stylesheet của NVQS. [Mã nguồn USWDS](https://github.com/uswds/uswds/tree/develop/packages/usa-sidenav) · [Giấy phép CC0](https://github.com/uswds/uswds/blob/develop/LICENSE.md)
 
 ## Kiểm thử
 

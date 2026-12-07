@@ -7,6 +7,6 @@
 </div>
 {% endmacro %}
 
-{% macro nut_in(ma='') %}
-<div class="print-tools no-print"><button class="btn" type="button" data-print{% if ma %} data-mau="{{ ma }}"{% endif %}>In{% if ma %} {{ ma }}{% endif %}</button></div>
+{% macro nut_in(ma, ten) %}
+<div class="print-tools no-print"><button class="btn" type="button" data-print data-mau="{{ ma }}">{{ ten }}</button></div>
 {% endmacro %}

@@ -21,13 +21,6 @@ MUC_DICH = {
     "SO_TUYEN": "Sơ tuyển sức khỏe nghĩa vụ quân sự",
     "KHAM_SK": "Khám sức khỏe nghĩa vụ quân sự",
 }
-GIAY_TO = {
-    "DANG_KY": ["Giấy triệu tập đăng ký nghĩa vụ quân sự", "01 bản sao giấy khai sinh; 01 bản sao Căn cước công dân",
-                "Khai đầy đủ nội dung vào Phiếu đăng ký (lý lịch) theo mẫu"],
-    "SO_TUYEN": ["Giấy triệu tập sơ tuyển sức khỏe", "Căn cước công dân",
-                 "Giấy tờ liên quan đến tiền sử bệnh tật (nếu có)"],
-    "KHAM_SK": ["Giấy triệu tập khám sức khỏe", "Căn cước công dân", "Giấy chứng nhận đăng ký nghĩa vụ quân sự"],
-}
 # Quan hệ nhập tự do ở 01.03 ("Cha đẻ", "Bố", "Mẹ đẻ"…): so theo từ đầu tiên đã chuẩn hóa NFC
 CHA, ME = ("cha", "bố", "ba"), ("mẹ", "má")
 
@@ -76,8 +69,15 @@ def mb02(so_giay: str):
     chan = _quyen(CN_GIAY[gt["loai_giay"]])
     if chan:
         return chan
+    from backend.chungtu import linked_summons
+
+    linked = linked_summons(db, g.cn.ma.replace(".", ""), so_giay)
+    if linked:
+        return redirect(url_for("chungtu.detail", ident=linked["id"]))
     return page("in/mb02.html", ten_xa=core.TEN_XA,
-               gt=gt, ngay_ky=core.parse_date(gt["ngay_ky"]), muc_dich=MUC_DICH[gt["loai_giay"]], giay_to=GIAY_TO[gt["loai_giay"]],
+               gt=gt, ngay_ky=core.parse_date(gt["ngay_ky"]), muc_dich=MUC_DICH[gt["loai_giay"]], giay_to=[],
+               draft=True, edit_url=url_for(g.cn.endpoint, dot=gt["ma_dot"], giay_goc=so_giay),
+               fields={},
                tg=core.parse_datetime(gt["thoi_gian_co_mat"]), **_cha_me(db, gt["ma_cd"]))
 
 
@@ -91,8 +91,15 @@ def mb04(ma_cd: str):
                      "JOIN CONGDAN c ON c.ma_cd=n.ma_cd WHERE n.ma_cd=?", (ma_cd,)).fetchone()
     if gcn is None:
         abort(404)
+    source = db.execute(
+        "SELECT v.id,v.ma_dot,v.co_quan,json_extract(v.noi_dung,'$.Cơ quan cấp') AS issuer "
+        "FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_cn='0103' AND c.ma_cd=? "
+        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) ORDER BY v.id DESC LIMIT 1",
+        (ma_cd,),
+    ).fetchone()
+    correction = url_for("m01.f0103", dot=source["ma_dot"], sua=source["id"], in_gcn=1) if source else None
     return _in("in/mb04.html", "GIAYCHUNGNHAN", {"mau": "MB04", "so_gcn": gcn["so_gcn"], "ma_cd": ma_cd},
-               source=db.execute("SELECT v.co_quan,json_extract(v.noi_dung,'$.Cơ quan cấp') AS issuer FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE ma_cn='0103' AND ma_cd=? ORDER BY id DESC LIMIT 1",(ma_cd,)).fetchone(), gcn=gcn, ngay_cap=core.parse_date(gcn["ngay_cap"]))
+               source=source, correction=correction, gcn=gcn, ngay_cap=core.parse_date(gcn["ngay_cap"]))
 
 
 @bp.route("/mb09/<so_lenh>")

@@ -436,10 +436,108 @@
     });
   }
 
+  function khoiTaoThanNhan() {
+    document.querySelectorAll("[data-relative-editor]").forEach(function (editor) {
+      var add = editor.querySelector("[data-add-relative]");
+      var table = editor.querySelector("tbody");
+      var template = editor.querySelector("template");
+      add.hidden = false;
+      editor.querySelectorAll("[data-remove-relative]").forEach(function (button) { button.hidden = false; });
+      add.addEventListener("click", function () {
+        var row = template.content.firstElementChild.cloneNode(true);
+        row.querySelector("[data-remove-relative]").hidden = false;
+        table.append(row);
+        row.querySelector("input:not([type=hidden])").focus();
+      });
+      table.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-remove-relative]");
+        if (button) {
+          button.closest("[data-new-relative]").remove();
+          add.focus();
+        }
+      });
+    });
+  }
+
+  function khoiTaoDoiChieu() {
+    document.querySelectorAll("[data-review-url]").forEach(function (panel) {
+      var form = panel.closest("form");
+      var citizen = form.querySelector("[name=ma_cd]");
+      var content = panel.querySelector("[data-review-content]");
+      var pending;
+      if (!citizen) { return; }
+      async function loadProfile() {
+        if (pending) { pending.abort(); }
+        if (!citizen.value) {
+          content.textContent = "Chọn công dân để xem thông tin đã lưu.";
+          return;
+        }
+        var controller = new AbortController();
+        pending = controller;
+        var url = new URL(panel.dataset.reviewUrl, window.location.href);
+        url.searchParams.set("ma_cd", citizen.value);
+        panel.open = true;
+        content.textContent = "Đang tải hồ sơ…";
+        try {
+          var response = await fetch(url, {signal: controller.signal});
+          if (!response.ok || response.redirected) { throw new Error(); }
+          var html = await response.text();
+          if (!controller.signal.aborted) { content.innerHTML = html; }
+        } catch (error) {
+          if (!controller.signal.aborted) { content.textContent = "Chưa tải được hồ sơ. Chọn lại công dân để thử lại."; }
+        }
+      }
+      citizen.addEventListener("change", loadProfile);
+      if (citizen.value) { loadProfile(); }
+    });
+  }
+
+  function khoiTaoDongHoSo() {
+    var table = document.querySelector("[data-roster]");
+    var toolbar = document.querySelector("[data-roster-actions]");
+    if (!table || !toolbar) { return; }
+    var open = toolbar.querySelector("[data-roster-open]");
+    var edit = toolbar.querySelector("[data-roster-edit]");
+    var remove = toolbar.querySelector("[data-roster-remove]");
+    var message = toolbar.querySelector("[data-roster-selection]");
+    var selected;
+    toolbar.hidden = false;
+    function choose(row) {
+      if (selected) {
+        selected.classList.remove("roster-selected");
+        selected.querySelector(".roster-stt").removeAttribute("aria-current");
+      }
+      selected = row;
+      row.classList.add("roster-selected");
+      row.querySelector(".roster-stt").setAttribute("aria-current", "true");
+      open.disabled = false;
+      if (edit) { edit.disabled = !row.dataset.edit; }
+      if (remove) {
+        remove.hidden = !row.dataset.remove;
+        if (row.dataset.remove) { remove.action = row.dataset.remove; }
+      }
+      message.textContent = row.dataset.name;
+    }
+    table.addEventListener("click", function (event) {
+      var row = event.target.closest("[data-roster-row]");
+      if (!row || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+      event.preventDefault();
+      choose(row);
+    });
+    open.addEventListener("click", function () { window.location.assign(selected.dataset.open); });
+    if (edit) { edit.addEventListener("click", function () { window.location.assign(selected.dataset.edit); }); }
+    Array.from(table.querySelectorAll("[data-roster-row]")).some(function (row) {
+      if (row.dataset.rosterRow !== table.dataset.selected) { return false; }
+      choose(row);
+      return true;
+    });
+  }
+
   function khoiTaoChonHoSo() {
     document.querySelectorAll("[data-receipt-form]").forEach(function (form) {
       var select = form.querySelector("[data-citizens]");
       var label = form.querySelector("[data-citizen-filter]");
+      if (!select || !label) { return; }
       var search = label.querySelector("input");
       label.hidden = false;
       var choices = Array.from(select.options);
@@ -490,7 +588,15 @@
           input.dataset.autofilled = input.value;
         });
       }
-      select.addEventListener("change", fill);
+      select.addEventListener("change", function () {
+        if (select.dataset.newPersonUrl && select.value === "them_moi") {
+          window.location.assign(select.dataset.newPersonUrl);
+        } else {
+          var evidence = form.elements.namedItem("tu_khai_hien_tai");
+          if (evidence) { evidence.value = select.selectedOptions[0].dataset.intakeId || ""; }
+          fill();
+        }
+      });
       fill();
     });
   }
@@ -506,6 +612,9 @@
     khoiTaoThongBao();
     khoiTaoMatKhau();
     khoiTaoIn();
+    khoiTaoThanNhan();
     khoiTaoChonHoSo();
+    khoiTaoDoiChieu();
+    khoiTaoDongHoSo();
   });
 })();

@@ -4,14 +4,15 @@
 {% block content %}
 <div class="no-print">
 {% include "_chon_dot.html" %}
+{% if has("03.05") %}<p class="inline"><a href="{{ url_for('m03.f0305', dot=d.ma_dot) }}">Về danh sách đã xét duyệt</a><a href="{{ url_for('m03.lenh_trinh_ky', dot=d.ma_dot) }}">Soạn lệnh trình ký</a></p>{% endif %}
 {% if bc.sai_ma %}<div class="msg loi" data-ks="KS08 KS12" data-ma="{{ bc.sai_ma|join(' ') }}">{{ bc.sai_ten|length }} kết quả xét duyệt hoặc khám sức khỏe bị sửa ngoài quy trình (sai mã kiểm tra), không đưa vào báo cáo: {{ bc.sai_ten|join(', ') }}.</div>{% endif %}
 <form method="post" class="card inline">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dot" value="{{ d.ma_dot }}">
   <label>Số báo cáo <input name="so_bc" maxlength="20" value="{{ so_bc }}" size="10"></label>
-  <button class="btn">Xuất báo cáo</button>
+  <button class="btn">{{ 'Cập nhật bản in' if da_xuat else 'Chuẩn bị in báo cáo' }}</button>
   <span class="note" data-ks="KS12">Chỉ gồm kết quả Hội đồng đã thông qua. Mỗi lần xuất đều được ghi lại.</span>
 </form>
-{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo. Bấm In để in.</div>{{ nut_in("MB08") }}{% endif %}
+{% if da_xuat %}<div class="msg ok">Đã ghi nhật ký xuất báo cáo.</div>{{ nut_in("MB08", "In báo cáo") }}{% endif %}
 </div>
 <div class="print-page mb08">
   {{ quoc_hieu("ỦY BAN NHÂN DÂN " ~ ten_xa|upper, "HỘI ĐỒNG NGHĨA VỤ QUÂN SỰ", (so_bc or "……") ~ "/BC-HĐNVQS", hom_nay, ten_xa) }}
