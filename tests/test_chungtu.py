@@ -3,7 +3,7 @@ import io
 import uuid
 import pytest
 from backend.bieumau import EXAM_PLACE, EXAM_TIME, FORMS
-from backend import core
+import core
 from backend.chungtu import META, OPTIONS
 from conftest import post
 

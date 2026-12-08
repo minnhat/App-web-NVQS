@@ -1,6 +1,6 @@
 """Chương 3, Bảng 4.6: mỗi chức năng ghi kết quả vào đúng bảng của từ điển dữ liệu (B06, B07, B10 – B14).
 Chứng từ nguồn vẫn lưu ở CHUNGTU; người lập (ma_nd, ten_nd) lấy từ phiên đăng nhập (KS11)."""
-from backend import core
+import core
 from conftest import post
 from test_chungtu import TRUONG_HOP, baseline_screening, lenh_goc, payload, save
 

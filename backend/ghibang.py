@@ -7,7 +7,8 @@ Người lập (ma_nd, ten_nd) lấy từ phiên đăng nhập (KS11).
 """
 import re
 
-from backend import core, screening
+import core
+from backend import screening
 from backend.bieumau import POLITICAL_RESULT, SCREENING_RESULT
 
 SUMMONS_TYPES = {"0102": "DANG_KY", "0201": "SO_TUYEN", "0203": "KHAM_SK"}

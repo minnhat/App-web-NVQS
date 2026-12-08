@@ -5,10 +5,10 @@ import re
 
 from flask import current_app, g, url_for
 
-from backend import core
+import core
 from backend import giaodien
 from backend import kiemsoat
-from backend import rights
+import rights
 from backend.bieumau import TEN_MAU
 
 TINH_TRANG = {

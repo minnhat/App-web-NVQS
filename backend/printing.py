@@ -6,8 +6,8 @@ import unicodedata
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 
-from backend import core
-from backend import rights
+import core
+import rights
 from backend.kiemsoat import get_db, has, khong_quyen, log, page
 
 bp = Blueprint("printing", __name__, url_prefix="/in")

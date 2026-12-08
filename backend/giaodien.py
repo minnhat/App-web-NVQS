@@ -12,7 +12,7 @@ from jinja2 import pass_context
 from markupsafe import Markup, escape
 
 from backend import kiemsoat
-from backend import rights
+import rights
 
 # Phân hệ → (tên hiển thị không kèm số, biểu tượng trong static/icons.svg, chủ đề màu)
 NHOM_GD = {

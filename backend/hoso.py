@@ -2,7 +2,8 @@
 import json
 import re
 
-from backend import core, kiemsoat, nhapnguon, rights, views
+import core, rights, views
+from backend import kiemsoat, nhapnguon
 from flask import url_for
 
 from backend.bieumau import BAN_THAN_FIELD, BAN_THAN_LABEL, EXEMPT_REASON, FORMS, field_label

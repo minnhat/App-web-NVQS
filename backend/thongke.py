@@ -4,7 +4,7 @@ from datetime import date
 
 from flask import request
 
-from backend import core, rights
+import core, rights
 
 FIRST_YEAR = 1900
 LAST_YEAR = 2100

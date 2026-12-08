@@ -8,8 +8,8 @@ from functools import wraps
 
 from flask import abort, current_app, g, make_response, redirect, render_template, request, url_for
 
-from backend import core
-from backend import rights
+import core
+import rights
 
 MAX_NOIDUNG = 500
 

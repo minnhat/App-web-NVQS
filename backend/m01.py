@@ -8,7 +8,8 @@ from datetime import date
 from flask import Blueprint, abort, flash, redirect, request, send_file, url_for
 from backend.bieumau import BAN_THAN_DETAILS, BAN_THAN_GUIDE
 from backend.chungtu import edit_url, receive
-from backend import core, hoso, lylich, nhapnguon
+import core
+from backend import hoso, lylich, nhapnguon
 from backend.kiemsoat import chon_dot, form_str, get_db, has, log, need, page, thay_doi
 bp = Blueprint("m01", __name__, url_prefix="/nguon")
 

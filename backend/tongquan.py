@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from typing import Callable
 
-from backend import core
-from backend import rights, screening
+import core
+import rights
+from backend import screening
 
 SO_VIEC_TOI_DA = 5
 

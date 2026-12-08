@@ -10,8 +10,8 @@ from datetime import date, datetime, timedelta
 
 from flask import Blueprint, flash, g, redirect, request, url_for
 
-from backend import core
-from backend import rights
+import core
+import rights
 from backend.kiemsoat import chon_dot, form_int, form_str, get_db, log, need, page
 
 bp = Blueprint("m07", __name__, url_prefix="/isr")

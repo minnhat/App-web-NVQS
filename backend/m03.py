@@ -1,7 +1,7 @@
 """M03 – Xét duyệt tiêu chuẩn nhập ngũ (bước 4, 5): 03.03.01 – 03.03.05. KS05, KS06, KS07, KS08, KS11."""
 from __future__ import annotations
 from flask import Blueprint, abort, flash, redirect, request, url_for
-from backend import core
+import core
 from backend.chungtu import receive
 from backend.kiemsoat import chon_dot, form_str, get_db, need, page
 from backend.printing import _cha_me

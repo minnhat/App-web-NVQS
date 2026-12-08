@@ -2,7 +2,7 @@
 import json
 import uuid
 
-from backend import rights
+import rights
 from conftest import post
 from test_chungtu import lenh_goc, payload, save
 

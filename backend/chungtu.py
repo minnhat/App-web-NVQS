@@ -8,7 +8,8 @@ import sqlite3
 from datetime import date
 
 from flask import Blueprint, abort, flash, g, redirect, request, send_file, url_for
-from backend import core, ghibang, lylich, nhapnguon, rights, screening, thongke
+import core, rights
+from backend import ghibang, lylich, nhapnguon, screening, thongke
 from backend.bieumau import (BAN_THAN_DETAILS, BAN_THAN_FIELD, BAN_THAN_GUIDE, EXAM_PLACE, EXAM_TIME,
                              FORMS, POLITICAL_RESULT, SCREENING_RESULT, TEN_MAU, TRANSFERS, field_label)
 from backend.kiemsoat import chon_dot, get_db, has, log, page, thay_doi

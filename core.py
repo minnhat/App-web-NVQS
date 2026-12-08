@@ -15,8 +15,8 @@ from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = ROOT / "database" / "schema.sql"
+ROOT = Path(__file__).resolve().parent
+SCHEMA = ROOT / "schema.sql"
 DEFAULT_DB = ROOT / "data" / "nvqs.db"
 SECRET_FILE = ROOT / "instance" / "secret.key"
 

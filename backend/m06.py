@@ -11,10 +11,10 @@ from pathlib import Path
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, request, url_for
 
-from backend import core
+import core
 from backend import giaodien
-from backend import rights
-from backend import views
+import rights
+import views
 from backend.kiemsoat import form_str, get_db, log, need, page
 
 bp = Blueprint("m06", __name__, url_prefix="/quan-tri")

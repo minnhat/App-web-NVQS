@@ -7,7 +7,7 @@ import json
 
 from flask import Blueprint, flash, redirect, request, url_for
 
-from backend import core
+import core
 from backend.kiemsoat import chon_dot, form_str, get_db, log, need, page
 
 bp = Blueprint("m05", __name__, url_prefix="/bao-cao")

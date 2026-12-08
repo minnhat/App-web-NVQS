@@ -2,7 +2,7 @@
 KS01 – KS13 (mục 4.2.3) có ít nhất một trường hợp bị chặn. Dữ liệu giả lập; ngày nghiệp vụ đổi bằng NVQS_TODAY."""
 from pathlib import Path
 
-from backend import core
+import core
 from conftest import login, post
 
 DOT = "DOT2027"

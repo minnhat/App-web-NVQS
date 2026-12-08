@@ -1,5 +1,5 @@
 """Trang tổng quan (trang chủ): tiến độ 10 bước của đợt, việc cần làm theo quyền, cảnh báo dễ đọc."""
-from backend import core
+import core
 from backend import tongquan
 
 DOT = "DOT2027"
@@ -61,7 +61,7 @@ def test_trang_chu_ngay_hien_thi_dang_viet_nam(as_user):
 
 
 def test_ngay_gio_nhat_ky_giu_giay():
-    from backend import views
+    import views
     assert views.f_ngay_gio("2026-12-04 08:15:42") == "08:15 04/12/2026"
     assert views.f_ngay_gio("2026-12-04 08:15:42", True) == "08:15:42 04/12/2026"
     assert views.f_ngay_gio("2026-12-04") == "04/12/2026"
@@ -130,7 +130,7 @@ def test_bo_ks_khong_lam_hong_chu_xung_quanh():
 
 
 def test_doi_ma_chi_doi_ma_trang_thai_va_ma_cong_dan(app, conn):
-    from backend import views
+    import views
     ma, ten = conn.execute("SELECT ma_cd, ho_ten FROM CONGDAN LIMIT 1").fetchone()
     with app.test_request_context():
         assert views.doi_ma_du_lieu(f"Tổ VANG báo {ma} DA_NHAP_NGU, CCCD UBND") == \

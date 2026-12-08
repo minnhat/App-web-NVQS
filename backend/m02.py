@@ -8,7 +8,8 @@ import sqlite3
 import uuid
 from flask import Blueprint, abort, flash, redirect, request, send_file, url_for
 from backend.chungtu import receive
-from backend import core, nhapnguon, screening
+import core
+from backend import nhapnguon, screening
 from backend.kiemsoat import chon_dot, get_db, has, need, page
 from backend.printing import MUC_DICH, _cha_me
 bp = Blueprint("m02", __name__, url_prefix="/suc-khoe")

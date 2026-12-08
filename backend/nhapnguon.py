@@ -13,7 +13,7 @@ from flask import flash, g, redirect, request, url_for
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
-from backend import core
+import core
 from backend.kiemsoat import chon_dot, get_db, log, page
 
 SOURCE_CODE = "NHAP_NGUON"

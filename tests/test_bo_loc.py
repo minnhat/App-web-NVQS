@@ -11,7 +11,7 @@ def test_citizen_filters_combine_and_search_unaccented(as_user, conn):
     assert '/ho-so/CD0001' in c.get(url).get_data(as_text=True)
     assert 'Không tìm thấy công dân' in c.get(url + "1").get_data(as_text=True)
     name = conn.execute("SELECT ho_ten FROM CONGDAN WHERE ma_cd='CD0001'").fetchone()[0]
-    from backend.core import text_search
+    from core import text_search
     assert '/ho-so/CD0001' in c.get("/ho-so", query_string={"q": text_search(name)}).get_data(as_text=True)
     c = as_user("N3")
     assert '/ho-so/CD0001' not in c.get("/ho-so", query_string={"q": p["so_cccd"]}).get_data(as_text=True)

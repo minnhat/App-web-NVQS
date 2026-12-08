@@ -1,7 +1,7 @@
 """Giai đoạn 7: M04 Gọi nhập ngũ, giao nhận quân (04.01–04.04) – KS02, KS08, KS09, KS10."""
 import pytest
 
-from backend import core
+import core
 from conftest import post
 
 DOT = "DOT2027"

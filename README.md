@@ -49,14 +49,18 @@ Pytest dựng DB giả lập trong thư mục tạm và chép một bản cho m�
 
 | Vị trí | Nội dung |
 |---|---|
-| `app.py`, `backend/application.py` | Khởi động, cấu hình, đăng nhập và tra cứu hồ sơ |
-| `backend/m01.py`–`m07.py` | Các URL nghiệp vụ, báo cáo, quản trị và ISR |
-| `backend/bieumau.py`, `backend/chungtu.py` | Trường dữ liệu nguồn, tiếp nhận, phiên bản và bản đính kèm |
-| `backend/kiemsoat.py`, `backend/rights.py` | Quyền từ phiên và nhật ký |
+| `gen_schema.py`, `schema.sql` | Sinh lược đồ B01 – B23 (`python gen_schema.py`) |
+| `core.py` | Kết nối CSDL, băm mật khẩu (KS01), mã kiểm tra toàn vẹn (KS06, KS08), độ tuổi Điều 30, nguồn sơ tuyển |
+| `rights.py` | Danh mục chức năng, quyền và phân quyền mặc định N1 – N4 |
+| `app.py` | Khởi động, đăng nhập, phân quyền, nhật ký, tra cứu hồ sơ; đăng ký các phân hệ |
+| `views.py` | Giao diện chung các trang (menu, bộ lọc hiển thị) |
+| `seed.py`, `data/demo/` | Tạo CSDL, dữ liệu giả lập và CSV dân cư giả lập |
+| `backend/m01.py`–`m07.py` | Phân hệ M01 – M07 (Bảng 5.3); MB08, MB10 ở `m05.py` |
+| `backend/bieumau.py`, `backend/chungtu.py`, `backend/ghibang.py` | Chứng từ nguồn, phiên bản, bản đính kèm; ghi kết quả vào bảng B06 – B14 |
+| `backend/kiemsoat.py` | Kiểm tra quyền từ phiên và ghi nhật ký |
 | `frontend/templates/`, `frontend/static/` | Jinja, mẫu in, CSS và JS |
-| `database/gen_schema.py` | Sinh `database/schema.sql` bằng `python -m database.gen_schema` |
 | `database/migrations/`, `database/upgrade.py` | Thay đổi sau schema nền, cùng áp dụng cho DB mới và DB đã có |
-| `data/demo/`, `database/seed.py` | CSV dân cư giả lập và bộ dữ liệu khởi tạo |
+| `tests/smoke.py`, `tests/flow.py` | Kiểm thử quyền 4 nhóm; luồng 10 bước và KS01 – KS13 (cùng các `tests/test_*.py`) |
 | `data/nvqs.db`, `instance/secret.key`, `backups/` | DB đang dùng, khóa riêng của máy và bản sao lưu |
 | `tests/`, `docs/` | Pytest và tài liệu chuyên đề của các phiên bản trước |
 

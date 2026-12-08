@@ -1,7 +1,7 @@
 """Giai đoạn 5: M02 Quản lý tuyển chọn sức khỏe (02.01–02.05) – KS02, KS03, KS06, KS09."""
 import pytest
 
-from backend import core
+import core
 from conftest import post
 
 DOT = "DOT2027"
