@@ -13,7 +13,7 @@ from flask import flash, g, redirect, request, url_for
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
-from backend import core
+import core
 from backend.kiemsoat import chon_dot, get_db, log, page
 
 SOURCE_CODE = "NHAP_NGUON"
@@ -336,6 +336,10 @@ def save_health_reports(db, dot, upload, citizen_id, form, photo_upload=None):
     ).lastrowid
     db.executemany("INSERT INTO CT_CHUNGTU VALUES (?,?,?)",
                    [(ident, cid, json.dumps(data, ensure_ascii=False)) for cid, data in people.items()])
+    from backend import ghibang   # B12: ngày khai, tiền sử bệnh của phần tự khai (MB07 phần I)
+
+    for cid, data in people.items():
+        ghibang.self_report(db, (g.user["ma_nd"], g.user["ten_nd"]), dot, cid, data["tu_khai"])
     log("Tiếp nhận", "CHUNGTU", {"id": ident, "ma_dot": dot, "so_cong_dan": len(people)})
     db.commit()
     return True

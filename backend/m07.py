@@ -10,8 +10,8 @@ from datetime import date, datetime, timedelta
 
 from flask import Blueprint, flash, g, redirect, request, url_for
 
-from backend import core
-from backend import rights
+import core
+import rights
 from backend.kiemsoat import chon_dot, form_int, form_str, get_db, log, need, page
 
 bp = Blueprint("m07", __name__, url_prefix="/isr")
@@ -389,7 +389,7 @@ def _r_tra_ve(db, d):
         "SELECT l.so_lenh, c.ma_cd, c.ho_ten FROM LENHGOI l JOIN CONGDAN c ON c.ma_cd=l.ma_cd WHERE l.ma_dot=? "
         "AND l.kq_giao_nhan='TRA_VE' AND NOT EXISTS (SELECT 1 FROM LENHGOI t WHERE t.so_lenh_thay=l.so_lenh) "
         "ORDER BY l.so_lenh", (ma_dot,)).fetchall()
-    return [(r["ma_cd"], f"{r['ho_ten']}: bị trả về sau phúc tra (lệnh {r['so_lenh'].strip()}), chưa bù đổi (04.04)")
+    return [(r["ma_cd"], f"{r['ho_ten']}: bị trả về sau phúc tra (lệnh {r['so_lenh'].strip()}), chưa bù đổi (04.04.02)")
             for r in rows]
 
 
@@ -498,4 +498,4 @@ def _ket_qua(db):
     log("Sửa", "XACMINH,CANHBAO" if x["ma_cb"] is not None else "XACMINH", noidung)
     db.commit()
     flash("Đã cập nhật nhiệm vụ xác minh." + (" Cảnh báo gốc đã đóng." if x["ma_cb"] is not None else "")
-          + " Nếu kết quả làm thay đổi hồ sơ, cập nhật qua 01.03, 01.04 để có nhật ký.", "ok")
+          + " Nếu kết quả làm thay đổi hồ sơ, cập nhật qua 01.01.03, 01.01.04 để có nhật ký.", "ok")

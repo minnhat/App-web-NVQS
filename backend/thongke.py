@@ -4,7 +4,7 @@ from datetime import date
 
 from flask import request
 
-from backend import core
+import core, rights
 
 FIRST_YEAR = 1900
 LAST_YEAR = 2100
@@ -114,7 +114,7 @@ def department(db, dates, has):
         cards.append(("Công dân đã đăng ký", len(registrations)))
         series.append(("Đăng ký", registrations))
         rings.append(quarterly_chart("Đăng ký theo quý", registrations))
-    if has("04.01"):
+    if has("04.04.01"):
         approved = approvals(db, dates)
         cards += [("Công dân trong danh sách phê duyệt", approved["citizens"]),
                   ("Danh sách phê duyệt", approved["documents"])]
@@ -130,29 +130,30 @@ def department(db, dates, has):
     }
 
 
+# (loại chứng từ CHUNGTU.ma_cn, nhãn, nhãn ngắn); quyền xem theo chức năng Bảng 2.2 của loại chứng từ
 REVIEW_RECEIPTS = (
-    ("03.04", "Kết quả xác minh", "Xác minh"),
-    ("03.02", "Văn bản đề nghị tạm hoãn, miễn", "Đề nghị"),
-    ("03.05", "Biên bản xét duyệt", "Xét duyệt"),
+    ("0304", "Kết quả xác minh", "Xác minh"),
+    ("0302", "Văn bản đề nghị tạm hoãn, miễn", "Đề nghị"),
+    ("0305", "Biên bản xét duyệt", "Xét duyệt"),
 )
 HEALTH_RECEIPTS = (
-    ("02.02", "Phiếu kết luận sơ tuyển", "Sơ tuyển"),
-    ("02.04", "Phiếu kết luận khám", "Khám sức khỏe"),
-    ("02.05", "Phiếu kết luận phúc tra", "Phúc tra"),
+    ("0202", "Phiếu kết luận sơ tuyển", "Sơ tuyển"),
+    ("0204", "Phiếu kết luận khám", "Khám sức khỏe"),
+    ("0205", "Phiếu kết luận phúc tra", "Phúc tra"),
 )
 
 
 def receipt_dashboard(db, dates, has, title, operations):
     series = []
     cards = []
-    for permission, label, short in operations:
-        if not has(permission):
+    for code, label, short in operations:
+        if not has(rights.cn_chung_tu(code)):
             continue
         values = [row[0] for row in db.execute(
             "SELECT v.ngay_van_ban FROM CHUNGTU v "
             "WHERE v.ma_cn=? AND v.ngay_van_ban BETWEEN ? AND ? "
             "AND NOT EXISTS (SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id AND n.ngay_van_ban<=?)",
-            (permission.replace(".", ""), dates["start"], dates["end"], dates["end"]),
+            (code, dates["start"], dates["end"], dates["end"]),
         )]
         cards.append((label, len(values)))
         series.append((short, values))

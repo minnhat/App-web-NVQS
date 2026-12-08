@@ -19,10 +19,10 @@ def _so_dong(html):
 
 
 def test_05_01_mb08_chi_ket_qua_da_thong_qua(as_user, conn):
-    from test_chungtu import save
+    from test_chungtu import DU_XAC_NHAN, save
     c = as_user("N2")
     assert _so_dong(c.get("/bao-cao/0501?dot=DOT2027").get_data(as_text=True)) == 0
-    save(c,"0305","CD0138")
+    save(c,"0305",DU_XAC_NHAN)
     assert _so_dong(c.get("/bao-cao/0501?dot=DOT2027").get_data(as_text=True)) == 1
 
 

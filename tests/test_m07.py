@@ -82,7 +82,7 @@ def test_07_02_phan_tich_nguon_theo_thon(as_user, conn):
 
 
 def test_07_02_tinh_chi_so(app, conn):
-    from backend import core
+    import core
     from backend import m07
     with app.app_context():
         pt = m07.i_phantich(conn, core.dot(conn, "DOT2027"))
@@ -148,7 +148,7 @@ def test_07_03_chi_tieu_va_tra_ve(as_user, conn):
 
 
 def test_07_03_chua_dk_chi_sau_thang_4(app, conn, monkeypatch):
-    from backend import core
+    import core
     from backend import m07
     d = core.dot(conn, "DOT2027")
     assert len(m07._r_chua_dk(conn, d)) == _dem(conn, "SELECT COUNT(*) FROM CONGDAN WHERE tinh_trang='TRONG_DIEN'")
@@ -209,7 +209,7 @@ def test_07_04_giao_tu_thong_tin_lech(as_user, conn):
 
 
 def test_07_02_du_bao_chi_tinh_nam_trong_tep_dan_cu(as_user, app, conn):
-    from backend import core
+    import core
     from backend import m07
     c = as_user("N1")
     with app.app_context():

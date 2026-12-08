@@ -1,5 +1,5 @@
 """Nhập thân nhân cùng lý lịch trong một giao dịch."""
-from backend import core
+import core
 
 RELATIVE_FIELDS = {
     "ho_ten_tn": ("Họ và tên", 60),

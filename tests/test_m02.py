@@ -1,12 +1,12 @@
 """Giai đoạn 5: M02 Quản lý tuyển chọn sức khỏe (02.01–02.05) – KS02, KS03, KS06, KS09."""
 import pytest
 
-from backend import core
+import core
 from conftest import post
 
 DOT = "DOT2027"
 N1_URLS = ["/suc-khoe/0201", "/suc-khoe/0203"]
-N3_URLS = ["/suc-khoe/0202", "/suc-khoe/0204", "/suc-khoe/0205"]
+N3_URLS = ["/suc-khoe/0202", "/suc-khoe/0202/tu-khai", "/suc-khoe/0204", "/suc-khoe/0205"]
 
 
 def _tok(url):
@@ -46,6 +46,19 @@ def _nguon(conn):
 def _giay(c, url, ma_cd, co_mat, ngay_ky="2026-12-04"):
     return post(c, url, {"dot": DOT, "ma_cd": ma_cd, "ngay_ky": ngay_ky, "nguoi_ky": "Chủ tịch UBND xã",
                          "thoi_gian_co_mat": co_mat, "dia_diem": "Trạm y tế xã"}, token_url=_tok(url))
+
+
+def test_02_01_luu_giay_trieu_tap_so_tuyen_tu_nguon(as_user, conn):
+    """02.02.01 (BP1): trang lập giấy triệu tập sơ tuyển lọc nguồn chưa có giấy; lưu xong thì rời danh sách."""
+    from test_chungtu import save
+    c = as_user("N1")
+    cid = _nguon(conn)[0]
+    html = c.get(_tok("/suc-khoe/0201")).get_data(as_text=True)
+    assert "Nguồn sơ tuyển chưa có giấy triệu tập" in html and f"ma_cd={cid}" in html
+    assert "Nhập tự khai sức khỏe" not in html
+    assert "/chung-tu/" in save(c, "0201", cid)
+    assert f"ma_cd={cid}" not in c.get(_tok("/suc-khoe/0201")).get_data(as_text=True)
+    assert as_user("N3").get(_tok("/suc-khoe/0201")).status_code == 403
 
 
 # ---------------------------------------------------------------- 02.02

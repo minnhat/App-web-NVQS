@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from backend import core
-from backend import rights
+import core
+import rights
 
 BANG = ["THON", "DOTTUYENQUAN", "TRUONGHOP", "CHITIEUSK", "CONGDAN", "GIAYTRIEUTAP", "LYLICH",
         "CT_LYLICH", "GIAYCHUNGNHAN", "BIENDONG", "DONTAMHOAN", "DONTINHNGUYEN", "PHIEUSUCKHOE",
@@ -42,8 +42,8 @@ def test_tai_khoan_thu_va_phan_quyen(conn):
     users = {r["tendangnhap"]: r["ma_nhom"] for r in conn.execute("SELECT * FROM NGUOIDUNG")}
     assert users == {"troly": "N1", "hoidong": "N2", "yte": "N3", "quantri": "N4"}
     q = {(r[0], r[1]) for r in conn.execute("SELECT ma_nhom, ma_quyen FROM PHANQUYEN")}
-    assert ("N3", "Q0305") not in q and ("N2", "Q0305") in q
-    assert ("N1", "Q0304") not in q and ("N2", "Q0304") in q
+    assert ("N3", "Q030305") not in q and ("N2", "Q030305") in q
+    assert ("N1", "Q030304") not in q and ("N2", "Q030304") in q
     assert ("N4", "Q0007") in q and ("N1", "Q0007") not in q
     assert len(rights.CHUC_NANG) == 32
 

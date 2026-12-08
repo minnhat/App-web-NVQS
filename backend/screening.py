@@ -57,9 +57,6 @@ def eligible_for_exam(db, dot):
 
 
 def called_for_exam(db, dot):
+    """B06: công dân đã có giấy triệu tập khám sức khỏe trong đợt."""
     return {row[0] for row in db.execute(
-        "SELECT c.ma_cd FROM CT_CHUNGTU c JOIN CHUNGTU v USING(id) WHERE v.ma_dot=? AND v.ma_cn='0203' "
-        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) "
-        "UNION SELECT ma_cd FROM GIAYTRIEUTAP WHERE ma_dot=? AND loai_giay='KHAM_SK'",
-        (dot, dot),
-    )}
+        "SELECT ma_cd FROM GIAYTRIEUTAP WHERE ma_dot=? AND loai_giay='KHAM_SK'", (dot,))}

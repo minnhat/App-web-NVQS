@@ -8,10 +8,11 @@ import sqlite3
 from datetime import date
 
 from flask import Blueprint, abort, flash, g, redirect, request, send_file, url_for
-from backend import core, lylich, nhapnguon, rights, screening, thongke
+import core, rights
+from backend import ghibang, lylich, nhapnguon, screening, thongke
 from backend.bieumau import (BAN_THAN_DETAILS, BAN_THAN_FIELD, BAN_THAN_GUIDE, EXAM_PLACE, EXAM_TIME,
                              FORMS, POLITICAL_RESULT, SCREENING_RESULT, TEN_MAU, TRANSFERS, field_label)
-from backend.kiemsoat import chon_dot, get_db, has, log, page
+from backend.kiemsoat import chon_dot, get_db, has, log, page, thay_doi
 
 bp = Blueprint("chungtu", __name__, url_prefix="/chung-tu")
 META = dict(so_van_ban="Số văn bản hoặc số tiếp nhận", ngay_van_ban="Ngày văn bản",
@@ -19,12 +20,14 @@ META = dict(so_van_ban="Số văn bản hoặc số tiếp nhận", ngay_van_ban
             chuc_danh="Chức danh hoặc tư cách người ký", nguoi_ky="Họ tên người ký")
 OPTIONS = {"Nội dung quyết định":["Tạm hoãn","Miễn","Không chấp thuận","Hủy quyết định trước"],"Phân loại theo kết luận":[str(n) for n in range(1,7)],"Loại biến động":["Bổ sung","Chuyển đi","Chuyển đến","Tạm vắng"],"Tình trạng sau rà soát":["Giữ nguyên","Đưa khỏi danh sách theo quyết định"],
            "Mẫu đơn": ["MB05", "MB06"], "Kết quả đã xác nhận": ["Đủ điều kiện", "Không đủ điều kiện"],
+           # B13.de_nghi_hd, B12.kq_phuc_tra: giá trị theo từ điển dữ liệu
+           "Đề nghị đã xác nhận": list(ghibang.PROPOSAL), "Kết luận phúc tra": list(ghibang.RECHECK),
            "Tình trạng xác nhận": ["Đã giao nhận", "Đã thông báo", "Tiếp tục phục vụ", "Gia hạn", "Xuất ngũ", "Trả về"]}
 
 
 REQUIRED_FIELDS = {"0102":["Thời gian có mặt","Địa điểm"],"0201":["Thời gian có mặt","Địa điểm"],
                                "0203":["Thời gian có mặt","Địa điểm"],"0402":["Thời gian có mặt","Địa điểm"],
-                               "0404":["Thời gian có mặt","Địa điểm","Căn cứ"],"0204":["Phân loại theo kết luận"],
+                               "0404":["Số lệnh liên quan","Thời gian có mặt","Địa điểm","Căn cứ"],"0204":["Phân loại theo kết luận"],
                                "0202":[SCREENING_RESULT],"0205":["Kết luận phúc tra"],"0302":["Đề nghị đã xác nhận"],
                                "0303":["Nội dung quyết định","Ngày hiệu lực"],"0304":["Nội dung xác nhận"],
                                "0305":["Nội dung biên bản"],"0301":["Kính gửi","Lý do hoặc nguyện vọng"]}
@@ -59,6 +62,12 @@ REVIEW_SECTIONS = {
     "0205": ("suc-khoe",),
 }
 BATCH_CODES = {"0101", "0105", "0401"}
+# KS09 (Bảng 4.5; kiem_15 ở f0201, f0203, f0402, f0404): giấy triệu tập, lệnh gọi giao trước ít nhất 15 ngày
+GIAO_TRUOC_15 = {"0102", "0201", "0203", "0402", "0404"}
+ORDER_CODES = ("0402", "0404")
+# Chương 11: nhật ký không ghi bệnh sử, lý lịch, lý do riêng tư; chỉ ghi kết luận và thông tin văn bản nguồn
+SENSITIVE_CODES = {"0103", "0202", "0204", "0205", "0301", "0304"}
+AUDIT_MAX = 480
 SUMMONS_TYPES = {"0102": "DANG_KY", "0201": "SO_TUYEN", "0203": "KHAM_SK"}
 LEGACY_SUMMONS_KEY = "_giay_trieu_tap_luu_san"
 CITIZEN_FIELDS = {"Họ tên khai sinh": "ho_ten", "Giới tính": "gioi_tinh",
@@ -101,25 +110,58 @@ FILE_LABELS = {
 }
 
 
-def read_roster(upload):
-    """Đọc một cột mã hồ sơ, giữ nguyên thứ tự tệp."""
+CALL_KINDS = {"chính thức": "CHINH_THUC", "dự phòng": "DU_PHONG", "chinh_thuc": "CHINH_THUC", "du_phong": "DU_PHONG"}
+
+
+def read_roster(upload, with_kind=False):
+    """Đọc cột mã hồ sơ, giữ nguyên thứ tự tệp. Danh sách phê duyệt (04.04.01) có thể thêm cột dien_goi
+    ghi "Chính thức" hoặc "Dự phòng" theo văn bản; trả về (mã, {mã: diện gọi})."""
+    kinds = {}
     try:
         lines = io.StringIO(upload.read().decode("utf-8-sig"), newline="")
         rows = csv.reader(lines, strict=True)
-        if next(rows, []) != ["ma_cd"]:
-            raise ValueError("CSV cần đúng một cột có tiêu đề ma_cd.")
+        header = [cell.strip() for cell in next(rows, [])]
+        if header not in (["ma_cd"], ["ma_cd", "dien_goi"]) or (len(header) == 2 and not with_kind):
+            raise ValueError("CSV cần cột tiêu đề ma_cd" + (" (thêm cột dien_goi nếu có)." if with_kind else "."))
         ids = []
         for row in rows:
             if not row or not any(v.strip() for v in row):
                 continue
-            if len(row) != 1 or not re.fullmatch(r"CD[0-9]+", row[0].strip()):
+            if len(row) != len(header) or not re.fullmatch(r"CD[0-9]+", row[0].strip()):
                 raise ValueError(f"Mã hồ sơ không hợp lệ ở dòng {rows.line_num} của CSV.")
             ids.append(row[0].strip())
+            if len(header) == 2:
+                kind = CALL_KINDS.get(row[1].strip().casefold())
+                if not kind:
+                    raise ValueError(f"Diện gọi ở dòng {rows.line_num} của CSV cần là Chính thức hoặc Dự phòng.")
+                kinds[row[0].strip()] = kind
     except (UnicodeError, csv.Error) as exc:
         raise ValueError("Hãy lưu danh sách bằng định dạng CSV UTF-8.") from exc
     if not ids or len(set(ids)) != len(ids):
         raise ValueError("CSV cần có danh sách mã hồ sơ và mỗi mã xuất hiện một lần.")
-    return ids
+    return (ids, kinds) if with_kind else ids
+
+
+def call_kinds(dot, ids, from_csv, reserve):
+    """KS09, Bảng 5.4 (04.01): diện chính thức, dự phòng theo văn bản phê duyệt; số chính thức không vượt chỉ tiêu."""
+    if from_csv and reserve:
+        raise ValueError("Diện gọi đã ghi trong CSV; không chọn thêm diện dự phòng trên biểu mẫu.")
+    if not set(reserve) <= set(ids):
+        raise ValueError("Người thuộc diện dự phòng phải có trong danh sách phê duyệt.")
+    kinds = from_csv or {cid: "DU_PHONG" if cid in reserve else "CHINH_THUC" for cid in ids}
+    official = sum(kind == "CHINH_THUC" for kind in kinds.values())
+    if official > dot["chi_tieu"]:
+        raise ValueError(f"Số công dân chính thức ({official}) vượt chỉ tiêu ({dot['chi_tieu']}) của đợt. "
+                         "Đánh dấu diện dự phòng theo văn bản phê duyệt.")
+    return kinds
+
+
+def check_reserve_replacement(db, dot, cid):
+    """Bảng 5.4 (04.04): lệnh bổ sung lập cho công dân diện dự phòng trong danh sách đã phê duyệt."""
+    from backend.m03 import approved_candidates
+
+    if cid not in {row["ma_cd"] for row in approved_candidates(db, dot) if row["dien_goi"] == "DU_PHONG"}:
+        raise ValueError("Lệnh bổ sung chỉ lập cho công dân thuộc diện dự phòng trong danh sách đã phê duyệt.")
 
 
 def field_groups(code, fields):
@@ -152,7 +194,7 @@ def field_groups(code, fields):
 
 
 def edit_url(code, ident, dot, mode=None):
-    endpoint = rights.BY_MA[code[:2] + "." + code[2:]].endpoint
+    endpoint = rights.BY_MA[rights.cn_chung_tu(code, mode)].endpoint
     return url_for(endpoint, dot=dot, sua=ident, mau=mode)
 
 
@@ -182,7 +224,7 @@ def linked_summons(db, code, number):
 def doi_chieu(code):
     if code not in REVIEW_SECTIONS:
         abort(404)
-    if not has("QHS") or not has(code[:2] + "." + code[2:]):
+    if not has("QHS") or not has(rights.cn_chung_tu(code)):
         abort(403)
     from backend import hoso
 
@@ -266,6 +308,85 @@ def check_review_criteria(db, dot, cid):
         raise ValueError("Chưa thể xác nhận đủ điều kiện: " + ", ".join(missing) + ".")
 
 
+def check_delivery_time(code, meta, data):
+    """KS09: thời gian có mặt cách ngày văn bản ít nhất 15 ngày."""
+    arrival = core.parse_datetime(data["Thời gian có mặt"])
+    issued = date.fromisoformat(meta["ngay_van_ban"])
+    if not arrival or (arrival.date() - issued).days < core.SO_NGAY_GIAO_TRUOC:
+        what = "Ngày khám" if code == "0203" else "Thời gian có mặt"
+        raise ValueError(f"Kiểm tra thời gian có mặt. {what} phải cách ngày văn bản ít nhất "
+                         f"{core.SO_NGAY_GIAO_TRUOC} ngày (giấy triệu tập, lệnh gọi giao trước 15 ngày).")
+
+
+def check_duplicate_document(db, code, dot, cid):
+    """KS09: không lập trùng giấy triệu tập, lệnh gọi cho cùng công dân trong đợt; sửa thì lập phiên bản mới."""
+    codes = ORDER_CODES if code in ORDER_CODES else (code,)
+    marks = ",".join("?" for _ in codes)
+    found = db.execute(
+        f"SELECT 1 FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_cn IN ({marks}) AND v.ma_dot=? "
+        "AND c.ma_cd=? AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id)",
+        (*codes, dot, cid)).fetchone()
+    if not found and code in SUMMONS_TYPES:
+        found = db.execute("SELECT 1 FROM GIAYTRIEUTAP WHERE ma_cd=? AND loai_giay=? AND (ma_dot=? OR ma_dot IS NULL)",
+                           (cid, SUMMONS_TYPES[code], dot)).fetchone()
+    if not found and code in ORDER_CODES:
+        found = db.execute("SELECT 1 FROM LENHGOI WHERE ma_cd=? AND ma_dot=?", (cid, dot)).fetchone()
+    if found:
+        what = "lệnh gọi nhập ngũ" if code in ORDER_CODES else "giấy triệu tập loại này"
+        raise ValueError(f"Công dân đã có {what} trong đợt. Mở văn bản đã lưu để cập nhật phiên bản, không lập trùng.")
+
+
+def check_supplementary_order(db, dot, number, prev_id, prev_number=None):
+    """KS10: lệnh bổ sung tham chiếu lệnh gốc đã lưu trong đợt; mỗi lệnh gốc chỉ có một lệnh bổ sung hiện hành."""
+    original = db.execute(
+        "SELECT 1 FROM CHUNGTU v WHERE v.ma_cn IN ('0402','0404') AND v.ma_dot=? AND v.so_van_ban=? "
+        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) "
+        "UNION SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh=?", (dot, number, dot, number)).fetchone()
+    if not original:
+        raise ValueError("Số lệnh liên quan không khớp lệnh gọi nào đã lưu trong đợt.")
+    returned = db.execute("SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh=? AND kq_giao_nhan='TRA_VE'",
+                          (dot, number)).fetchone()
+    if not returned:
+        raise ValueError("Lệnh gốc chưa có kết quả bị trả về sau phúc tra (cập nhật kết quả giao nhận quân), "
+                         "chưa lưu lệnh bổ sung thay người.")
+    used = db.execute(
+        "SELECT 1 FROM CHUNGTU v WHERE v.ma_cn='0404' AND v.ma_dot=? AND json_extract(v.noi_dung,'$.\"Số lệnh liên quan\"')=? "
+        "AND v.id IS NOT ? AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) "
+        "UNION SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh_thay=? AND so_lenh IS NOT ?",
+        (dot, number, prev_id, dot, number, prev_number)).fetchone()
+    if used:
+        raise ValueError("Lệnh gốc này đã có lệnh bổ sung. Mở lệnh bổ sung đã lưu để cập nhật phiên bản.")
+
+
+def audit_payload(db, code, ident, dot, version, prev, meta, data, ids, status_before):
+    """KS04: giá trị trước, sau của văn bản nguồn và tình trạng công dân; che nội dung riêng tư (chương 11)."""
+    result_field = HISTORY_RESULT.get(code)
+    hidden = {k for k in data if k != result_field} if code in SENSITIVE_CODES else set()
+    before_meta = {k: prev[k] for k in META} if prev else None
+    before_data = json.loads(prev["noi_dung"]) if prev else None
+    if not prev:
+        # Văn bản mới: nội dung đầy đủ đã lưu nguyên trạng ở CHUNGTU; nhật ký giữ số, ngày, người ký và kết luận
+        meta = {k: meta[k] for k in ("so_van_ban", "ngay_van_ban", "nguoi_ky")}
+        data = {result_field: data[result_field]} if result_field in data else {}
+    status = {}
+    for cid, old in status_before.items():
+        new = db.execute("SELECT tinh_trang FROM CONGDAN WHERE ma_cd=?", (cid,)).fetchone()[0]
+        if new != old:
+            status[cid] = {"truoc": old, "sau": new}
+    payload = {"id": ident, "ma_dot": dot, "phien_ban": version, "truoc_id": prev["id"] if prev else None,
+               "ma_cd": ids[0] if len(ids) == 1 else None, "so_cong_dan": len(ids) if len(ids) > 1 else None,
+               "tinh_trang": status}
+    if prev:
+        payload["thay_doi"] = {**thay_doi(before_meta, meta), **thay_doi(before_data, data, hidden)}
+    else:
+        payload["sau"] = {**meta, **data}
+    if len(json.dumps(payload, ensure_ascii=False, default=str)) > AUDIT_MAX:
+        # B20.noidung tối đa 500 ký tự: giữ tên trường thay đổi, giá trị chi tiết tra ở phiên bản trước, sau
+        key = "thay_doi" if prev else "sau"
+        payload[key] = sorted(payload[key])
+    return payload
+
+
 def handover_source(db, cid):
     return db.execute(
         "SELECT n.ten_nd,v.nguoi_ky,v.so_van_ban AS number,json_extract(v.noi_dung,'$.Ngày sự kiện') AS day, "
@@ -287,7 +408,8 @@ def linked_order(db, dot, cid, number):
     ).fetchone()
 
 
-def receive(code):
+def receive(code, mau=None):
+    """Tiếp nhận chứng từ loại code; mau cố định loại đơn 0301 (MB06 ở 01.03.01, MB05 ở 03.03.01)."""
     db = get_db()
     dot = chon_dot(db)
     if dot is None:
@@ -313,9 +435,9 @@ def receive(code):
         flash("Chứng từ này đã có bản cập nhật. Hãy mở phiên bản hiện tại để sửa.", "loi")
         return redirect(url_for(request.endpoint, dot=dot["ma_dot"]))
     prior_data = json.loads(editing["noi_dung"]) if editing else {}
-    mode = prior_data.get("Mẫu đơn", request.values.get("mau", "MB05")) if code == "0301" else None
-    if code == "0301" and mode not in OPTIONS["Mẫu đơn"]:
-        mode = "MB05"
+    mode = mau if code == "0301" else None
+    if code == "0301" and (mode not in OPTIONS["Mẫu đơn"] or (editing and prior_data.get("Mẫu đơn") != mode)):
+        abort(404)   # mỗi loại đơn chỉ mở, sửa trong chức năng của nó
     if request.method == "POST":
         try:
             db.execute("BEGIN IMMEDIATE")
@@ -334,6 +456,8 @@ def receive(code):
             old_members = receipt_members(db, prev["id"]) if prev else []
             meta = {k: request.form.get(k, "").strip() for k in META}
             data = {k: request.form.get(k, "").strip() for k in fields}
+            if code == "0301":
+                data["Mẫu đơn"] = mode   # loại đơn theo chức năng được cấp quyền, không theo trường ẩn của form
             fresh_intake = code == "0103" and not prev and request.form.get("tiep_nhan_day_du") == "1"
             if fresh_intake:
                 registered_on = data["Ngày đăng ký"] or core.today().isoformat()
@@ -387,8 +511,9 @@ def receive(code):
             roster_is_original = code == "0401" and file and file.filename.lower().endswith(".csv")
             if roster_is_original and not roster:
                 roster = file
+            csv_kinds = {}
             if roster:
-                csv_ids = read_roster(roster)
+                csv_ids, csv_kinds = read_roster(roster, with_kind=True) if code == "0401" else (read_roster(roster), {})
                 if ids and set(ids) != set(csv_ids):
                     raise ValueError("Danh sách đã chọn và danh sách trong CSV khác nhau.")
                 ids = csv_ids
@@ -400,29 +525,43 @@ def receive(code):
                 ids = ordered
             if not ids or len(ids) != len(set(ids)) or (code not in ("0101","0401","0105") and len(ids)!=1):
                 raise ValueError("Kiểm tra danh sách công dân trên văn bản.")
+            if code == "0401":
+                data["_dien_goi"] = call_kinds(dot, ids, csv_kinds, request.form.getlist("du_phong"))
             digital_members = (set(ids) & nhapnguon.latest_self_reports(db, dot["ma_dot"]).keys()
-                               if code in ("0204", "0305", "0401", "0402", "0403") else set())
+                               if code == "0403" else set())
             if code == "0203" and not (prev or legacy_summons):
                 if ids[0] not in screening.eligible_for_exam(db, dot["ma_dot"]):
                     raise ValueError("Chỉ lưu giấy gọi khám cho công dân đạt sơ tuyển trong đợt và đủ điều kiện gọi.")
-                arrival = core.parse_datetime(data["Thời gian có mặt"])
-                if not arrival or (arrival.date() - date.fromisoformat(meta["ngay_van_ban"])).days < 15:
-                    raise ValueError("Kiểm tra thời gian có mặt. Ngày khám phải cách ngày văn bản ít nhất 15 ngày.")
+            if code in GIAO_TRUOC_15 and not legacy_summons:
+                check_delivery_time(code, meta, data)
+            if code in GIAO_TRUOC_15 and not (prev or legacy_summons):
+                check_duplicate_document(db, code, dot["ma_dot"], ids[0])
+            if code == "0404":
+                check_supplementary_order(db, dot["ma_dot"], data["Số lệnh liên quan"], prev["id"] if prev else None,
+                                          prev["so_van_ban"] if prev else None)
+                if not prev:
+                    check_reserve_replacement(db, dot["ma_dot"], ids[0])
+            # Bảng 4.6: điều kiện áp dụng cho mọi hồ sơ, kể cả hồ sơ có từ trước khi có phiếu tự khai điện tử
             if code == "0305" and data["Kết quả đã xác nhận"] == "Đủ điều kiện":
-                if digital_members:
-                    check_review_criteria(db, dot, ids[0])
-            if code == "0204" and not prev and digital_members:
+                check_review_criteria(db, dot, ids[0])
+            if code == "0204" and not prev:
                 if ids[0] not in screening.called_for_exam(db, dot["ma_dot"]):
                     raise ValueError("Hồ sơ chưa có giấy gọi khám đã ban hành trong đợt này.")
-            if code == "0401" and digital_members:
+            discrepancy = None
+            if code == "0401":
+                # Bảng 4.6 bước 6: danh sách cấp tỉnh phê duyệt là văn bản gốc; lệch với kết quả Hội đồng thì báo
+                # sai lệch để cán bộ đối chiếu, không tự bỏ người khỏi danh sách
                 from backend.m05 import bao_cao_mb08
                 reviewed = {row["ma_cd"] for row in bao_cao_mb08(db, dot)["ds"]}
-                if not digital_members <= reviewed:
-                    raise ValueError("Danh sách có công dân chưa được Hội đồng xác nhận đủ điều kiện trong đợt.")
-            if code == "0402" and not prev and digital_members:
+                if missing := [cid for cid in ids if cid not in reviewed]:
+                    discrepancy = len(missing)
+            if code == "0402" and not prev:
                 from backend.m03 import approved_candidates
-                if ids[0] not in {row["ma_cd"] for row in approved_candidates(db, dot["ma_dot"])}:
+                approved = {row["ma_cd"]: row["dien_goi"] for row in approved_candidates(db, dot["ma_dot"])}
+                if ids[0] not in approved:
                     raise ValueError("Hồ sơ chưa có trong danh sách đã phê duyệt của đợt.")
+                if approved[ids[0]] != "CHINH_THUC":   # Bảng 5.4 (04.02): lệnh gọi cho diện chính thức
+                    raise ValueError("Lệnh gọi chỉ lập cho công dân thuộc diện chính thức trong danh sách đã phê duyệt.")
             delivery_link = None
             if code == "0403":
                 delivery_link = linked_order(db, dot["ma_dot"], ids[0], data["Số lệnh liên quan"])
@@ -494,9 +633,13 @@ def receive(code):
                 if bio and not prev:
                     for field, column in BIOGRAPHY_FIELDS.items():
                         data[field] = data[field] or bio[column] or ""
+            prev_data = json.loads(prev["noi_dung"]) if prev else None
+            ghibang.prepare(db, code, mode, data, prev_data)
             original = db.execute("SELECT tep FROM CHUNGTU WHERE id=?", (prev["id"],)).fetchone()[0] if keep_file and not file else None
             ident = db.execute("INSERT INTO CHUNGTU(ma_cn,so_van_ban,ngay_van_ban,ngay_nhan,co_quan,chuc_danh,nguoi_ky,ma_dot,phien_ban,truoc_id,khoa_gui,noi_dung,ten_tep,tep,ma_nd,tg_ghi) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (code,*meta.values(),dot["ma_dot"],version,prev["id"] if prev else None,key,json.dumps(data,ensure_ascii=False),file.filename if file else prev["ten_tep"] if keep_file else None,file.read() if file else original,g.user["ma_nd"],core.now_str())).lastrowid
+            status_before = {cid: row[0] for cid in ids
+                             if (row := db.execute("SELECT tinh_trang FROM CONGDAN WHERE ma_cd=?", (cid,)).fetchone())}
             for cid in ids:
                 person = db.execute("SELECT c.ma_cd,c.ho_ten,c.ngay_sinh,c.so_cccd,c.que_quan,c.noi_thuong_tru,t.ten_thon,c.trinh_do_vh FROM CONGDAN c JOIN THON t USING(ma_thon) WHERE ma_cd=?", (cid,)).fetchone()
                 if not person:
@@ -543,6 +686,8 @@ def receive(code):
                 snapshot = dict(person)
                 if declared_health is not None:
                     snapshot.update(declared_health)
+                    ghibang.self_report(db, (g.user["ma_nd"], g.user["ten_nd"]), dot["ma_dot"], cid,
+                                        declared_health["tu_khai"])
                 db.execute("INSERT INTO CT_CHUNGTU VALUES (?,?,?)",(ident,cid,json.dumps(snapshot,ensure_ascii=False)))
                 if code == "0403" and data.get("_lenh_da_doi_chieu"):
                     recorded = handover_source(db, cid)
@@ -550,10 +695,17 @@ def receive(code):
                     db.execute("UPDATE CONGDAN SET tinh_trang='DA_NHAP_NGU',nam_nhap_ngu=?,don_vi_nhap_ngu=? "
                                "WHERE ma_cd=? AND (nam_nhap_ngu IS NULL OR nam_nhap_ngu<=?)",
                                (year, recorded["unit"], cid, year))
+            # Chương 3, Bảng 4.6: kết quả đã xác nhận ghi vào bảng của từ điển dữ liệu (B06, B07, B10 – B14)
+            ghibang.write(db, g.user, code, dot["ma_dot"], ids, meta, data,
+                          dict(prev) if prev else None, prev_data, old_members)
             if code=="0204":
                 log("Duyệt","PHIEUSUCKHOE",{"ma_dot":dot["ma_dot"],"id":ident})
-            log("Sửa" if prev else "Thêm","CHUNGTU",{"id":ident,"ma_dot":dot["ma_dot"]})
+            log("Sửa" if prev else "Thêm", "CHUNGTU",
+                audit_payload(db, code, ident, dot["ma_dot"], version, prev, meta, data, ids, status_before))
             db.commit()
+            if discrepancy:
+                flash(f"Sai lệch cần đối chiếu: {discrepancy} công dân trong danh sách phê duyệt chưa có kết quả "
+                      "đủ điều kiện được Hội đồng xác nhận trong đợt.", "canh")
             if prev:
                 flash("Đã cập nhật chứng từ. Bạn có thể tra lại bản trước.", "ok")
                 if code == "0103" and request.args.get("in_gcn") == "1":
@@ -623,7 +775,8 @@ def receive(code):
         values["Số lệnh liên quan"] = request.args.get("so_lenh", "")[:80]
     ui_fields = fields
     if mode:
-        omitted = {"Mẫu đơn", "Sức khỏe hiện tại", "Hoàn cảnh gia đình"} if mode == "MB05" else {"Mẫu đơn", "Tài liệu kèm theo"}
+        omitted = ({"Mẫu đơn", "Sức khỏe hiện tại", "Hoàn cảnh gia đình"} if mode == "MB05"
+                   else {"Mẫu đơn", "Tài liệu kèm theo", ghibang.DEFERMENT_CASE})
         ui_fields = [field for field in fields if field not in omitted]
     required = set(REQUIRED_FIELDS.get(code, ()))
     if code not in ("0202", "0204"):
@@ -651,7 +804,7 @@ def receive(code):
         ("SELECT ma_cd,ho_ten,gioi_tinh,que_quan,quoc_tich,trinh_do_vh,nghe_nghiep "
          if code == "0103" else "SELECT ma_cd,ho_ten ") + "FROM CONGDAN ORDER BY ho_ten,ma_cd")]
     prefill_fields = {}
-    intake_queue, eligible, exam_queue = None, None, None
+    intake_queue, eligible, exam_queue, source_queue = None, None, None, None
     current_report = None
     if code == "0202" and not editing:
         reports = nhapnguon.self_report_records(db, dot["ma_dot"])
@@ -674,6 +827,14 @@ def receive(code):
             schedule = eligible[selected_people[0]]
             values["Thời gian có mặt"] = schedule.get("exam_time") or ""
             values["Địa điểm"] = schedule.get("exam_place") or ""
+    if code == "0201" and not (editing or legacy_summons):
+        # Bảng 5.4: lọc nguồn sơ tuyển (đã đăng ký, trong độ tuổi gọi, không tạm hoãn, miễn) chưa có giấy trong đợt.
+        # Chỉ để tra cứu; người được gọi theo quyết định của Chủ tịch UBND cấp xã, hệ thống không tự quyết.
+        summoned = {row[0] for row in db.execute(
+            "SELECT c.ma_cd FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_cn='0201' AND v.ma_dot=? "
+            "UNION SELECT ma_cd FROM GIAYTRIEUTAP WHERE loai_giay='SO_TUYEN' AND ma_dot=?",
+            (dot["ma_dot"], dot["ma_dot"]))}
+        source_queue = [dict(row) for row in core.nguon_so_tuyen(db, dot["ma_dot"]) if row["ma_cd"] not in summoned]
     if code == "0204" and not editing:
         called = screening.called_for_exam(db, dot["ma_dot"])
         exam_queue = [person for person in people if person["ma_cd"] in called]
@@ -717,12 +878,15 @@ def receive(code):
     if code == "0305" and not editing:
         from backend.m05 import review_list as load_review_list
         review_list = load_review_list(db, dot)
-    return page("chungtu.html",thon=db.execute("SELECT * FROM THON ORDER BY ma_thon").fetchall() if code=="0101" else [],title=FORMS[code][0],transfer=TRANSFERS[code],legacy=legacy,meta=META,groups=field_groups(code, ui_fields), options=OPTIONS, code=code,
+    return page("chungtu.html",thon=db.execute("SELECT * FROM THON ORDER BY ma_thon").fetchall() if code=="0101" else [],title=FORMS[code][0],transfer=TRANSFERS[code],legacy=legacy,meta=META,groups=field_groups(code, ui_fields),
+                options={**OPTIONS, ghibang.DEFERMENT_CASE: list(ghibang.deferment_cases(db))}, code=code,
                 batch=code in BATCH_CODES, required=required, mode=mode, file_label=FILE_LABELS[code],
-                approved_stats=approved_stats, source_stats=source_stats, registered_people=registered_people, period=dates,
+                approved_stats=approved_stats, source_stats=source_stats,
+                reserve_people=(request.form.getlist("du_phong") if request.method == "POST" else
+                                [cid for cid, kind in prior_data.get("_dien_goi", {}).items() if kind == "DU_PHONG"]), registered_people=registered_people, period=dates,
                 history_result=history_result,
                 review_list=review_list,
-                intake_queue=intake_queue, eligible=eligible, exam_queue=exam_queue, current_report=current_report,
+                intake_queue=intake_queue, eligible=eligible, exam_queue=exam_queue, source_queue=source_queue, current_report=current_report,
                 screening_labels=screening.RESULT_LABELS,
                 autofill=prefill_fields, selected_people=selected_people, editing=editing, values=values,
                 cancel_edit=cancel_edit,
@@ -748,12 +912,13 @@ def detail(ident):
     code = row[0]
     if code in (nhapnguon.SOURCE_CODE, nhapnguon.HEALTH_SOURCE):
         abort(404)
-    if not has(code[:2]+"."+code[2:]):
-        abort(403)
     row = db.execute(
         "SELECT v.*,n.ten_nd AS nguoi_nhap FROM CHUNGTU v JOIN NGUOIDUNG n USING(ma_nd) WHERE v.id=?",
         (ident,),
     ).fetchone()
+    form_type = json.loads(row["noi_dung"]).get("Mẫu đơn") if code == "0301" else None
+    if not has(rights.cn_chung_tu(code, form_type)):
+        abort(403)
     if request.endpoint=="chungtu.file":
         if row["tep"] is None:
             abort(404)
@@ -772,12 +937,12 @@ def detail(ident):
 
         label = SUMMONS_TYPES.get(code)
         register_url = None
-        if code == "0102" and has("01.03") and not newer:
+        if code == "0102" and has("01.01.03") and not newer:
             registered = db.execute("SELECT 1 FROM GIAYCHUNGNHAN WHERE ma_cd=?", (p["ma_cd"],)).fetchone()
             if not registered:
                 register_url = url_for("m01.f0103", dot=row["ma_dot"], ma_cd=p["ma_cd"])
         delivery_url = None
-        if order and has("04.03") and not newer:
+        if order and has("04.04.03") and not newer:
             delivery_url = url_for("m04.f0403", dot=row["ma_dot"], ma_cd=p["ma_cd"], so_lenh=row["so_van_ban"])
         return _in(
             "in/mb09.html" if order else "in/mb02.html", "CHUNGTU",

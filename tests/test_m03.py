@@ -1,7 +1,7 @@
 """Giai đoạn 6: M03 Xét duyệt tiêu chuẩn nhập ngũ (03.01–03.05) – KS02, KS05, KS06, KS07, KS08."""
 import pytest
 
-from backend import core
+import core
 from conftest import post
 
 DOT = "DOT2027"

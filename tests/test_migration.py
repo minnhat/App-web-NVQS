@@ -1,8 +1,8 @@
 import sqlite3
 
 import pytest
-from backend import core
-from database import seed
+import core
+import seed
 from database.upgrade import MIGRATIONS, upgrade
 
 

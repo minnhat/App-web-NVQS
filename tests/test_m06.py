@@ -72,9 +72,9 @@ def test_ks02_nhom_nghiep_vu_khong_vao_quan_tri(as_user):
 
 def test_ks02_menu_chi_hien_chuc_nang_duoc_cap(as_user):
     html = as_user("N4").get("/").get_data(as_text=True)
-    assert 'data-ma="00.01"' in html and "Quản lý tài khoản" in html and "01.01" not in html
+    assert 'data-ma="00.01"' in html and "Quản lý tài khoản" in html and "01.01.01" not in html
     html = as_user("N3").get("/").get_data(as_text=True)
-    assert "00.01" not in html and "03.05" not in html
+    assert "00.01" not in html and "03.03.05" not in html
 
 
 def test_quan_tri_vao_duoc_moi_trang(as_user):
@@ -127,7 +127,8 @@ def test_00_04_nhat_ky_hien_thay_doi_truoc_sau_bang_loi(as_user):
     r = c.get("/quan-tri/nhat-ky-hoat-dong")
     html = r.get_data(as_text=True)
     assert r.status_code == 200
-    assert "Không được dùng → Được dùng" in html and '"truoc"' not in html and "nA" not in html
+    visible = re.sub(r'(?:value|content)="[^"]*"', "", html)   # bỏ mã CSRF ngẫu nhiên, chỉ xét chữ hiển thị
+    assert "Không được dùng → Được dùng" in html and '"truoc"' not in html and "nA" not in visible
 
 
 def test_00_02_khong_tu_thu_hoi_quyen_phan_quyen(as_user, conn):
@@ -239,3 +240,17 @@ def test_00_04_so_dem_khong_bi_doi_thanh_co_khong():
     from backend import m06
     assert m06._gia_tri({"CHI_TIEU": 1, "TRA_VE": 0}, {}) == "Nguồn thấp hơn chỉ tiêu: 1, Trả về: 0"
     assert m06._gia_tri(True, {}) == "Có" and m06._gia_tri("nA", {}) == "Không được dùng"
+
+
+def test_00_02_cap_them_quyen_co_hieu_luc_ngay(as_user, conn):
+    """KS02: quản trị cấp thêm chức năng cho vai trò thì người dùng dùng được ngay, thu hồi thì mất quyền."""
+    clerk = as_user("N1")
+    assert clerk.get("/quan-tri/nhat-ky-dang-nhap").status_code == 403
+    admin = as_user("N4")
+    post(admin, "/quan-tri/phan-quyen", {"ma_nhom": "N1", "ma_quyen": "Q0003"})
+    assert conn.execute("SELECT 1 FROM PHANQUYEN WHERE ma_nhom='N1' AND ma_quyen='Q0003'").fetchone()
+    clerk = as_user("N1")
+    assert clerk.get("/quan-tri/nhat-ky-dang-nhap").status_code == 200
+    admin = as_user("N4")
+    post(admin, "/quan-tri/phan-quyen", {"ma_nhom": "N1", "ma_quyen": "Q0003"})
+    assert as_user("N1").get("/quan-tri/nhat-ky-dang-nhap").status_code == 403

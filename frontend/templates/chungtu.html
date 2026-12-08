@@ -25,12 +25,9 @@
   </section>
 {% endif %}
 {% if review_list %}{% include "_ket_qua_xet_duyet.html" %}{% endif %}
-{% if intake_queue is not none or eligible is not none or exam_queue is not none %}{% include "_hang_doi_suc_khoe.html" %}{% endif %}
-{% if mode and not editing %}
-<nav class="inline receipt-tabs" aria-label="Loại đơn">
-  <a class="btn {{ 'sec' if mode != 'MB05' }}" href="{{ url_for(request.endpoint, dot=d.ma_dot, mau='MB05') }}" {% if mode == 'MB05' %}aria-current="page"{% endif %}>Đơn xin tạm hoãn</a>
-  <a class="btn {{ 'sec' if mode != 'MB06' }}" href="{{ url_for(request.endpoint, dot=d.ma_dot, mau='MB06') }}" {% if mode == 'MB06' %}aria-current="page"{% endif %}>Đơn tình nguyện nhập ngũ</a>
-</nav>
+{% if intake_queue is not none or eligible is not none or exam_queue is not none or source_queue is not none %}{% include "_hang_doi_suc_khoe.html" %}{% endif %}
+{% if code == '0402' and not editing and has('04.04.02') %}
+<p class="inline"><a class="btn sec small" href="{{ url_for('m04.f0404', dot=d.ma_dot) }}">Lệnh gọi bổ sung thay người bị trả về</a></p>
 {% endif %}
 {% set action = 'Lập danh sách mới' if code == '0101' else 'Đăng ký hồ sơ NVQS' if code == '0103' else 'Ghi kết quả sơ tuyển' if code == '0202' else 'Lưu giấy gọi khám' if code == '0203' else 'Tiếp nhận đơn mới' if mode else 'Lưu lệnh đã ký' if code in ('0402', '0404') else 'Ghi biên bản xét duyệt' if code == '0305' else 'Ghi hồ sơ mới' %}
 {% if eligible is none or eligible %}
@@ -109,9 +106,9 @@
     {% else %}
     <label data-citizen-filter hidden>Tìm theo mã hoặc tên <input type="search" autocomplete="off"></label>
     <label data-citizen-select>{{ 'Chọn các hồ sơ theo văn bản' if batch else 'Chọn một hồ sơ' }}
-      <select name="ma_cd" data-citizens {% if code == '0103' and has('01.01') %}data-new-person-url="{{ url_for('m01.sua_cong_dan', dot=d.ma_dot, ve='dang_ky') }}"{% endif %} {% if batch %}multiple size="6"{% else %}required{% endif %}>
+      <select name="ma_cd" data-citizens {% if code == '0103' and has('01.01.01') %}data-new-person-url="{{ url_for('m01.sua_cong_dan', dot=d.ma_dot, ve='dang_ky') }}"{% endif %} {% if batch %}multiple size="6"{% else %}required{% endif %}>
         {% if not batch %}<option value="">Chọn công dân</option>{% endif %}
-        {% if code == '0103' and has('01.01') %}<option value="them_moi">Công dân chưa có hồ sơ</option>{% endif %}
+        {% if code == '0103' and has('01.01.01') %}<option value="them_moi">Công dân chưa có hồ sơ</option>{% endif %}
         {% for p in people %}
           <option value="{{ p.ma_cd }}"{% if p.ma_cd in selected_people %} selected{% endif %}
             {% if p.report_id %}data-intake-id="{{ p.report_id }}"{% endif %}
@@ -119,9 +116,17 @@
         {% endfor %}
       </select>
     </label>
-    {% if code == '0103' and has('01.01') %}<noscript><a href="{{ url_for('m01.sua_cong_dan', dot=d.ma_dot, ve='dang_ky') }}">Công dân chưa có hồ sơ</a></noscript>{% endif %}
+    {% if code == '0103' and has('01.01.01') %}<noscript><a href="{{ url_for('m01.sua_cong_dan', dot=d.ma_dot, ve='dang_ky') }}">Công dân chưa có hồ sơ</a></noscript>{% endif %}
     {% if batch %}
     <div data-citizen-checkboxes hidden></div>
+    {% if code == "0401" %}
+    <label>Công dân thuộc diện dự phòng (theo văn bản phê duyệt)
+      <select name="du_phong" multiple size="4">
+        {% for p in people %}<option value="{{ p.ma_cd }}"{% if p.ma_cd in reserve_people %} selected{% endif %}>{{ p.ho_ten }}</option>{% endfor %}
+      </select>
+    </label>
+    <p class="muted">Người không chọn ở đây thuộc diện chính thức; số chính thức không vượt chỉ tiêu của đợt ({{ d.chi_tieu }}). Nếu nộp danh sách bằng tệp CSV, thêm cột <code>dien_goi</code> ghi Chính thức hoặc Dự phòng.</p>
+    {% endif %}
     {% if code != "0401" %}
     <details class="receipt-extra">
       <summary>Nhập danh sách từ Excel (CSV UTF-8) hoặc ghi thứ tự</summary>
@@ -233,8 +238,8 @@
 {% if code == "0101" %}</details>{% else %}</section>{% endif %}
 {% endif %}
 {% if legacy %}
-<details class="card dossier-section"><summary>Chứng từ lưu sẵn · {{ legacy|length }}</summary>
-  <table data-filter-fields="0:search;1:search;2:date" data-filter-title="Lọc chứng từ lưu sẵn">
+<details class="card dossier-section"><summary>Bản ghi trong hồ sơ · {{ legacy|length }}</summary>
+  <table data-filter-fields="0:search;1:search;2:date" data-filter-title="Lọc bản ghi trong hồ sơ">
     <thead><tr><th>Số chứng từ</th><th>Công dân</th><th>Ngày trên chứng từ</th></tr></thead>
     <tbody>{% for label,person,day,link in legacy %}<tr><td><a href="{{ link }}">{{ label }}</a></td><td>{{ person }}</td>
       <td>{{ day|ngay }}</td></tr>{% endfor %}</tbody>

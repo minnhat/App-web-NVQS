@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block sub %}Phiếu đã tiếp nhận được chuyển đến Bộ phận y tế để đối chiếu và xác nhận sơ tuyển.{% endblock %}
+{% block sub %}Ghi phần tự khai của công dân trên phiếu sức khỏe (sơ yếu lý lịch, tiền sử bệnh), sau đó ghi kết luận sơ tuyển do tổ sơ tuyển xác nhận.{% endblock %}
 {% block content %}
 {% include "_chon_dot.html" %}
 {% from "_phieu_tu_khai.html" import phieu_tu_khai with context %}
@@ -36,21 +36,15 @@
   </details>
 </details>
 <section class="card">
-  <h2>Tự khai đã tiếp nhận</h2>
+  <div class="section-head"><h2>Tự khai đã tiếp nhận</h2><a class="btn small sec" href="{{ url_for('m02.f0202', dot=d.ma_dot) }}">Ghi kết luận sơ tuyển</a></div>
   <table data-filter-fields="1:search;2:select;3:date;5:select">
     <thead><tr><th>STT</th><th>Công dân</th><th>Thôn</th><th>Ngày nhận</th><th>Người tiếp nhận</th><th>Sơ tuyển</th></tr></thead>
     <tbody>{% for row in reports %}
       {% set status = statuses.get(row.ma_cd, {}) %}
       <tr><td>{{ loop.index }}</td><td><a href="{{ url_for('ho_so_chi_tiet', ma_cd=row.ma_cd, dot=d.ma_dot, _anchor='suc-khoe') }}">{{ row.ho_ten }}</a></td>
         <td>{{ row.ten_thon }}</td><td data-filter-value="{{ row.ngay_nhan }}">{{ row.ngay_nhan|ngay }}</td><td>{{ row.ten_nd }}</td>
-        <td>{{ result_labels.get(status.get('result'), 'Chờ bộ phận y tế') }}{% if status.get('entered_by') %}<small class="hint">{{ status.entered_by }}</small>{% endif %}</td></tr>
+        <td>{{ result_labels.get(status.get('result'), 'Chờ kết luận') }}{% if status.get('entered_by') %}<small class="hint">{{ status.entered_by }}</small>{% endif %}</td></tr>
     {% else %}<tr><td colspan="6">Chưa tiếp nhận phiếu nào trong đợt này.</td></tr>{% endfor %}</tbody>
   </table>
 </section>
-{% if old_papers %}
-<details class="card dossier-section">
-  <summary>Chứng từ sơ tuyển đã lưu</summary>
-  <ul>{% for row in old_papers %}<li><a href="{{ url_for('chungtu.detail', ident=row.id) }}">{{ row.so_van_ban }}</a> · {{ row.ngay_van_ban|ngay }}</li>{% endfor %}</ul>
-</details>
-{% endif %}
 {% endblock %}

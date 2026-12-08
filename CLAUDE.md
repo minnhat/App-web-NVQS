@@ -43,7 +43,7 @@ Tiến độ ghi trong `PROGRESS.md`. **Đầu mỗi phiên, đọc `PROGRESS.md
 - `app.py` – đăng nhập, phân quyền, nhật ký; 21 chức năng nghiệp vụ, 7 quản trị (00.01–00.07), 4 ISR
 - `views.py` + `templates/` – giao diện, báo cáo MB08, MB10, trang in MB02, MB04, MB09
 - `seed.py` – dữ liệu giả lập: 6 thôn/tổ dân phố, 138 công dân, 3 đợt tuyển quân 2025–2027 (đợt 2027 đang ở bước 3–4)
-- `tests/test_smoke.py` (quyền 4 nhóm), `tests/test_flow.py` (luồng 10 bước + KS01–KS13)
+- `tests/smoke.py` (quyền 4 nhóm), `tests/flow.py` (luồng 10 bước + KS01–KS13); `pytest.ini` gom cả hai
 - `README.md` – cách cài, chạy, tài khoản thử
 
 ## Quy tắc bắt buộc

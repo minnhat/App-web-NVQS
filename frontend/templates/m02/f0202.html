@@ -20,7 +20,7 @@
         <label class="wide">Tiền sử bản thân <input name="tien_su_bt" maxlength="300" value="{{ r.tien_su_bt or 'Không' }}"></label>
         <div class="form-actions"><button class="btn small">Lưu</button></div>
       </form></details></td></tr>
-  {% else %}<tr><td colspan="6" class="muted">Chưa có giấy triệu tập sơ tuyển trong đợt. Lập giấy ở {{ cn_lk('02.01') }}.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="6" class="muted">Chưa có giấy triệu tập sơ tuyển trong đợt. Lập giấy ở {{ cn_lk('02.02.01') }}.</td></tr>{% endfor %}
 </table>
-<p class="note">Đạt → gọi khám ({{ cn_lk('02.03') }}); Diện miễn → chuyển Hội đồng NVQS xét miễn ({{ cn_lk('03.02') }}); Không đạt → không gọi khám. Đã có kết quả khám thì không sửa.</p>
+<p class="note">Đạt → gọi khám ({{ cn_lk('02.02.03') }}); Diện miễn → chuyển Hội đồng NVQS xét miễn ({{ cn_lk('03.03.02') }}); Không đạt → không gọi khám. Đã có kết quả khám thì không sửa.</p>
 {% endblock %}

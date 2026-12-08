@@ -11,10 +11,10 @@ from pathlib import Path
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, request, url_for
 
-from backend import core
+import core
 from backend import giaodien
-from backend import rights
-from backend import views
+import rights
+import views
 from backend.kiemsoat import form_str, get_db, log, need, page
 
 bp = Blueprint("m06", __name__, url_prefix="/quan-tri")
@@ -292,8 +292,9 @@ def f0004():
             except (ValueError,AttributeError):
                 return []
         try:
-            return [(_nhan_khoa(key) or key, _gia_tri(value, role_names))
-                    for key, value in audit_ids(json.loads(raw)).items()]
+            # Khóa nội bộ không có nhãn (mã chứng từ, phiên bản trước) thì không hiện tên trường kỹ thuật
+            return [(_nhan_khoa(key), _gia_tri(value, role_names))
+                    for key, value in audit_ids(json.loads(raw)).items() if _nhan_khoa(key)]
         except (TypeError, ValueError):
             return []
     muc = [{"ngay": r["tg_thuchien"][:10], "gio": r["tg_thuchien"][11:16], "nguoi": r["ten_nd"], "hanh_dong": r["hanhdong"],
@@ -317,6 +318,10 @@ TEN_BANG = {
     "XACMINH": "Xác minh tại địa bàn", "CSDL": "Toàn bộ dữ liệu",
 }
 NHAN_KHOA = {
+    "so_van_ban": "Số văn bản", "ngay_van_ban": "Ngày văn bản", "ngay_nhan": "Ngày nhận",
+    "co_quan": "Cơ quan cung cấp", "chuc_danh": "Chức danh người ký", "nguoi_ky": "Người ký",
+    "phien_ban": "Phiên bản", "truoc_id": None, "id": None,
+    # Chương 11: nhật ký cho quản trị dùng mã công dân (giả danh hóa), không hiện họ tên
     "ma_cd": "Công dân", "ma_nd": "Người dùng", "ma_nhom": "Vai trò", "ma_quyen": "Chức năng", "ma_dot": "Đợt",
     "dot_nhap": "Đợt", "phuc_tra_dot": "Đợt phúc tra", "truoc": "Trước", "sau": "Sau", "thay_doi": "Thay đổi",
     "tinhtrang_truoc": "Trước", "tinhtrang_sau": "Sau", "tinh_trang": "Tình trạng", "trang_thai": "Trạng thái",
@@ -362,6 +367,8 @@ def _nhan_khoa(k: str) -> str | None:
     """Nhãn bằng lời của một khóa trong nhật ký; mã định danh nội bộ (ma_xd, ma_phieu…) không có nhãn thì ẩn."""
     if k in NHAN_KHOA:
         return NHAN_KHOA[k]
+    if re.fullmatch(r"CD[0-9]+", k):  # tình trạng theo từng công dân: không hiện mã công dân
+        return "Công dân"
     if k.isupper():  # loại cảnh báo, trạng thái: CHUA_DK, TRA_VE…
         return views.NHAN.get(k, k)
     if k.startswith("ma_"):

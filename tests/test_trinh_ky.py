@@ -1,5 +1,5 @@
 from conftest import post
-from test_chungtu import baseline_screening, save
+from test_chungtu import DU_XAC_NHAN, baseline_screening, save
 
 DOT = "DOT2027"
 CID = "CD0138"
@@ -30,10 +30,10 @@ def test_review_reads_political_and_health_records_in_role_scope(as_user, conn):
 def test_council_filters_confirmed_results_and_prints_eligible_report(as_user, conn):
     other = "CD0137"
     council = as_user("N2")
-    save(council, "0305", CID, so_van_ban="BB-DU", ngay_van_ban="2026-12-03")
+    save(council, "0305", DU_XAC_NHAN, so_van_ban="BB-DU", ngay_van_ban="2026-12-03")
     save(council, "0305", other, so_van_ban="BB-KHONG-DU", ngay_van_ban="2026-12-04",
          **{"Kết quả đã xác nhận": "Không đủ điều kiện"})
-    village = conn.execute("SELECT ma_thon FROM CONGDAN WHERE ma_cd=?", (CID,)).fetchone()[0]
+    village = conn.execute("SELECT ma_thon FROM CONGDAN WHERE ma_cd=?", (DU_XAC_NHAN,)).fetchone()[0]
     html = council.get(REVIEW + f"&thon={village}&ket_qua=1&tu_ngay=2026-12-03&den_ngay=2026-12-03").get_data(as_text=True)
     results = html.split('aria-labelledby="ket-qua-xet-duyet"')[1].split("</section>")[0]
     assert "BB-DU" in results and "BB-KHONG-DU" not in results
@@ -43,7 +43,7 @@ def test_council_filters_confirmed_results_and_prints_eligible_report(as_user, c
     report = post(council, "/bao-cao/0501", {"dot": DOT, "so_bc": "18"})
     assert 'data-mau="MB08"' in report.get_data(as_text=True)
     approved, rejected = [conn.execute("SELECT ho_ten FROM CONGDAN WHERE ma_cd=?", (cid,)).fetchone()[0]
-                          for cid in (CID, other)]
+                          for cid in (DU_XAC_NHAN, other)]
     paper = report.get_data(as_text=True).split('class="print-page mb08"')[1]
     assert approved in paper and rejected not in paper
 
