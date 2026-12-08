@@ -50,14 +50,59 @@ def baseline_screening(conn, cid, result=None, dot="DOT2027"):
     conn.commit()
 
 
+def hoi_dong_du(db, cid, dien_goi=None):
+    """Hồ sơ Hội đồng đã xác nhận đủ điều kiện (B07 chính trị đạt, B12 đã chốt, B13 đủ điều kiện, đúng mã kiểm tra);
+    dien_goi ghi sẵn danh sách cấp tỉnh đã phê duyệt với diện gọi đó."""
+    if not db.execute("SELECT 1 FROM LYLICH WHERE ma_cd=?", (cid,)).fetchone():
+        db.execute("INSERT INTO LYLICH(ma_ll,ma_cd,ngay_khai,dan_toc,ma_nd,ten_nd) "
+                   "VALUES (?,?,'2026-04-10','Kinh','ND01','Cán bộ kiểm thử')",
+                   (core.next_id(db, "LYLICH", "ma_ll", "LL", 4), cid))
+    db.execute("UPDATE LYLICH SET nhan_xet_xa='Lý lịch rõ ràng',ngay_nhan_xet='2026-11-28',kl_chinh_tri='DAT',"
+               "nguoi_nhan_xet='Trưởng Công an xã (giả lập)',ma_nd_xm='ND02' WHERE ma_cd=?", (cid,))
+    card = db.execute("SELECT ma_phieu,da_chot FROM PHIEUSUCKHOE WHERE ma_cd=? AND ma_dot='DOT2027'", (cid,)).fetchone()
+    if not card:
+        ident = core.next_id(db, "PHIEUSUCKHOE", "ma_phieu", "PSK", 5)
+        db.execute("INSERT INTO PHIEUSUCKHOE(ma_phieu,ma_cd,ma_dot,ngay_khai,ma_nd,ten_nd) "
+                   "VALUES (?,?,'DOT2027','2026-11-01','ND03','Cán bộ y tế kiểm thử')", (ident, cid))
+        card = {"ma_phieu": ident, "da_chot": 0}
+    if not card["da_chot"]:
+        db.execute("UPDATE PHIEUSUCKHOE SET phan_loai_sk=1,ngay_ket_luan='2026-12-01',"
+                   "nguoi_ket_luan='Chủ tịch hội đồng khám (giả lập)' WHERE ma_phieu=?", (card["ma_phieu"],))
+        db.execute("UPDATE PHIEUSUCKHOE SET da_chot=1 WHERE ma_phieu=?", (card["ma_phieu"],))
+        db.execute("UPDATE PHIEUSUCKHOE SET ma_kiem_tra=? WHERE ma_phieu=?",
+                   (core.ma_kiem_tra_psk(db, card["ma_phieu"]), card["ma_phieu"]))
+    row = db.execute("SELECT ma_xd FROM XETDUYET WHERE ma_cd=? AND ma_dot='DOT2027'", (cid,)).fetchone()
+    ident = row[0] if row else core.next_id(db, "XETDUYET", "ma_xd", "XD", 5)
+    if not row:
+        db.execute("INSERT INTO XETDUYET(ma_xd,ma_cd,ma_dot,ma_nd,ten_nd) VALUES (?,?,'DOT2027','ND02','Hội đồng')",
+                   (ident, cid))
+    db.execute("UPDATE XETDUYET SET ngay_xet='2026-12-02',du_dieu_kien=1,ly_do_khong_du=NULL,"
+               "tt_xet_duyet=COALESCE(?,COALESCE(tt_xet_duyet,'HD_THONG_QUA')),so_qd_ds_tinh=COALESCE(?,so_qd_ds_tinh),"
+               "dien_goi=COALESCE(?,dien_goi) WHERE ma_xd=?",
+               ("TINH_PD" if dien_goi else None, "QD-DS-KT" if dien_goi else None, dien_goi, ident))
+    db.execute("UPDATE XETDUYET SET ma_kiem_tra=? WHERE ma_xd=?", (core.ma_kiem_tra_xd(db, ident), ident))
+
+
 def chuan_bi(client, code, cid):
     """Tiền đề nghiệp vụ cho văn bản mới (KS09, Bảng 4.6): seed đã lưu sẵn giấy đăng ký (B06) cho mọi công dân,
     nên lập giấy đăng ký mới thì bỏ giấy lưu sẵn; ghi kết quả khám cần giấy gọi khám trong đợt;
     phúc tra cần phiếu khám đã chốt (B12); xác minh chính trị cần lý lịch (B07)."""
+    if code == "0401" and isinstance(cid, list):
+        db = core.connect(client.application.config["DATABASE"])
+        try:
+            for one in cid:
+                hoi_dong_du(db, one)
+            db.commit()
+        finally:
+            db.close()
     if not isinstance(cid, str) or not cid:
         return
     db = core.connect(client.application.config["DATABASE"])
     try:
+        if code == "0401":
+            hoi_dong_du(db, cid)
+        if code == "0404":   # người thay thế thuộc diện dự phòng đã được cấp tỉnh phê duyệt
+            hoi_dong_du(db, cid, "DU_PHONG")
         if code == "0102" and not db.execute("SELECT 1 FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) "
                                              "WHERE v.ma_cn='0102' AND c.ma_cd=?", (cid,)).fetchone():
             db.execute("DELETE FROM GIAYTRIEUTAP WHERE ma_cd=? AND loai_giay='DANG_KY'", (cid,))

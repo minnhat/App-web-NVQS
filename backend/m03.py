@@ -84,7 +84,8 @@ def lenh_trinh_ky():
     dot = chon_dot(db)
     if not dot:
         abort(404)
-    candidates = approved_candidates(db, dot["ma_dot"])
+    # Bảng 5.4 (04.02): lệnh gọi lập cho diện chính thức
+    candidates = [row for row in approved_candidates(db, dot["ma_dot"]) if row["dien_goi"] == "CHINH_THUC"]
     citizen_id = request.form.get("ma_cd") if request.method == "POST" else request.args.get("ma_cd")
     person = next((row for row in candidates if row["ma_cd"] == citizen_id), None)
     if citizen_id and person is None:

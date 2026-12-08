@@ -119,6 +119,14 @@
     {% if code == '0103' and has('01.01.01') %}<noscript><a href="{{ url_for('m01.sua_cong_dan', dot=d.ma_dot, ve='dang_ky') }}">Công dân chưa có hồ sơ</a></noscript>{% endif %}
     {% if batch %}
     <div data-citizen-checkboxes hidden></div>
+    {% if code == "0401" %}
+    <label>Công dân thuộc diện dự phòng (theo văn bản phê duyệt)
+      <select name="du_phong" multiple size="4">
+        {% for p in people %}<option value="{{ p.ma_cd }}"{% if p.ma_cd in reserve_people %} selected{% endif %}>{{ p.ho_ten }}</option>{% endfor %}
+      </select>
+    </label>
+    <p class="muted">Người không chọn ở đây thuộc diện chính thức; số chính thức không vượt chỉ tiêu của đợt ({{ d.chi_tieu }}). Nếu nộp danh sách bằng tệp CSV, thêm cột <code>dien_goi</code> ghi Chính thức hoặc Dự phòng.</p>
+    {% endif %}
     {% if code != "0401" %}
     <details class="receipt-extra">
       <summary>Nhập danh sách từ Excel (CSV UTF-8) hoặc ghi thứ tự</summary>

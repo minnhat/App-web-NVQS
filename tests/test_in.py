@@ -189,7 +189,7 @@ def test_export_allowlist_after_source_receipt(as_user):
             assert f">In {official}<" not in html
             assert "Văn bản đã tiếp nhận" in html and "Người tiếp nhận" in html
     yte = as_user("N3")
-    url = save(yte, "0204", "CD0138")
+    url = save(yte, "0204", "CD0137")   # CD0138 đã có phiếu khám chốt khi vào danh sách phê duyệt (KS06)
     assert "data-print" not in yte.get(url).get_data(as_text=True)
 
 

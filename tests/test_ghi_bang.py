@@ -149,3 +149,50 @@ def test_nang_cap_004_chep_chung_tu_cu_sang_bang_b(as_user, conn):
     don = conn.execute("SELECT noi_dung FROM CHUNGTU WHERE ma_cn='0301'").fetchone()[0]
     assert "Lý do hoặc nguyện vọng" in json.loads(don)
     assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
+
+
+def test_chot_quan_so_chinh_thuc_du_phong_khong_vuot_chi_tieu(as_user, conn):
+    """Bảng 5.4 (04.01, 04.02, 04.04), KS09: diện gọi theo văn bản; chính thức không vượt chỉ tiêu;
+    lệnh gọi cho diện chính thức, lệnh bổ sung cho diện dự phòng."""
+    import io
+    from test_chungtu import hoi_dong_du
+
+    for cid in ("CD0136", "CD0137", CID):
+        hoi_dong_du(conn, cid)
+    conn.execute("UPDATE DOTTUYENQUAN SET chi_tieu=2 WHERE ma_dot='DOT2027'")
+    conn.commit()
+    c = as_user("N1")
+    html = c.get("/goi-nhap-ngu/0401?dot=DOT2027").get_data(as_text=True)
+    assert 'name="du_phong"' in html
+    qua = post(c, "/goi-nhap-ngu/0401", {**payload("0401", ""), "ma_cd": ["CD0136", "CD0137", CID]})
+    assert "vượt chỉ tiêu (2)" in qua.get_data(as_text=True)
+    save(c, "0401", ["CD0136", "CD0137", CID], so_van_ban="QD-DS-02", du_phong=CID)
+    kinds = dict(conn.execute("SELECT ma_cd,dien_goi FROM XETDUYET WHERE ma_dot='DOT2027' AND so_qd_ds_tinh='QD-DS-02'"))
+    assert kinds == {"CD0136": "CHINH_THUC", "CD0137": "CHINH_THUC", CID: "DU_PHONG"}
+    du_phong = post(c, "/goi-nhap-ngu/0402", {**payload("0402", CID), "Thời gian có mặt": "2026-12-20T07:30"})
+    assert "diện chính thức" in du_phong.get_data(as_text=True)
+    save(c, "0402", "CD0137", so_van_ban="LG-CT-01")
+    save(c, "0403", "CD0137", **{"Số lệnh liên quan": "LG-CT-01", "Tình trạng xác nhận": "Trả về"})
+    chinh_thuc = post(c, "/goi-nhap-ngu/0404", {**payload("0404", "CD0136"), "Số lệnh liên quan": "LG-CT-01",
+                                                "Thời gian có mặt": "2026-12-20T07:30"})
+    assert "diện dự phòng" in chinh_thuc.get_data(as_text=True)
+    save(c, "0404", CID, so_van_ban="LG-BS-02", **{"Số lệnh liên quan": "LG-CT-01"})
+    # CSV có cột dien_goi
+    csv = "ma_cd,dien_goi\nCD0136,Chính thức\nCD0137,Dự phòng\n".encode("utf-8")
+    save(c, "0401", [], so_van_ban="QD-DS-03", tep=(io.BytesIO(csv), "danh-sach.csv"))
+    assert conn.execute("SELECT dien_goi FROM XETDUYET WHERE ma_cd='CD0137' AND ma_dot='DOT2027'").fetchone()[0] \
+        == "DU_PHONG"
+
+
+def test_tra_ve_dua_cong_dan_ve_dien_da_dang_ky(as_user, conn):
+    """Bảng 5.4 (02.05, 04.03): bị trả về sau phúc tra → lệnh TRA_VE, công dân về diện đã đăng ký."""
+    c = as_user("N1")
+    save(c, "0401", CID, so_van_ban="QD-DS-04")
+    save(c, "0402", CID, so_van_ban="LG-TV-01")
+    save(c, "0403", CID, **{"Số lệnh liên quan": "LG-TV-01", "Tình trạng xác nhận": "Đã giao nhận",
+                            "Ngày sự kiện": "2026-12-04", "Đơn vị nhận": "Đơn vị (giả lập)"})
+    assert conn.execute("SELECT tinh_trang FROM CONGDAN WHERE ma_cd=?", (CID,)).fetchone()[0] == "DA_NHAP_NGU"
+    save(as_user("N3"), "0205", CID, **{"Kết luận phúc tra": "Trả về"})
+    person = conn.execute("SELECT tinh_trang,nam_nhap_ngu,don_vi_nhap_ngu FROM CONGDAN WHERE ma_cd=?", (CID,)).fetchone()
+    assert tuple(person) == ("DA_DK", None, None)
+    assert conn.execute("SELECT kq_giao_nhan FROM LENHGOI WHERE so_lenh='LG-TV-01'").fetchone()[0] == "TRA_VE"

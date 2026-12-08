@@ -80,7 +80,7 @@ def write(db, user, code, dot, ids, meta, data, prev_meta=None, prev_data=None, 
     elif code == "0305":
         _review(db, stamp, dot, ids[0], meta, data)
     elif code == "0401":
-        _approved(db, stamp, dot, ids, meta, members_before)
+        _approved(db, stamp, dot, ids, meta, data, members_before)
     elif code in ("0402", "0404"):
         _order(db, stamp, code, dot, ids[0], meta, data, prev_meta)
     elif code == "0403":
@@ -192,13 +192,24 @@ def _exam(db, stamp, dot, cid, meta, data, correction):
                (core.ma_kiem_tra_psk(db, card["ma_phieu"]), card["ma_phieu"]))
 
 
+def returned_citizen(db, stamp, dot, cid):
+    """Bảng 5.4 (02.05, 04.03): bị trả về sau phúc tra thì lệnh ghi TRA_VE, công dân về diện đã đăng ký."""
+    db.execute("UPDATE LENHGOI SET kq_giao_nhan='TRA_VE',ma_nd=?,ten_nd=? WHERE ma_cd=? AND ma_dot=? "
+               "AND COALESCE(kq_giao_nhan,'')<>'TRA_VE' "
+               "AND NOT EXISTS (SELECT 1 FROM LENHGOI n WHERE n.so_lenh_thay=LENHGOI.so_lenh)", (*stamp, cid, dot))
+    db.execute("UPDATE CONGDAN SET tinh_trang='DA_DK',nam_nhap_ngu=NULL,don_vi_nhap_ngu=NULL "
+               "WHERE ma_cd=? AND tinh_trang IN ('DA_NHAP_NGU','DU_DK')", (cid,))
+
+
 def _recheck(db, stamp, dot, cid, data):
     card = db.execute("SELECT ma_phieu FROM PHIEUSUCKHOE WHERE ma_cd=? AND ma_dot=? AND da_chot=1",
                       (cid, dot)).fetchone()
     if not card:
         raise ValueError("Chưa có kết quả khám đã chốt trong đợt để ghi phúc tra.")
-    db.execute("UPDATE PHIEUSUCKHOE SET kq_phuc_tra=? WHERE ma_phieu=?",
-               (RECHECK[data["Kết luận phúc tra"]], card["ma_phieu"]))
+    result = RECHECK[data["Kết luận phúc tra"]]
+    db.execute("UPDATE PHIEUSUCKHOE SET kq_phuc_tra=? WHERE ma_phieu=?", (result, card["ma_phieu"]))
+    if result == "TRA_VE":
+        returned_citizen(db, stamp, dot, cid)
 
 
 # ------------------------------------------------------------------ B10, B11
@@ -271,10 +282,14 @@ def _review(db, stamp, dot, cid, meta, data):
           (meta["ngay_van_ban"], int(eligible), None if eligible else data["Nội dung biên bản"][:300]))
 
 
-def _approved(db, stamp, dot, ids, meta, members_before):
+def _approved(db, stamp, dot, ids, meta, data, members_before):
     number = _number(meta["so_van_ban"], "Số văn bản phê duyệt")
+    kinds = data.get("_dien_goi") or {}
     for cid in ids:
-        _seal(db, stamp, review_row(db, stamp, dot, cid), "so_qd_ds_tinh=?,tt_xet_duyet='TINH_PD'", (number,))
+        # B13.dien_goi chỉ ghi khi Hội đồng đã xác nhận đủ điều kiện; người lệch giữ ở văn bản để đối chiếu
+        _seal(db, stamp, review_row(db, stamp, dot, cid),
+              "so_qd_ds_tinh=?,tt_xet_duyet='TINH_PD',dien_goi=CASE WHEN du_dieu_kien=1 THEN ? END",
+              (number, kinds.get(cid)))
     for cid in set(members_before) - set(ids):   # phiên bản danh sách mới không còn công dân này
         row = db.execute("SELECT ma_xd,du_dieu_kien FROM XETDUYET WHERE ma_cd=? AND ma_dot=?", (cid, dot)).fetchone()
         if row:
@@ -318,3 +333,5 @@ def _handover(db, stamp, dot, cid, data):
          data["Số lệnh liên quan"], cid, dot)).rowcount
     if not updated:
         raise ValueError("Chọn lệnh gọi đã lưu của công dân trong đợt để ghi kết quả giao nhận.")
+    if result == "TRA_VE":
+        returned_citizen(db, stamp, dot, cid)

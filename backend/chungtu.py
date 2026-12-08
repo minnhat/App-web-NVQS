@@ -110,25 +110,58 @@ FILE_LABELS = {
 }
 
 
-def read_roster(upload):
-    """Đọc một cột mã hồ sơ, giữ nguyên thứ tự tệp."""
+CALL_KINDS = {"chính thức": "CHINH_THUC", "dự phòng": "DU_PHONG", "chinh_thuc": "CHINH_THUC", "du_phong": "DU_PHONG"}
+
+
+def read_roster(upload, with_kind=False):
+    """Đọc cột mã hồ sơ, giữ nguyên thứ tự tệp. Danh sách phê duyệt (04.04.01) có thể thêm cột dien_goi
+    ghi "Chính thức" hoặc "Dự phòng" theo văn bản; trả về (mã, {mã: diện gọi})."""
+    kinds = {}
     try:
         lines = io.StringIO(upload.read().decode("utf-8-sig"), newline="")
         rows = csv.reader(lines, strict=True)
-        if next(rows, []) != ["ma_cd"]:
-            raise ValueError("CSV cần đúng một cột có tiêu đề ma_cd.")
+        header = [cell.strip() for cell in next(rows, [])]
+        if header not in (["ma_cd"], ["ma_cd", "dien_goi"]) or (len(header) == 2 and not with_kind):
+            raise ValueError("CSV cần cột tiêu đề ma_cd" + (" (thêm cột dien_goi nếu có)." if with_kind else "."))
         ids = []
         for row in rows:
             if not row or not any(v.strip() for v in row):
                 continue
-            if len(row) != 1 or not re.fullmatch(r"CD[0-9]+", row[0].strip()):
+            if len(row) != len(header) or not re.fullmatch(r"CD[0-9]+", row[0].strip()):
                 raise ValueError(f"Mã hồ sơ không hợp lệ ở dòng {rows.line_num} của CSV.")
             ids.append(row[0].strip())
+            if len(header) == 2:
+                kind = CALL_KINDS.get(row[1].strip().casefold())
+                if not kind:
+                    raise ValueError(f"Diện gọi ở dòng {rows.line_num} của CSV cần là Chính thức hoặc Dự phòng.")
+                kinds[row[0].strip()] = kind
     except (UnicodeError, csv.Error) as exc:
         raise ValueError("Hãy lưu danh sách bằng định dạng CSV UTF-8.") from exc
     if not ids or len(set(ids)) != len(ids):
         raise ValueError("CSV cần có danh sách mã hồ sơ và mỗi mã xuất hiện một lần.")
-    return ids
+    return (ids, kinds) if with_kind else ids
+
+
+def call_kinds(dot, ids, from_csv, reserve):
+    """KS09, Bảng 5.4 (04.01): diện chính thức, dự phòng theo văn bản phê duyệt; số chính thức không vượt chỉ tiêu."""
+    if from_csv and reserve:
+        raise ValueError("Diện gọi đã ghi trong CSV; không chọn thêm diện dự phòng trên biểu mẫu.")
+    if not set(reserve) <= set(ids):
+        raise ValueError("Người thuộc diện dự phòng phải có trong danh sách phê duyệt.")
+    kinds = from_csv or {cid: "DU_PHONG" if cid in reserve else "CHINH_THUC" for cid in ids}
+    official = sum(kind == "CHINH_THUC" for kind in kinds.values())
+    if official > dot["chi_tieu"]:
+        raise ValueError(f"Số công dân chính thức ({official}) vượt chỉ tiêu ({dot['chi_tieu']}) của đợt. "
+                         "Đánh dấu diện dự phòng theo văn bản phê duyệt.")
+    return kinds
+
+
+def check_reserve_replacement(db, dot, cid):
+    """Bảng 5.4 (04.04): lệnh bổ sung lập cho công dân diện dự phòng trong danh sách đã phê duyệt."""
+    from backend.m03 import approved_candidates
+
+    if cid not in {row["ma_cd"] for row in approved_candidates(db, dot) if row["dien_goi"] == "DU_PHONG"}:
+        raise ValueError("Lệnh bổ sung chỉ lập cho công dân thuộc diện dự phòng trong danh sách đã phê duyệt.")
 
 
 def field_groups(code, fields):
@@ -478,8 +511,9 @@ def receive(code, mau=None):
             roster_is_original = code == "0401" and file and file.filename.lower().endswith(".csv")
             if roster_is_original and not roster:
                 roster = file
+            csv_kinds = {}
             if roster:
-                csv_ids = read_roster(roster)
+                csv_ids, csv_kinds = read_roster(roster, with_kind=True) if code == "0401" else (read_roster(roster), {})
                 if ids and set(ids) != set(csv_ids):
                     raise ValueError("Danh sách đã chọn và danh sách trong CSV khác nhau.")
                 ids = csv_ids
@@ -491,6 +525,8 @@ def receive(code, mau=None):
                 ids = ordered
             if not ids or len(ids) != len(set(ids)) or (code not in ("0101","0401","0105") and len(ids)!=1):
                 raise ValueError("Kiểm tra danh sách công dân trên văn bản.")
+            if code == "0401":
+                data["_dien_goi"] = call_kinds(dot, ids, csv_kinds, request.form.getlist("du_phong"))
             digital_members = (set(ids) & nhapnguon.latest_self_reports(db, dot["ma_dot"]).keys()
                                if code == "0403" else set())
             if code == "0203" and not (prev or legacy_summons):
@@ -503,6 +539,8 @@ def receive(code, mau=None):
             if code == "0404":
                 check_supplementary_order(db, dot["ma_dot"], data["Số lệnh liên quan"], prev["id"] if prev else None,
                                           prev["so_van_ban"] if prev else None)
+                if not prev:
+                    check_reserve_replacement(db, dot["ma_dot"], ids[0])
             # Bảng 4.6: điều kiện áp dụng cho mọi hồ sơ, kể cả hồ sơ có từ trước khi có phiếu tự khai điện tử
             if code == "0305" and data["Kết quả đã xác nhận"] == "Đủ điều kiện":
                 check_review_criteria(db, dot, ids[0])
@@ -519,8 +557,11 @@ def receive(code, mau=None):
                     discrepancy = len(missing)
             if code == "0402" and not prev:
                 from backend.m03 import approved_candidates
-                if ids[0] not in {row["ma_cd"] for row in approved_candidates(db, dot["ma_dot"])}:
+                approved = {row["ma_cd"]: row["dien_goi"] for row in approved_candidates(db, dot["ma_dot"])}
+                if ids[0] not in approved:
                     raise ValueError("Hồ sơ chưa có trong danh sách đã phê duyệt của đợt.")
+                if approved[ids[0]] != "CHINH_THUC":   # Bảng 5.4 (04.02): lệnh gọi cho diện chính thức
+                    raise ValueError("Lệnh gọi chỉ lập cho công dân thuộc diện chính thức trong danh sách đã phê duyệt.")
             delivery_link = None
             if code == "0403":
                 delivery_link = linked_order(db, dot["ma_dot"], ids[0], data["Số lệnh liên quan"])
@@ -840,7 +881,9 @@ def receive(code, mau=None):
     return page("chungtu.html",thon=db.execute("SELECT * FROM THON ORDER BY ma_thon").fetchall() if code=="0101" else [],title=FORMS[code][0],transfer=TRANSFERS[code],legacy=legacy,meta=META,groups=field_groups(code, ui_fields),
                 options={**OPTIONS, ghibang.DEFERMENT_CASE: list(ghibang.deferment_cases(db))}, code=code,
                 batch=code in BATCH_CODES, required=required, mode=mode, file_label=FILE_LABELS[code],
-                approved_stats=approved_stats, source_stats=source_stats, registered_people=registered_people, period=dates,
+                approved_stats=approved_stats, source_stats=source_stats,
+                reserve_people=(request.form.getlist("du_phong") if request.method == "POST" else
+                                [cid for cid, kind in prior_data.get("_dien_goi", {}).items() if kind == "DU_PHONG"]), registered_people=registered_people, period=dates,
                 history_result=history_result,
                 review_list=review_list,
                 intake_queue=intake_queue, eligible=eligible, exam_queue=exam_queue, source_queue=source_queue, current_report=current_report,
