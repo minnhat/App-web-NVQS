@@ -46,32 +46,18 @@ def f0305():
 
 
 def approved_candidates(db, dot):
-    """Đọc đúng danh sách đã phê duyệt của đợt để chuẩn bị trình ký."""
+    """B13: danh sách cấp tỉnh đã phê duyệt trong đợt (04.04.01), đúng mã kiểm tra (KS08)."""
     names = (
         "p.ma_cd,p.ho_ten,p.ngay_sinh,p.noi_thuong_tru,p.nghe_nghiep,t.ten_thon,l.noi_lam_viec"
     )
-    roster = db.execute(
-        f"SELECT {names},v.so_van_ban AS so_phe_duyet "
-        "FROM CHUNGTU v JOIN CT_CHUNGTU ct USING(id) JOIN CONGDAN p USING(ma_cd) "
-        "JOIN THON t USING(ma_thon) LEFT JOIN LYLICH l USING(ma_cd) "
-        "WHERE v.ma_cn='0401' AND v.ma_dot=? "
-        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) "
-        "ORDER BY p.ho_ten,p.ma_cd,v.ngay_van_ban DESC,v.id DESC",
-        (dot,),
-    ).fetchall()
-    if roster:
-        latest = {}
-        for row in roster:
-            latest.setdefault(row["ma_cd"], row)
-        return list(latest.values())
-    baseline = db.execute(
-        f"SELECT {names},x.ma_xd,x.ma_kiem_tra,x.so_qd_ds_tinh AS so_phe_duyet "
+    approved = db.execute(
+        f"SELECT {names},x.*,x.so_qd_ds_tinh AS so_phe_duyet "
         "FROM XETDUYET x JOIN CONGDAN p USING(ma_cd) JOIN THON t USING(ma_thon) LEFT JOIN LYLICH l USING(ma_cd) "
-        "WHERE x.ma_dot=? AND x.tt_xet_duyet='TINH_PD' AND x.du_dieu_kien=1 AND x.so_qd_ds_tinh<>'' "
+        "WHERE x.ma_dot=? AND x.tt_xet_duyet='TINH_PD' AND x.so_qd_ds_tinh<>'' "
         "ORDER BY p.ho_ten,p.ma_cd",
         (dot,),
     ).fetchall()
-    return [row for row in baseline if core.xd_dung_ma(db, row)]
+    return [row for row in approved if core.xd_dung_ma(db, row)]
 
 
 DRAFT_FIELDS = {

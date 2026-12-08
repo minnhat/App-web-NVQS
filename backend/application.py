@@ -8,7 +8,6 @@ Chạy:  python seed.py  rồi  python app.py   → http://127.0.0.1:5000
 from __future__ import annotations
 
 import importlib
-import json
 import os
 import sqlite3
 from datetime import timedelta
@@ -258,17 +257,6 @@ def register_routes(app: Flask):
                     "xet": {1: "Đủ điều kiện", 0: "Không đủ điều kiện"}.get(row["du_dieu_kien"], "")
                            if row["tt_xet_duyet"] in ("HD_THONG_QUA", "TINH_PD") else "",
                 }
-            columns = {"0202": ("so_tuyen", "Kết luận sơ tuyển"), "0204": ("kham", "Phân loại theo kết luận"),
-                       "0205": ("phuc_tra", "Kết luận phúc tra"), "0305": ("xet", "Kết quả đã xác nhận")}
-            for row in db.execute(
-                "SELECT v.ma_cn,v.noi_dung,c.ma_cd,p.ho_ten FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) "
-                "JOIN CONGDAN p USING(ma_cd) WHERE v.ma_dot=? AND v.ma_cn IN ('0202','0204','0205','0305') "
-                "AND NOT EXISTS (SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id) ORDER BY v.ngay_van_ban,v.id",
-                (dot["ma_dot"],),
-            ):
-                key, label = columns[row["ma_cn"]]
-                result = results.setdefault(row["ma_cd"], {"ma_cd": row["ma_cd"], "ho_ten": row["ho_ten"]})
-                result[key] = json.loads(row["noi_dung"]).get(label, "")
         dots = db.execute("SELECT * FROM DOTTUYENQUAN ORDER BY nam_tuyen_quan DESC").fetchall()
         return render_template("ket_qua_nhan.html", cn=None, dots=dots, d=dot,
                                results=sorted(results.values(), key=lambda row: row["ho_ten"].casefold()))

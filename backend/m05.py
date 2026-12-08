@@ -57,29 +57,15 @@ def bao_cao_mb08(db, d) -> dict:
             sai.append(x)
     da_kham = db.execute("SELECT COUNT(*) FROM PHIEUSUCKHOE WHERE ma_dot=? AND phan_loai_sk IS NOT NULL",
                          (d["ma_dot"],)).fetchone()[0]
+    # Số liệu lấy từ B13, B12, B11; biên bản nguồn (chứng từ 03.03.05) chỉ để mở xem đối chiếu
     for row in db.execute(
-        "SELECT v.id,v.so_van_ban,v.ngay_van_ban,v.noi_dung,c.ma_cd,c.ban_chup,p.ma_thon "
-        "FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) JOIN CONGDAN p USING(ma_cd) "
+        "SELECT v.id,v.so_van_ban,c.ma_cd FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) "
         "WHERE v.ma_cn='0305' AND v.ma_dot=? AND NOT EXISTS (SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id) "
         "ORDER BY v.ngay_van_ban,v.id", (d["ma_dot"],),
     ):
-        verdict = json.loads(row["noi_dung"]).get("Kết quả đã xác nhận")
-        if verdict in ("Đủ điều kiện", "Không đủ điều kiện"):
-            results[row["ma_cd"]] = {**json.loads(row["ban_chup"]), "ma_thon": row["ma_thon"],
-                                     "ngay_xet": row["ngay_van_ban"], "du_dieu_kien": verdict == "Đủ điều kiện",
-                                     "so_bien_ban": row["so_van_ban"], "receipt_id": row["id"],
-                                     "phan_loai_sk": "", "dien_goi": "", "tinh_nguyen": False}
-    health = {}
-    volunteers = set()
-    for r in db.execute("SELECT v.ma_cn,v.noi_dung,c.ma_cd FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE v.ma_dot=? AND v.ma_cn IN ('0204','0301') AND NOT EXISTS(SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id) ORDER BY ngay_van_ban,v.id",(d["ma_dot"],)):
-        data = json.loads(r["noi_dung"])
-        if r["ma_cn"]=="0204":
-            health[r["ma_cd"]] = data["Phân loại theo kết luận"]
-        elif data["Mẫu đơn"]=="MB06":
-            volunteers.add(r["ma_cd"])
-    da_kham += len(set(health)-{r[0] for r in db.execute("SELECT ma_cd FROM PHIEUSUCKHOE WHERE ma_dot=? AND phan_loai_sk IS NOT NULL",(d["ma_dot"],))})
-    ds = [{**x,"phan_loai_sk":health.get(x["ma_cd"],x["phan_loai_sk"]),"tinh_nguyen":x["tinh_nguyen"] or x["ma_cd"] in volunteers}
-          for x in results.values() if x["du_dieu_kien"]]
+        if row["ma_cd"] in results:
+            results[row["ma_cd"]].update(so_bien_ban=row["so_van_ban"], receipt_id=row["id"])
+    ds = [x for x in results.values() if x["du_dieu_kien"]]
     return {"ds": ds, "sai_ma": [x["ma_xd"] for x in sai], "sai_ten": [x["ho_ten"] for x in sai], "da_kham": da_kham,
             "tinh_nguyen": sum(1 for x in ds if x["tinh_nguyen"]), "ket_qua": list(results.values())}
 
@@ -113,10 +99,8 @@ def review_list(db, dot):
     filtered.sort(key=lambda row: (row["ngay_xet"] or "", row["ma_cd"]), reverse=True)
     waiting = db.execute(
         "SELECT p.ma_cd,p.ho_ten,t.ten_thon FROM CONGDAN p JOIN THON t USING(ma_thon) WHERE p.ma_cd IN ("
-        "SELECT ma_cd FROM PHIEUSUCKHOE WHERE ma_dot=? AND da_chot=1 AND phan_loai_sk IS NOT NULL "
-        "UNION SELECT c.ma_cd FROM CT_CHUNGTU c JOIN CHUNGTU v USING(id) WHERE v.ma_dot=? AND v.ma_cn='0204' "
-        "AND NOT EXISTS(SELECT 1 FROM CHUNGTU newest WHERE newest.truoc_id=v.id)) ORDER BY p.ho_ten",
-        (dot["ma_dot"], dot["ma_dot"]),
+        "SELECT ma_cd FROM PHIEUSUCKHOE WHERE ma_dot=? AND da_chot=1 AND phan_loai_sk IS NOT NULL) "
+        "ORDER BY p.ho_ten", (dot["ma_dot"],),
     ).fetchall()
     completed = {row["ma_cd"] for row in results}
     return dict(rows=filtered, filters=filters, invalid=invalid,

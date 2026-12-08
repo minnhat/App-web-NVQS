@@ -8,7 +8,7 @@ import sqlite3
 from datetime import date
 
 from flask import Blueprint, abort, flash, g, redirect, request, send_file, url_for
-from backend import core, lylich, nhapnguon, rights, screening, thongke
+from backend import core, ghibang, lylich, nhapnguon, rights, screening, thongke
 from backend.bieumau import (BAN_THAN_DETAILS, BAN_THAN_FIELD, BAN_THAN_GUIDE, EXAM_PLACE, EXAM_TIME,
                              FORMS, POLITICAL_RESULT, SCREENING_RESULT, TEN_MAU, TRANSFERS, field_label)
 from backend.kiemsoat import chon_dot, get_db, has, log, page, thay_doi
@@ -19,6 +19,8 @@ META = dict(so_van_ban="Số văn bản hoặc số tiếp nhận", ngay_van_ban
             chuc_danh="Chức danh hoặc tư cách người ký", nguoi_ky="Họ tên người ký")
 OPTIONS = {"Nội dung quyết định":["Tạm hoãn","Miễn","Không chấp thuận","Hủy quyết định trước"],"Phân loại theo kết luận":[str(n) for n in range(1,7)],"Loại biến động":["Bổ sung","Chuyển đi","Chuyển đến","Tạm vắng"],"Tình trạng sau rà soát":["Giữ nguyên","Đưa khỏi danh sách theo quyết định"],
            "Mẫu đơn": ["MB05", "MB06"], "Kết quả đã xác nhận": ["Đủ điều kiện", "Không đủ điều kiện"],
+           # B13.de_nghi_hd, B12.kq_phuc_tra: giá trị theo từ điển dữ liệu
+           "Đề nghị đã xác nhận": list(ghibang.PROPOSAL), "Kết luận phúc tra": list(ghibang.RECHECK),
            "Tình trạng xác nhận": ["Đã giao nhận", "Đã thông báo", "Tiếp tục phục vụ", "Gia hạn", "Xuất ngũ", "Trả về"]}
 
 
@@ -300,7 +302,7 @@ def check_duplicate_document(db, code, dot, cid):
         raise ValueError(f"Công dân đã có {what} trong đợt. Mở văn bản đã lưu để cập nhật phiên bản, không lập trùng.")
 
 
-def check_supplementary_order(db, dot, number, prev_id):
+def check_supplementary_order(db, dot, number, prev_id, prev_number=None):
     """KS10: lệnh bổ sung tham chiếu lệnh gốc đã lưu trong đợt; mỗi lệnh gốc chỉ có một lệnh bổ sung hiện hành."""
     original = db.execute(
         "SELECT 1 FROM CHUNGTU v WHERE v.ma_cn IN ('0402','0404') AND v.ma_dot=? AND v.so_van_ban=? "
@@ -308,11 +310,16 @@ def check_supplementary_order(db, dot, number, prev_id):
         "UNION SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh=?", (dot, number, dot, number)).fetchone()
     if not original:
         raise ValueError("Số lệnh liên quan không khớp lệnh gọi nào đã lưu trong đợt.")
+    returned = db.execute("SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh=? AND kq_giao_nhan='TRA_VE'",
+                          (dot, number)).fetchone()
+    if not returned:
+        raise ValueError("Lệnh gốc chưa có kết quả bị trả về sau phúc tra (cập nhật kết quả giao nhận quân), "
+                         "chưa lưu lệnh bổ sung thay người.")
     used = db.execute(
         "SELECT 1 FROM CHUNGTU v WHERE v.ma_cn='0404' AND v.ma_dot=? AND json_extract(v.noi_dung,'$.\"Số lệnh liên quan\"')=? "
         "AND v.id IS NOT ? AND NOT EXISTS(SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) "
-        "UNION SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh_thay=?",
-        (dot, number, prev_id, dot, number)).fetchone()
+        "UNION SELECT 1 FROM LENHGOI WHERE ma_dot=? AND so_lenh_thay=? AND so_lenh IS NOT ?",
+        (dot, number, prev_id, dot, number, prev_number)).fetchone()
     if used:
         raise ValueError("Lệnh gốc này đã có lệnh bổ sung. Mở lệnh bổ sung đã lưu để cập nhật phiên bản.")
 
@@ -493,7 +500,8 @@ def receive(code, mau=None):
             if code in GIAO_TRUOC_15 and not (prev or legacy_summons):
                 check_duplicate_document(db, code, dot["ma_dot"], ids[0])
             if code == "0404":
-                check_supplementary_order(db, dot["ma_dot"], data["Số lệnh liên quan"], prev["id"] if prev else None)
+                check_supplementary_order(db, dot["ma_dot"], data["Số lệnh liên quan"], prev["id"] if prev else None,
+                                          prev["so_van_ban"] if prev else None)
             # Bảng 4.6: điều kiện áp dụng cho mọi hồ sơ, kể cả hồ sơ có từ trước khi có phiếu tự khai điện tử
             if code == "0305" and data["Kết quả đã xác nhận"] == "Đủ điều kiện":
                 check_review_criteria(db, dot, ids[0])
@@ -583,6 +591,8 @@ def receive(code, mau=None):
                 if bio and not prev:
                     for field, column in BIOGRAPHY_FIELDS.items():
                         data[field] = data[field] or bio[column] or ""
+            prev_data = json.loads(prev["noi_dung"]) if prev else None
+            ghibang.prepare(db, code, mode, data, prev_data)
             original = db.execute("SELECT tep FROM CHUNGTU WHERE id=?", (prev["id"],)).fetchone()[0] if keep_file and not file else None
             ident = db.execute("INSERT INTO CHUNGTU(ma_cn,so_van_ban,ngay_van_ban,ngay_nhan,co_quan,chuc_danh,nguoi_ky,ma_dot,phien_ban,truoc_id,khoa_gui,noi_dung,ten_tep,tep,ma_nd,tg_ghi) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (code,*meta.values(),dot["ma_dot"],version,prev["id"] if prev else None,key,json.dumps(data,ensure_ascii=False),file.filename if file else prev["ten_tep"] if keep_file else None,file.read() if file else original,g.user["ma_nd"],core.now_str())).lastrowid
@@ -634,6 +644,8 @@ def receive(code, mau=None):
                 snapshot = dict(person)
                 if declared_health is not None:
                     snapshot.update(declared_health)
+                    ghibang.self_report(db, (g.user["ma_nd"], g.user["ten_nd"]), dot["ma_dot"], cid,
+                                        declared_health["tu_khai"])
                 db.execute("INSERT INTO CT_CHUNGTU VALUES (?,?,?)",(ident,cid,json.dumps(snapshot,ensure_ascii=False)))
                 if code == "0403" and data.get("_lenh_da_doi_chieu"):
                     recorded = handover_source(db, cid)
@@ -641,6 +653,9 @@ def receive(code, mau=None):
                     db.execute("UPDATE CONGDAN SET tinh_trang='DA_NHAP_NGU',nam_nhap_ngu=?,don_vi_nhap_ngu=? "
                                "WHERE ma_cd=? AND (nam_nhap_ngu IS NULL OR nam_nhap_ngu<=?)",
                                (year, recorded["unit"], cid, year))
+            # Chương 3, Bảng 4.6: kết quả đã xác nhận ghi vào bảng của từ điển dữ liệu (B06, B07, B10 – B14)
+            ghibang.write(db, g.user, code, dot["ma_dot"], ids, meta, data,
+                          dict(prev) if prev else None, prev_data, old_members)
             if code=="0204":
                 log("Duyệt","PHIEUSUCKHOE",{"ma_dot":dot["ma_dot"],"id":ident})
             log("Sửa" if prev else "Thêm", "CHUNGTU",
@@ -718,7 +733,8 @@ def receive(code, mau=None):
         values["Số lệnh liên quan"] = request.args.get("so_lenh", "")[:80]
     ui_fields = fields
     if mode:
-        omitted = {"Mẫu đơn", "Sức khỏe hiện tại", "Hoàn cảnh gia đình"} if mode == "MB05" else {"Mẫu đơn", "Tài liệu kèm theo"}
+        omitted = ({"Mẫu đơn", "Sức khỏe hiện tại", "Hoàn cảnh gia đình"} if mode == "MB05"
+                   else {"Mẫu đơn", "Tài liệu kèm theo", ghibang.DEFERMENT_CASE})
         ui_fields = [field for field in fields if field not in omitted]
     required = set(REQUIRED_FIELDS.get(code, ()))
     if code not in ("0202", "0204"):
@@ -820,7 +836,8 @@ def receive(code, mau=None):
     if code == "0305" and not editing:
         from backend.m05 import review_list as load_review_list
         review_list = load_review_list(db, dot)
-    return page("chungtu.html",thon=db.execute("SELECT * FROM THON ORDER BY ma_thon").fetchall() if code=="0101" else [],title=FORMS[code][0],transfer=TRANSFERS[code],legacy=legacy,meta=META,groups=field_groups(code, ui_fields), options=OPTIONS, code=code,
+    return page("chungtu.html",thon=db.execute("SELECT * FROM THON ORDER BY ma_thon").fetchall() if code=="0101" else [],title=FORMS[code][0],transfer=TRANSFERS[code],legacy=legacy,meta=META,groups=field_groups(code, ui_fields),
+                options={**OPTIONS, ghibang.DEFERMENT_CASE: list(ghibang.deferment_cases(db))}, code=code,
                 batch=code in BATCH_CODES, required=required, mode=mode, file_label=FILE_LABELS[code],
                 approved_stats=approved_stats, source_stats=source_stats, registered_people=registered_people, period=dates,
                 history_result=history_result,

@@ -157,13 +157,7 @@ def cong_khai(db, d) -> dict:
             "SELECT p.ma_cd,p.ma_phieu, p.ma_kiem_tra, p.phan_loai_sk, c.ho_ten, c.ngay_sinh, t.ten_thon FROM PHIEUSUCKHOE p "
             "JOIN CONGDAN c ON c.ma_cd=p.ma_cd JOIN THON t ON t.ma_thon=c.ma_thon WHERE p.ma_dot=? AND p.da_chot=1 "
             "AND p.phan_loai_sk IS NOT NULL ORDER BY t.ma_thon, c.ho_ten", (d["ma_dot"],)):
-        (ds if core.psk_dung_ma(db, p) else sai).append(p)
-    for row in db.execute("SELECT v.noi_dung,c.ma_cd,c.ban_chup FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) WHERE ma_cn='0204' AND ma_dot=? AND NOT EXISTS(SELECT 1 FROM CHUNGTU n WHERE n.truoc_id=v.id) ORDER BY ngay_van_ban,v.id",(d["ma_dot"],)):
-        person = json.loads(row["ban_chup"])
-        grade = json.loads(row["noi_dung"]).get("Phân loại theo kết luận","")
-        ds = [r for r in ds if r["ma_cd"]!=row["ma_cd"]]
-        if grade in ("1","2","3","4","5","6"):
-            ds.append({k:person[k] for k in ("ma_cd","ho_ten","ngay_sinh","ten_thon")} | {"phan_loai_sk":int(grade)})
+        (ds if core.psk_dung_ma(db, p) else sai).append(p)   # B12: kết quả đã chốt, đúng mã kiểm tra (KS06)
     tu, uoc_tinh = _ngay_chot(db, d)
     den = tu + timedelta(days=SO_NGAY_CONG_KHAI - 1) if tu else None   # đủ 20 ngày tính cả ngày đầu và cuối
     con = (den - core.today()).days + 1 if den else None                # số ngày niêm yết còn lại, kể cả hôm nay

@@ -230,8 +230,8 @@
 {% if code == "0101" %}</details>{% else %}</section>{% endif %}
 {% endif %}
 {% if legacy %}
-<details class="card dossier-section"><summary>Chứng từ lưu sẵn · {{ legacy|length }}</summary>
-  <table data-filter-fields="0:search;1:search;2:date" data-filter-title="Lọc chứng từ lưu sẵn">
+<details class="card dossier-section"><summary>Bản ghi trong hồ sơ · {{ legacy|length }}</summary>
+  <table data-filter-fields="0:search;1:search;2:date" data-filter-title="Lọc bản ghi trong hồ sơ">
     <thead><tr><th>Số chứng từ</th><th>Công dân</th><th>Ngày trên chứng từ</th></tr></thead>
     <tbody>{% for label,person,day,link in legacy %}<tr><td><a href="{{ link }}">{{ label }}</a></td><td>{{ person }}</td>
       <td>{{ day|ngay }}</td></tr>{% endfor %}</tbody>

@@ -80,7 +80,9 @@ def test_import_and_transfer_between_roles(as_user, conn):
 
     inbox = as_user("N1").get("/ket-qua-nhan?dot=" + DOT).get_data(as_text=True)
     assert person["ho_ten"] in inbox
-    assert "Đủ theo tổ sơ tuyển" in inbox and "Không đủ điều kiện" in inbox
+    # Kết quả lấy từ B12.kl_so_tuyen, B13.du_dieu_kien; chữ tự do trên chứng từ không thay kết luận đã mã hóa
+    row = inbox[inbox.index(person["ho_ten"]):].split("</tr>")[0]
+    assert "<td>Đạt</td>" in row and "Không đủ điều kiện" in row and "Đủ theo tổ sơ tuyển" not in row
     assert "Tự khai riêng trên tệp thử" not in inbox
 
 

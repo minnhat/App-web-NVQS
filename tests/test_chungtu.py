@@ -10,6 +10,8 @@ from conftest import post
 PREFIX = {"01":"nguon","02":"suc-khoe","03":"xet-duyet","04":"goi-nhap-ngu"}
 # KS09: giấy triệu tập, lệnh gọi giao trước ít nhất 15 ngày (ngày văn bản mặc định 03/12/2026)
 GIAO_TRUOC_15 = ("0102", "0201", "0203", "0402", "0404")
+# B03: trường hợp tạm hoãn đầu tiên (Điểm a khoản 1 Điều 41) hiển thị trên đơn MB05
+TRUONG_HOP = "Điểm a khoản 1 Điều 41: Chưa đủ sức khỏe phục vụ tại ngũ theo kết luận của Hội đồng khám sức khỏe"
 # Seed: công dân đợt 2027 đã có đủ xác nhận (đăng ký, tuổi, khám loại 1 – 3, chính trị đạt, trình độ văn hóa)
 DU_XAC_NHAN = "CD0010"
 
@@ -33,6 +35,8 @@ def payload(code,cid):
         values["Thời gian có mặt"] = "2026-12-20T07:30"
     if code == "0202":
         values.update({EXAM_TIME: "", EXAM_PLACE: ""})
+    if code == "0301":
+        values["Trường hợp tạm hoãn"] = TRUONG_HOP
     return values
 
 
@@ -48,7 +52,8 @@ def baseline_screening(conn, cid, result=None, dot="DOT2027"):
 
 def chuan_bi(client, code, cid):
     """Tiền đề nghiệp vụ cho văn bản mới (KS09, Bảng 4.6): seed đã lưu sẵn giấy đăng ký (B06) cho mọi công dân,
-    nên lập giấy đăng ký mới thì bỏ giấy lưu sẵn; ghi kết quả khám cần giấy gọi khám trong đợt."""
+    nên lập giấy đăng ký mới thì bỏ giấy lưu sẵn; ghi kết quả khám cần giấy gọi khám trong đợt;
+    phúc tra cần phiếu khám đã chốt (B12); xác minh chính trị cần lý lịch (B07)."""
     if not isinstance(cid, str) or not cid:
         return
     db = core.connect(client.application.config["DATABASE"])
@@ -62,6 +67,22 @@ def chuan_bi(client, code, cid):
                 (cid, cid)).fetchone():
             db.execute("INSERT INTO GIAYTRIEUTAP VALUES (?, 'KHAM_SK', ?, 'DOT2027', '2026-11-20', 'Chủ tịch kiểm thử', "
                        "'2026-12-05 07:30:00', 'Trạm y tế', 1, 'ND01', 'Cán bộ kiểm thử')", ("GTT-KT-" + cid, cid))
+        if code == "0205":
+            card = db.execute("SELECT ma_phieu,da_chot FROM PHIEUSUCKHOE WHERE ma_cd=? AND ma_dot='DOT2027'",
+                              (cid,)).fetchone()
+            if not card:
+                ident = core.next_id(db, "PHIEUSUCKHOE", "ma_phieu", "PSK", 5)
+                db.execute("INSERT INTO PHIEUSUCKHOE(ma_phieu,ma_cd,ma_dot,ngay_khai,ma_nd,ten_nd) "
+                           "VALUES (?,?,'DOT2027','2026-11-01','ND03','Cán bộ y tế kiểm thử')", (ident, cid))
+                card = {"ma_phieu": ident, "da_chot": 0}
+            if not card["da_chot"]:
+                db.execute("UPDATE PHIEUSUCKHOE SET phan_loai_sk=2,ngay_ket_luan='2026-12-01',"
+                           "nguoi_ket_luan='Chủ tịch hội đồng khám (giả lập)',da_chot=1 WHERE ma_phieu=?",
+                           (card["ma_phieu"],))
+        if code == "0304" and not db.execute("SELECT 1 FROM LYLICH WHERE ma_cd=?", (cid,)).fetchone():
+            db.execute("INSERT INTO LYLICH(ma_ll,ma_cd,ngay_khai,dan_toc,ma_nd,ten_nd) "
+                       "VALUES (?,?,'2026-04-10','Kinh','ND01','Cán bộ kiểm thử')",
+                       (core.next_id(db, "LYLICH", "ma_ll", "LL", 4), cid))
         db.commit()
     finally:
         db.close()
@@ -71,11 +92,33 @@ def lenh_goc(client, cid="CD0137", so="LG-GOC"):
     """Lệnh gọi gốc đã lưu trong đợt để lệnh bổ sung tham chiếu (KS10)."""
     save(client, "0401", cid)
     save(client, "0402", cid, so_van_ban=so)
+    # KS10: lệnh bổ sung chỉ thay lệnh có kết quả bị trả về (B14.kq_giao_nhan = TRA_VE)
+    save(client, "0403", cid, **{"Số lệnh liên quan": so, "Tình trạng xác nhận": "Trả về"})
     return so
+
+
+def lenh_da_ky(client, cid):
+    """Lệnh gọi đã ký của công dân trong đợt (B14) để ghi kết quả giao nhận (04.04.03)."""
+    db = core.connect(client.application.config["DATABASE"])
+    try:
+        row = db.execute("SELECT so_lenh FROM LENHGOI WHERE ma_cd=? AND ma_dot='DOT2027' ORDER BY so_lenh DESC",
+                         (cid,)).fetchone()
+        if row:
+            return row[0]
+        so = "LG-KT-" + cid
+        db.execute("INSERT INTO LENHGOI(so_lenh,ma_cd,ma_dot,ngay_ky,nguoi_ky,thoi_gian_co_mat,dia_diem,ma_nd,ten_nd) "
+                   "VALUES (?,?,'DOT2027','2026-11-01','Chủ tịch kiểm thử','2026-11-20 07:00:00','Sân UBND xã',"
+                   "'ND01','Cán bộ kiểm thử')", (so, cid))
+        db.commit()
+        return so
+    finally:
+        db.close()
 
 
 def save(client,code,cid,**overrides):
     chuan_bi(client, code, cid)
+    if code == "0403" and "Số lệnh liên quan" not in overrides and isinstance(cid, str):
+        overrides["Số lệnh liên quan"] = lenh_da_ky(client, cid)
     url = "/"+PREFIX[code[:2]]+"/"+code
     r = post(client,url,{**payload(code,cid),**overrides},follow=False)
     assert r.status_code==302 and "/chung-tu/" in r.location, r.get_data(as_text=True)[-800:]

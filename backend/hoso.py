@@ -5,7 +5,7 @@ import re
 from backend import core, kiemsoat, nhapnguon, rights, views
 from flask import url_for
 
-from backend.bieumau import BAN_THAN_FIELD, BAN_THAN_LABEL, EXEMPT_REASON, FORMS, POLITICAL_RESULT, field_label
+from backend.bieumau import BAN_THAN_FIELD, BAN_THAN_LABEL, EXEMPT_REASON, FORMS, field_label
 from backend.chungtu import HISTORY_RESULT, SUMMONS_TYPES, edit_url, field_groups, handover_source
 
 
@@ -172,9 +172,11 @@ def _roster_results_chunk(db, ids, dot, role, results):
     if role in ("N1", "N2"):
         cutoff = core.dau_dot(dot).isoformat() if dot else ""
         last_day = (dot["ngay_giao_quan"] or f"{dot['nam_tuyen_quan']}-12-31") if dot else "9999-12-31"
+        # B07 mục IV: nhận xét của Công an cấp xã; có nhận xét chưa có kết luận thì ghi "đã xác minh"
         for row in db.execute(
-            f"SELECT ma_cd,kl_chinh_tri,ngay_nhan_xet FROM LYLICH WHERE ma_cd IN ({slots}) "
-            "AND kl_chinh_tri IS NOT NULL AND ngay_nhan_xet BETWEEN ? AND ?", (*ids, cutoff, last_day),
+            f"SELECT ma_cd,COALESCE(kl_chinh_tri,'DA_XAC_MINH') AS kl_chinh_tri,ngay_nhan_xet FROM LYLICH "
+            f"WHERE ma_cd IN ({slots}) AND (kl_chinh_tri IS NOT NULL OR nhan_xet_xa IS NOT NULL) "
+            "AND ngay_nhan_xet BETWEEN ? AND ?", (*ids, cutoff, last_day),
         ):
             set_value(row["ma_cd"], "chinh_tri", row["kl_chinh_tri"], row["ngay_nhan_xet"])
         for row in db.execute(
@@ -183,29 +185,22 @@ def _roster_results_chunk(db, ids, dot, role, results):
         ):
             set_value(row["ma_cd"], "quyet_dinh", row["de_nghi_hd"], row["ngay_xet"], reason=row["noi_dung"])
 
-    codes = "('0204','0303','0304')" if role in ("N1", "N2") else "('0204')"
+    if role not in ("N1", "N2"):
+        return
+    # B13 không có ngày hiệu lực: quyết định tạm hoãn, miễn còn đọc ngày hiệu lực trên văn bản nguồn 03.03.03
     today = core.today().isoformat()
     for row in db.execute(
         f"SELECT v.ma_cn,v.ngay_van_ban,v.noi_dung,c.ma_cd FROM CHUNGTU v JOIN CT_CHUNGTU c USING(id) "
-        f"WHERE c.ma_cd IN ({slots}) AND v.ma_cn IN {codes}" + period_clause +
+        f"WHERE c.ma_cd IN ({slots}) AND v.ma_cn='0303'" + period_clause +
         " AND NOT EXISTS (SELECT 1 FROM CHUNGTU newer WHERE newer.truoc_id=v.id) "
         "ORDER BY v.ngay_van_ban,v.id", params,
     ):
         data = json.loads(row["noi_dung"])
-        day = row["ngay_van_ban"]
-        if row["ma_cn"] == "0204":
-            result = data.get("Phân loại theo kết luận")
-            if result in HEALTH_LABELS:
-                set_value(row["ma_cd"], "suc_khoe", result, day, True)
-        elif row["ma_cn"] == "0304":
-            result = {"Đạt": "DAT", "Không đạt": "KHONG_DAT"}.get(data.get(POLITICAL_RESULT), "DA_XAC_MINH")
-            set_value(row["ma_cd"], "chinh_tri", result, day, True)
-        else:
-            effect = data.get("Ngày hiệu lực")
-            result = {"Tạm hoãn": "TAM_HOAN", "Miễn": "MIEN", "Không chấp thuận": "KHONG_CHAP_THUAN",
-                      "Hủy quyết định trước": "HUY"}.get(data.get("Nội dung quyết định"))
-            if effect and effect <= today and result:
-                set_value(row["ma_cd"], "quyet_dinh", result, effect, True, data.get(EXEMPT_REASON))
+        effect = data.get("Ngày hiệu lực")
+        result = {"Tạm hoãn": "TAM_HOAN", "Miễn": "MIEN", "Không chấp thuận": "KHONG_CHAP_THUAN",
+                  "Hủy quyết định trước": "HUY"}.get(data.get("Nội dung quyết định"))
+        if effect and effect <= today and result:
+            set_value(row["ma_cd"], "quyet_dinh", result, effect, True, data.get(EXEMPT_REASON))
 
 
 def display_value(value, masked):
@@ -344,7 +339,7 @@ def details(db, citizen, role):
                 labels = {"ma_don": "Số đơn", "ngay_don": "Ngày đơn", "kinh_gui": "Kính gửi", **extra}
                 sections["don"]["entries"].append(legacy_entry(row, title, labels, masked, date_key="ngay_don", number_key="ma_don"))
         for key, table, order, title, labels, date_key, number_key in (
-            ("giay-trieu-tap", "GIAYTRIEUTAP", "ngay_ky DESC", "Giấy triệu tập lưu sẵn", SUMMONS, "ngay_ky", "so_giay"),
+            ("giay-trieu-tap", "GIAYTRIEUTAP", "ngay_ky DESC", "Giấy triệu tập đã lưu", SUMMONS, "ngay_ky", "so_giay"),
             ("xet-duyet", "XETDUYET", "ma_dot DESC", "Kết quả xét duyệt", REVIEW, "ngay_xet", "so_qd_ds_tinh"),
             ("lenh-goi", "LENHGOI", "ngay_ky DESC", "Lệnh gọi nhập ngũ", ORDER, "ngay_ky", "so_lenh"),
             ("bien-dong", "BIENDONG", "ngay_bd DESC", "Biến động đăng ký", CHANGE, "ngay_bd", None),
@@ -367,14 +362,18 @@ def details(db, citizen, role):
         entry["scores"] = [[display_value(value, masked) for value in score] for score in scores]
         sections["suc-khoe"]["entries"].append(entry)
 
-    health_count = len(sections["suc-khoe"]["entries"]) - self_reports
+    # Số đếm theo bảng của từ điển dữ liệu (B10 – B14); chứng từ nguồn chỉ hiện kèm để đối chiếu
+    def count(*tables):
+        return sum(db.execute(f"SELECT count(*) FROM {table} WHERE ma_cd=?", (ma_cd,)).fetchone()[0]
+                   for table in tables)
+
+    health_count = count("PHIEUSUCKHOE")
     if health_only:
         shown = [sections[key] for key in ("suc-khoe", "giay-trieu-tap")]
         counts = [("Bản ghi sức khỏe", health_count), ("Tự khai đã nộp", self_reports)]
     else:
         shown = list(sections.values())
-        counts = [("Đơn đã nhận", len(sections["don"]["entries"])), ("Bản ghi sức khỏe", health_count),
-                  ("Bản ghi xét duyệt", len(sections["xet-duyet"]["entries"])),
-                  ("Lệnh gọi và giao nhận", len(sections["lenh-goi"]["entries"]))]
+        counts = [("Đơn đã nhận", count("DONTAMHOAN", "DONTINHNGUYEN")), ("Bản ghi sức khỏe", health_count),
+                  ("Bản ghi xét duyệt", count("XETDUYET")), ("Lệnh gọi và giao nhận", count("LENHGOI"))]
     person_labels = {**PERSON, "so_cccd": "CCCD (4 số cuối)"} if masked else PERSON
     return shown, field_rows(dict(citizen), person_labels, masked), counts

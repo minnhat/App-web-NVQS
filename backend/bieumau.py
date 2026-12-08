@@ -189,6 +189,7 @@ FORMS = {
     "0301": ("Đơn xin tạm hoãn hoặc đơn tình nguyện",
         'Mẫu đơn|'
         'Kính gửi|'
+        'Trường hợp tạm hoãn|'
         'Ngày và nơi cấp căn cước|'
         'Lý do hoặc nguyện vọng|'
         'Tài liệu kèm theo|'

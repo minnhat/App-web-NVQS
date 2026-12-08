@@ -93,4 +93,4 @@ def test_nang_cap_csdl_doi_ma_quyen_cu_giu_quyen_da_cap(conn):
     sau = {(n, q) for n, q in conn.execute("SELECT ma_nhom, ma_quyen FROM PHANQUYEN")}
     assert sau == truoc and ("N2", "Q030304") not in sau
     assert not conn.execute("SELECT 1 FROM QUYEN WHERE ma_quyen IN ('Q0301','Q0404','Q0501')").fetchone()
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
